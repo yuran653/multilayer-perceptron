@@ -61,7 +61,7 @@ SDD trial (Stage 3, 2026-12-17): in a throwaway copy, a `[verified]` criterion l
   Check: `(cd simulator && go test ./...)` passes.
 - [x] 11. Theme: `theme.css` with the tokens of `design.md`, contrast test over every used pair, status lamp with glyph + word, motion setting. (criteria: R-sim-route-07.a, .b, .c)
   Check: `(cd simulator/web && npm test)` passes.
-- [ ] 12. Shell and lessons: header status bar, LCARS elbow, route sidebar, lesson renderer with inline math, Practice tab, right widget panel (collapses below 1200 px), footer ticker, boot sequence, corner ticks, readout count, meter sweep / ring pulse / orange flicker with label, grid drift paused when the tab is hidden. (criteria: R-sim-route-03.a, R-sim-route-07.d)
+- [x] 12. Shell and lessons: header status bar, LCARS elbow, route sidebar, lesson renderer with inline math, Practice tab, right widget panel (collapses below 1200 px), footer ticker, boot sequence, corner ticks, readout count, meter sweep / ring pulse / orange flicker with label, grid drift paused when the tab is hidden. (criteria: R-sim-route-03.a, R-sim-route-07.d)
   Check: `(cd simulator/web && npx tsc --noEmit && npm test)` passes.
 - [x] 13. Figures: `activations`, `gd-bowl` (learning-rate slider), `fit-curves`, `confusion-matrix`, hand-rolled SVG. (criteria: R-sim-route-04.a, .b, .c)
   Check: `(cd simulator/web && npm test -- figures)` passes.

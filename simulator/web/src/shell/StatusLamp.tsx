@@ -1,5 +1,5 @@
 // Glyph + word so status never relies on color alone (R-sim-route-07.b); color comes from theme.css.
-// [TODO-CLARIFY: design.md names glyphs only for correct, warning and wrong; are "◷ DUE" and "⊘ LOCKED" right?]
+// "◷ DUE" and "⊘ LOCKED" were approved alongside the three glyphs design.md names.
 const LAMPS = {
   correct: ["✓", "CORRECT"],
   warning: ["!", "CHECK"],

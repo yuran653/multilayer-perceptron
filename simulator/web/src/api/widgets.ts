@@ -18,7 +18,7 @@ export type Trace = {
   loss_after: number;
 };
 
-async function call<T>(path: string, init?: RequestInit): Promise<T> {
+export async function call<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(path, { ...init, headers: { "Content-Type": "application/json" } });
   const body: unknown = await res.json().catch(() => null);
   if (!res.ok) {
