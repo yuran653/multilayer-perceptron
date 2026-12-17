@@ -48,6 +48,10 @@ quiz:
     kind: free-text
     prompt: "Why save the topology and not only the weight arrays?"
     answer: "The prediction program must rebuild the same network: number of layers, their sizes and activations, including the softmax output. Weight arrays alone do not say which activation each layer uses, and a modular program may train different topologies."
+    rubric:
+      - "The prediction program must rebuild the same network: number of layers, their sizes and activations, including the softmax output"
+      - "Weight arrays alone do not say which activation each layer uses"
+      - "A modular program may train different topologies"
     explanation: "Topology plus weights fully define the forward pass."
 mock_defense:
   - id: T25-M01

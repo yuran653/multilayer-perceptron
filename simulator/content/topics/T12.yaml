@@ -9,7 +9,7 @@ lesson:
     body: >-
       Backpropagation gives the gradient of the loss with respect to every weight and bias. The
       gradient points in the direction where the loss increases fastest, so gradient descent takes a
-      small step the opposite way. The step size is the learning rate eta (the subject's example uses
+      small step the opposite way. The step size is the learning rate $\eta$ (the subject's example uses
       0.0314).
   - type: formula
     body: |-
@@ -17,16 +17,18 @@ lesson:
       b \leftarrow b - \eta \frac{\partial L}{\partial b}
   - type: text
     body: >-
-      Worked example on L(w) = w^2, whose gradient is 2w and minimum is w = 0. Start at w = 3.
-      With eta = 0.1: w = 3 - 0.1 x 6 = 2.4, then 1.92, and so on towards 0. Each step multiplies w by
-      (1 - 2 eta) = 0.8.
+      Worked example on $L(w) = w^2$, whose gradient is $2w$ and minimum is $w = 0$. Start at $w = 3$.
+      With $\eta = 0.1$: $w = 3 - 0.1 \times 6 = 2.4$, then 1.92, and so on towards 0. Each step multiplies $w$ by
+      $(1 - 2 \eta) = 0.8$.
   - type: text
     body: >-
-      The learning rate decides everything here. With eta = 1 the factor is -1: w jumps between 3 and
-      -3 forever. With eta = 1.1 the factor is -1.2: w = 3 - 1.1 x 6 = -3.6, then 4.32, and it
-      diverges. With eta = 0.001 it moves in the right direction but needs thousands of steps. In
-      the network, too large an eta shows as a loss that oscillates, grows or becomes nan; too small
+      The learning rate decides everything here. With $\eta = 1$ the factor is $-1$: $w$ jumps between 3 and
+      $-3$ forever. With $\eta = 1.1$ the factor is $-1.2$: $w = 3 - 1.1 \times 6 = -3.6$, then 4.32, and it
+      diverges. With $\eta = 0.001$ it moves in the right direction but needs thousands of steps. In
+      the network, too large an $\eta$ shows as a loss that oscillates, grows or becomes nan; too small
       shows as a loss curve that falls very slowly.
+  - type: figure
+    body: gd-bowl
   - type: text
     body: >-
       One training step: forward pass on a batch, loss, backward pass for all gradients, then update
@@ -93,6 +95,11 @@ quiz:
       slowly and may still be falling at the last epoch. A good value gives a loss that falls fast at
       first and then flattens. I tune it by trying a few values (for example by factors of 10) and
       comparing the loss curves.
+    rubric:
+      - "The learning rate scales the step taken against the gradient"
+      - "Too large: steps overshoot, so the loss oscillates, increases or becomes nan"
+      - "Too small: the loss falls steadily but very slowly and may still be falling at the last epoch"
+      - "Diagnoses it from the loss curves, for example comparing a few values that differ by factors of 10"
     explanation: Reading the loss curve is the practical diagnostic a corrector expects.
   - id: T12-Q07
     kind: mcq

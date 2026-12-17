@@ -29,9 +29,9 @@ lesson:
   - type: text
     body: >-
       Worked example with the subject's settings, 342 training rows and 30 features:
-      ceil(342 / 8) = 43 updates per epoch, 43 * 84 = 3612 updates in total. Network
-      30-24-24-24-2: 30*24+24 = 744, 24*24+24 = 600 twice, 24*2+2 = 50, so
-      744 + 600 + 600 + 50 = 1994 parameters.
+      $\lceil 342 / 8 \rceil = 43$ updates per epoch, $43 \cdot 84 = 3612$ updates in total. Network
+      30-24-24-24-2: $30 \cdot 24 + 24 = 744$, $24 \cdot 24 + 24 = 600$ twice, $24 \cdot 2 + 2 = 50$, so
+      $744 + 600 + 600 + 50 = 1994$ parameters.
   - type: text
     body: >-
       Tune on the validation set, not on the training set, and change one
@@ -69,11 +69,19 @@ quiz:
     kind: free-text
     prompt: "Why compare hyperparameter settings on validation loss rather than training loss?"
     answer: "Training loss rewards capacity and long training even when the model memorises; it keeps falling as the network overfits. Validation loss estimates performance on unseen data, which is what the choice should optimise."
+    rubric:
+      - "Training loss keeps falling as the network overfits, so it rewards capacity and long training"
+      - "Validation loss estimates performance on unseen data, which is what the choice should optimise"
     explanation: "Choosing by training loss would favour the most overfitted model."
   - id: T22-Q07
     kind: free-text
     prompt: "How must your program let someone change the network without editing its code?"
     answer: "Through a configuration file or command-line arguments that set the hidden layers and their sizes, and training settings such as epochs, learning rate, batch size and loss, as in the subject's examples. The default must have at least two hidden layers."
+    rubric:
+      - "Through a configuration file or command-line arguments, without editing code"
+      - "They set the hidden layers and their sizes"
+      - "They set training settings such as epochs, learning rate, batch size and loss"
+      - "The default network has at least two hidden layers"
     explanation: "IV.3 asks for a modular program via a file or arguments."
 mock_defense:
   - id: T22-M01

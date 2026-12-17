@@ -15,7 +15,7 @@ lesson:
     body: >-
       How to split. Shuffle the rows first: a file may be sorted in some way, and cutting it without
       shuffling can give two parts that do not look alike. Then cut at a fixed fraction. The subject's
-      example has x_train (342, 30) and x_valid (85, 30): 85 / 427 = 0.199, about an 80/20 split.
+      example has x_train (342, 30) and x_valid (85, 30): $85 / 427 = 0.199$, about an 80/20 split.
       Optionally stratify: shuffle and split M and B rows separately so both parts keep the same M/B
       ratio, which matters most for small or unbalanced data.
   - type: formula
@@ -36,7 +36,7 @@ lesson:
   - type: text
     body: >-
       Limits: one validation set of 85 rows is small, so validation accuracy moves in steps of
-      1/85 = 1.2 percent per example. If you tune hyperparameters many times against it, its score
+      $1/85 = 1.2$ percent per example. If you tune hyperparameters many times against it, its score
       becomes optimistic.
 quiz:
   - id: T18-Q01
@@ -83,6 +83,11 @@ quiz:
       choose hyperparameters or for early stopping (a bonus). Every such choice uses validation
       information, so with heavy tuning the validation score becomes optimistic; a third, untouched
       test set would then give the honest estimate.
+    rubric:
+      - "Never used for gradient updates or to compute normalization statistics"
+      - "Used to evaluate the model, for example val_loss and validation accuracy each epoch"
+      - "May be used to choose hyperparameters or for early stopping"
+      - "Heavy tuning on it makes its score optimistic; an untouched test set then gives the honest estimate"
     explanation: Monitoring is allowed; training on it is not.
 mock_defense:
   - id: T18-M01

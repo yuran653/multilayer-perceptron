@@ -12,8 +12,8 @@ lesson:
   - type: text
     body: >-
       Label encoding. The network outputs numbers, so map M to 1 and B to 0. For a 2-neuron softmax
-      output, use a one-hot row per example, for example M = (1, 0) and B = (0, 1), so y has shape
-      (N, 2). Fix the order once and use the same order in training and prediction, otherwise the
+      output, use a one-hot row per example, for example M = $(1, 0)$ and B = $(0, 1)$, so $y$ has shape
+      $(N, 2)$. Fix the order once and use the same order in training and prediction, otherwise the
       reported probability of M is really the probability of B.
   - type: text
     body: >-
@@ -28,16 +28,16 @@ lesson:
       \sigma_j = \sqrt{\frac{1}{N}\sum_{n} (x_{n,j} - \mu_j)^2}
   - type: text
     body: >-
-      Worked example: a feature has training values 2, 4, 6. mu = 4, sigma = sqrt((4 + 0 + 4) / 3) =
-      1.633. A new value 8 becomes (8 - 4) / 1.633 = 2.449. Min-max scaling, (x - min) / (max - min),
-      is an alternative that maps the training range to [0, 1].
+      Worked example: a feature has training values 2, 4, 6. $\mu = 4$, $\sigma = \sqrt{(4 + 0 + 4) / 3} =
+      1.633$. A new value 8 becomes $(8 - 4) / 1.633 = 2.449$. Min-max scaling, $(x - \min) / (\max - \min)$,
+      is an alternative that maps the training range to $[0, 1]$.
   - type: text
     body: >-
-      Fit on the training set only. Compute mu and sigma from the training split, then apply those
+      Fit on the training set only. Compute $\mu$ and $\sigma$ from the training split, then apply those
       same values to the training set, the validation set and any data given to the prediction
       program. Computing them on all the data lets validation information leak into training, so the
-      validation score is no longer a fair test on unknown examples. Save mu and sigma with the model
-      so prediction can reuse them, and guard against sigma = 0 for a constant feature.
+      validation score is no longer a fair test on unknown examples. Save $\mu$ and $\sigma$ with the model
+      so prediction can reuse them, and guard against $\sigma = 0$ for a constant feature.
 quiz:
   - id: T17-Q01
     kind: numeric
@@ -94,6 +94,11 @@ quiz:
       assumes the other order, it reads the B probability as the M probability: the predicted classes
       flip and the reported BCE becomes very high even though the model is good. The order must be
       fixed in code or saved with the model.
+    rubric:
+      - "One-hot rows, for example M = (1, 0) and B = (0, 1), so y has shape (N, 2) and matches the two softmax outputs"
+      - "For the subject's BCE, y_n = 1 for M and p_n is the M output"
+      - "A different order at prediction reads the B probability as the M probability: predicted classes flip and the BCE becomes very high"
+      - "The order must be fixed in code or saved with the model"
     explanation: A silent order mismatch is a classic bug that a corrector may probe.
 mock_defense:
   - id: T17-M01

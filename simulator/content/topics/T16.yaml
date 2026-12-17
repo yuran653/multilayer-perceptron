@@ -68,6 +68,11 @@ quiz:
       normalization. Histograms of each feature split by class, to see which features separate M
       from B. Correlations between features. Missing or malformed values. Each check guides the
       preprocessing or the reading of the results.
+    rubric:
+      - "Class balance of M and B, which sets the baseline accuracy of always predicting the majority class"
+      - "Range and distribution of each feature, since different scales call for normalization"
+      - "Per-class histograms of each feature, to see which features separate M from B"
+      - "Correlations between features, and missing or malformed values"
     explanation: The subject explicitly recommends exploring and graphing the data first.
 mock_defense:
   - id: T16-M01

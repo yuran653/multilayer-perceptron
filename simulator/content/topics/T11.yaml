@@ -8,12 +8,13 @@ lesson:
   - type: text
     body: >-
       Backpropagation computes the gradient of the loss with respect to every weight, using the
-      chain rule from the output back to the input. Notation for a batch of N rows: layer l computes
-      z^l = a^{l-1} W^l + b^l and a^l = f(z^l), with W^l of shape (n_{l-1}, n_l), like the subject's
-      (3, 4) matrix between 3 and 4 neurons. The output is p = softmax(z^L). The delta of a layer is
-      the gradient of the loss with respect to its pre-activation: delta^l = dL/dz^l.
+      chain rule from the output back to the input. Notation for a batch of $N$ rows: layer $l$ computes
+      $z^l = a^{l-1} W^l + b^l$ and $a^l = f(z^l)$, with $W^l$ of shape $(n_{l-1}, n_l)$, like the subject's
+      (3, 4) matrix between 3 and 4 neurons. The output is $p = \mathrm{softmax}(z^L)$. The delta of a layer is
+      the gradient of the loss with respect to its pre-activation: $\delta^l = \partial L / \partial z^l$.
   - type: text
-    body: "Step 1, output delta. For one example L = -sum_k y_k log p_k, so:"
+    body: >-
+      Step 1, output delta. For one example $L = -\sum_k y_k \log p_k$, so:
   - type: formula
     body: |-
       \frac{\partial L}{\partial p_k} = -\frac{y_k}{p_k}, \qquad
@@ -24,19 +25,19 @@ lesson:
       = -y_j + p_j \sum_k y_k = p_j - y_j
   - type: text
     body: >-
-      The last step uses sum_k y_k = 1 (one-hot). So delta^L = p - y: the error is simply prediction
+      The last step uses $\sum_k y_k = 1$ (one-hot). So $\delta^L = p - y$: the error is simply prediction
       minus truth, and code never needs the softmax Jacobian.
   - type: text
-    body: "Step 2, gradients of layer l, averaged over the batch (rows):"
+    body: "Step 2, gradients of layer $l$, averaged over the batch (rows):"
   - type: formula
     body: |-
       \frac{\partial L}{\partial W^l} = \frac{1}{N} (a^{l-1})^\top \delta^l, \qquad
       \frac{\partial L}{\partial b^l} = \frac{1}{N} \sum_{\text{rows}} \delta^l
   - type: text
     body: >-
-      Shapes check: (n_{l-1}, N) times (N, n_l) gives (n_{l-1}, n_l), the shape of W^l.
+      Shapes check: $(n_{l-1}, N)$ times $(N, n_l)$ gives $(n_{l-1}, n_l)$, the shape of $W^l$.
   - type: text
-    body: "Step 3, pass the delta back one layer. This is the chain rule: through W, then through f."
+    body: "Step 3, pass the delta back one layer. This is the chain rule: through $W$, then through $f$."
   - type: formula
     body: |-
       \delta^{l-1} = \left(\delta^l (W^l)^\top\right) \odot f'(z^{l-1}), \qquad
@@ -44,13 +45,13 @@ lesson:
   - type: text
     body: >-
       Repeat step 2 and 3 down to the first hidden layer. Going backwards reuses each delta, so the
-      whole gradient costs about as much as one forward pass. The forward pass must cache every a^l
-      (and z^l). Compute all deltas with the current weights before updating any of them.
+      whole gradient costs about as much as one forward pass. The forward pass must cache every $a^l$
+      (and $z^l$). Compute all deltas with the current weights before updating any of them.
   - type: text
     body: >-
-      Worked example. p = (0.7, 0.3), y = (1, 0), so delta^L = (-0.3, 0.3). A sigmoid hidden neuron
-      with a = 0.5 has weights (0.4, -0.2) to the two outputs. Weight gradient to output 1:
-      0.5 x -0.3 = -0.15. Its delta: (-0.3 x 0.4 + 0.3 x -0.2) x 0.5 x 0.5 = -0.18 x 0.25 = -0.045.
+      Worked example. $p = (0.7, 0.3)$, $y = (1, 0)$, so $\delta^L = (-0.3, 0.3)$. A sigmoid hidden neuron
+      with $a = 0.5$ has weights $(0.4, -0.2)$ to the two outputs. Weight gradient to output 1:
+      $0.5 \times -0.3 = -0.15$. Its delta: $(-0.3 \times 0.4 + 0.3 \times -0.2) \times 0.5 \times 0.5 = -0.18 \times 0.25 = -0.045$.
   - type: widget
     body: backward-pass
 quiz:
@@ -105,6 +106,11 @@ quiz:
       dp_k/dz_j = p_k(1[k=j] - p_j): p_j(1 - p_j) on the diagonal, -p_k p_j off it. Chain rule:
       dL/dz_j = sum_k (-y_k / p_k) p_k (1[k=j] - p_j) = sum_k -y_k (1[k=j] - p_j) = -y_j + p_j sum_k y_k.
       With one-hot labels sum_k y_k = 1, so dL/dz_j = p_j - y_j.
+    rubric:
+      - "Starts from L = -sum_k y_k log p_k and dL/dp_k = -y_k / p_k"
+      - "Uses the full softmax Jacobian dp_k/dz_j = p_k(1[k=j] - p_j), off-diagonal -p_k p_j terms included"
+      - "Applies the chain rule as a sum over k to reach -y_j + p_j sum_k y_k"
+      - "Uses sum_k y_k = 1 (one-hot) to conclude dL/dz_j = p_j - y_j"
     explanation: The off-diagonal Jacobian terms are what make the p_j sum_k y_k term appear; skipping them gives a wrong result.
   - id: T11-Q07
     kind: mcq
@@ -133,8 +139,8 @@ quiz:
 mock_defense:
   - id: T11-M01
     prompt: >-
-      Derive on the board why the error at your output layer is p - y. Start from the loss, do not
-      skip the softmax derivative, and tell me what assumption you use at the end.
+      Derive on the board why the error at your output layer is p - y. Start from the loss, do
+      not skip the softmax derivative, and tell me what assumption you use at the end.
     model_answer: >-
       For one example L = -sum_k y_k log p_k, with p = softmax(z). First dL/dp_k = -y_k / p_k. Each
       p_k depends on every logit z_j, so I need the full softmax Jacobian:

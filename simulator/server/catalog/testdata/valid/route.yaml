@@ -1,0 +1,5 @@
+# Test fixture: a valid three-topic route.
+route:
+  - {id: T01, prereqs: [], skippable_by_placement: true, estimated_minutes: 10}
+  - {id: T02, prereqs: [T01], skippable_by_placement: false, estimated_minutes: 12}
+  - {id: T03, prereqs: [T01, T02], skippable_by_placement: false, estimated_minutes: 15}

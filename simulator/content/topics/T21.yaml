@@ -10,7 +10,7 @@ lesson:
       Accuracy is mandatory: it is one of the two learning curves (IV.3). Evaluating
       the learning phase with multiple metrics is a listed bonus (V). Take malignant
       (M) as the positive class. The predicted class is the softmax output with the
-      higher probability; with two outputs that is the same as p(M) >= 0.5.
+      higher probability; with two outputs that is the same as $p(M) \ge 0.5$.
   - type: text
     body: |-
       The confusion matrix counts four cases:
@@ -33,12 +33,14 @@ lesson:
       mean, high only when both are high.
   - type: text
     body: >-
-      Worked example, 85 validation rows, 32 true M and 53 true B: TP = 30, FN = 2,
-      FP = 3, TN = 50. Accuracy = 80 / 85 = 0.941. Precision = 30 / 33 = 0.909.
-      Recall = 30 / 32 = 0.938. F1 = 60 / 65 = 0.923.
+      Worked example, 85 validation rows, 32 true M and 53 true B: $TP = 30$, $FN = 2$,
+      $FP = 3$, $TN = 50$. Accuracy $= 80 / 85 = 0.941$. Precision $= 30 / 33 = 0.909$.
+      Recall $= 30 / 32 = 0.938$. $F_1 = 60 / 65 = 0.923$.
+  - type: figure
+    body: confusion-matrix
   - type: text
     body: >-
-      Why accuracy is not enough: a model that always answers B gets 53 / 85 = 0.624
+      Why accuracy is not enough: a model that always answers B gets $53 / 85 = 0.624$
       accuracy on the same set while finding no cancer at all (recall 0). For a
       cancer diagnosis a false negative is the costly error, so recall deserves
       attention next to accuracy.
@@ -88,6 +90,10 @@ quiz:
     kind: free-text
     prompt: "How can a model have high precision but low recall for M? Give the kind of behaviour that causes it."
     answer: "The model predicts M only when it is very sure. The few M predictions it makes are mostly right (few false positives, high precision), but it misses many real M cases (many false negatives, low recall)."
+    rubric:
+      - "The model predicts M only when it is very sure"
+      - "Its few M predictions are mostly right: few false positives, so high precision"
+      - "It misses many real M cases: many false negatives, so low recall"
     explanation: "Precision = TP / (TP + FP) ignores FN; recall = TP / (TP + FN) ignores FP. A cautious model trades recall for precision."
 mock_defense:
   - id: T21-M01

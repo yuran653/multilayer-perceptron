@@ -15,7 +15,7 @@ lesson:
   - type: text
     body: >-
       Why not large random weights? Each neuron sums fan_in terms, where fan_in is the number of
-      inputs to the layer. With many inputs and big weights, z becomes large, a sigmoid saturates
+      inputs to the layer. With many inputs and big weights, $z$ becomes large, a sigmoid saturates
       near 0 or 1, its derivative is close to 0, and learning stalls. So the range of the random
       weights shrinks as fan_in grows.
   - type: text
@@ -28,10 +28,10 @@ lesson:
       \mathrm{Var}(w) = \frac{\text{limit}^2}{3} = \frac{2}{\text{fan\_in}}
   - type: text
     body: >-
-      Worked example: a layer that receives the 30 input features has limit sqrt(6/30) = 0.447; a
-      layer after a 24-neuron layer has limit sqrt(6/24) = 0.5. He initialization was designed for
+      Worked example: a layer that receives the 30 input features has limit $\sqrt{6/30} = 0.447$; a
+      layer after a 24-neuron layer has limit $\sqrt{6/24} = 0.5$. He initialization was designed for
       ReLU, which outputs 0 for about half its inputs, hence the 2 in the variance. Glorot (Xavier) uniform,
-      limit sqrt(6/(fan_in + fan_out)), was designed for sigmoid and tanh. The subject pairs
+      limit $\sqrt{6/(\text{fan\_in} + \text{fan\_out})}$, was designed for sigmoid and tanh. The subject pairs
       heUniform with sigmoid; that trains fine on this small network, and you should be able to say
       which one you chose and why.
   - type: text
@@ -69,6 +69,10 @@ quiz:
       weight variance. Large z saturates sigmoid or tanh, where the derivative is near 0, so gradients
       vanish and training stalls. Scaling the weight variance as 1/fan_in (He uses 2/fan_in) keeps the
       variance of z roughly constant from layer to layer.
+    rubric:
+      - "A neuron's z is a sum of fan_in products, so its variance grows roughly with fan_in times the weight variance"
+      - "Large z saturates sigmoid or tanh, where the derivative is near 0, so gradients vanish and training stalls"
+      - "Scaling the weight variance as 1/fan_in (He uses 2/fan_in) keeps the variance of z roughly constant from layer to layer"
     explanation: The goal is a stable scale of activations and gradients through the depth of the network.
 mock_defense:
   - id: T14-M01

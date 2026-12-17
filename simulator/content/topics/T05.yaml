@@ -19,22 +19,22 @@ lesson:
       z = \sum_{k=0}^{N-1} x_k w_k + \text{bias} = w \cdot x + b
   - type: text
     body: >-
-      Step 2, apply an activation function f to that sum; the result is the
-      output: a = f(z). The subject lets you choose f (sigmoid, tanh and ReLU
+      Step 2, apply an activation function $f$ to that sum; the result is the
+      output: $a = f(z)$. The subject lets you choose $f$ (sigmoid, tanh and ReLU
       are its examples) and describes it as the threshold above which the
       neuron is activated.
   - type: text
     body: >-
-      Worked example: x = (1, 2), w = (0.5, -1), b = 0.5. Then
-      z = 1*0.5 + 2*(-1) + 0.5 = -1. With a step activation (1 if z >= 0, else
-      0) the output is 0; with sigmoid it is 1 / (1 + e^1), about 0.269.
+      Worked example: $x = (1, 2)$, $w = (0.5, -1)$, $b = 0.5$. Then
+      $z = 1 \cdot 0.5 + 2 \cdot (-1) + 0.5 = -1$. With a step activation (1 if $z \ge 0$, else
+      0) the output is 0; with sigmoid it is $1 / (1 + e^1)$, about 0.269.
   - type: widget
     body: forward-pass
   - type: text
     body: >-
-      The bias shifts the threshold. Without it, z = 0 exactly on the set
-      w . x = 0, a boundary forced through the origin; with it, the boundary
-      w . x + b = 0 can sit anywhere.
+      The bias shifts the threshold. Without it, $z = 0$ exactly on the set
+      $w \cdot x = 0$, a boundary forced through the origin; with it, the boundary
+      $w \cdot x + b = 0$ can sit anywhere.
   - type: text
     body: >-
       Rosenblatt's perceptron (1957) was a single-layer linear classifier: its
@@ -83,6 +83,11 @@ quiz:
       at (0, 1) and (1, 0) and 0 at (0, 0) and (1, 1); these points sit on
       opposite diagonals of a square and no single line separates them. A
       hidden layer with a non-linear activation is needed.
+    rubric:
+      - "The decision boundary w . x + b = 0 is a single straight line"
+      - "XOR is 1 at (0, 1) and (1, 0) and 0 at (0, 0) and (1, 1): opposite diagonals of a square"
+      - "No single line separates these points (XOR is not linearly separable)"
+      - "A hidden layer with a non-linear activation is needed"
     explanation: "XOR is not linearly separable; this limit motivated multilayer networks."
 mock_defense:
   - id: T05-M01

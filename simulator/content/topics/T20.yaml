@@ -18,6 +18,8 @@ lesson:
       - Underfitting: training and validation loss both stay high. The model is too small, trained too few epochs, or the learning rate is too low.
       - Good fit: both fall and stay close together.
       - Overfitting: training loss keeps falling, validation loss reaches a minimum and then rises. The model learns noise of the training rows that does not hold for new rows.
+  - type: figure
+    body: fit-curves
   - type: formula
     body: |-
       \text{gap} = \text{val\_loss} - \text{loss}
@@ -64,6 +66,10 @@ quiz:
     kind: free-text
     prompt: "Among the epoch lines printed in the subject's example, whose weights would you keep, and why?"
     answer: "Epoch 41, because it has the lowest validation loss shown (0.0400). Validation loss is the estimate of performance on unseen data; later epochs lower training loss but raise validation loss."
+    rubric:
+      - "Keeps the epoch-41 weights"
+      - "Epoch 41 has the lowest validation loss shown (0.0400)"
+      - "Validation loss estimates performance on unseen data; later epochs lower training loss but raise validation loss"
     explanation: "Choose the model by validation loss, not training loss."
   - id: T20-Q05
     kind: mcq
@@ -85,6 +91,9 @@ quiz:
     kind: free-text
     prompt: "Why can't you detect overfitting from the training loss alone?"
     answer: "Training loss keeps decreasing both when the model learns real patterns and when it memorises noise. Only loss on data not used for training, the validation set, shows whether performance on new data still improves or gets worse."
+    rubric:
+      - "Training loss keeps decreasing both when the model learns real patterns and when it memorises noise"
+      - "Only the loss on data not used for training (the validation set) shows whether performance on new data improves or gets worse"
     explanation: "Overfitting is defined by the gap between training and unseen-data performance."
 mock_defense:
   - id: T20-M01
