@@ -14,6 +14,7 @@ func TestAdminScope(t *testing.T) {
 	for _, c := range []struct{ method, path, body string }{
 		{"GET", "/api/admin/whitelist", ""},
 		{"POST", "/api/admin/whitelist", `{"email": "x@example.com"}`},
+		{"POST", "/api/admin/whitelist/remove", `{"email": "x@example.com"}`},
 		{"GET", "/api/admin/caps", ""},
 		{"POST", "/api/admin/caps", `{"per_user_usd": 9, "global_usd": 9}`},
 	} {
@@ -65,5 +66,33 @@ func TestAdminScope(t *testing.T) {
 		if code, body := call(t, g.h, "GET", p, "", admin); code != 404 {
 			t.Errorf("GET %s: %d %s", p, code, body)
 		}
+	}
+}
+
+// R-sim-accounts-06.a, R-sim-accounts-03.b: removing an email from the whitelist also ends that
+// user's sessions, so a signed-in user loses access at once; other users keep theirs.
+func TestWhitelistRemovalEndsSessions(t *testing.T) {
+	g := newGoogle(t)
+	admin := g.signIn(t, adminEmail)
+	call(t, g.h, "POST", "/api/admin/whitelist", `{"email": "student@example.com"}`, admin)
+	call(t, g.h, "POST", "/api/admin/whitelist", `{"email": "other@example.com"}`, admin)
+	student, other := g.signIn(t, "student@example.com"), g.signIn(t, "other@example.com")
+	if code, _ := call(t, g.h, "GET", "/api/me", "", student); code != 200 {
+		t.Fatalf("student before removal: %d", code)
+	}
+	if code, body := call(t, g.h, "POST", "/api/admin/whitelist/remove", `{"email": " Student@Example.com "}`, admin); code != 200 {
+		t.Fatalf("remove: %d %s", code, body)
+	}
+	if code, _ := call(t, g.h, "GET", "/api/me", "", student); code != 401 {
+		t.Errorf("removed user's session still works: %d", code)
+	}
+	if code, _ := call(t, g.h, "GET", "/api/me", "", other); code != 200 {
+		t.Errorf("other user's session ended: %d", code)
+	}
+	if _, body := call(t, g.h, "GET", "/api/admin/whitelist", "", admin); body != `{"emails":["other@example.com"]}`+"\n" {
+		t.Errorf("list after removal: %s", body)
+	}
+	if code, _ := call(t, g.h, "POST", "/api/admin/whitelist/remove", `{"email": "bad"}`, admin); code != 400 {
+		t.Errorf("bad email: status %d", code)
 	}
 }

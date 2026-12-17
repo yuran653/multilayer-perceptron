@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { addWhitelist, getCaps, getWhitelist, setCaps } from "../api/me";
+import { addWhitelist, getCaps, getWhitelist, removeWhitelist, setCaps } from "../api/me";
 
 // Admin screen: whitelist and daily spend caps only (R-sim-accounts-06.a); the server enforces admin.
 const Msg = ({ err, ok }: { err: string | null; ok: string | null }) =>
@@ -22,10 +22,19 @@ function Whitelist() {
     addWhitelist(email).then(() => { setDraft(""); setOk(`ADDED ${email}`); return load(); }, (e: Error) => setErr(e.message));
   };
 
+  // Removing an email also signs that user out on the server.
+  const remove = (email: string) => {
+    setOk(null);
+    setErr(null);
+    removeWhitelist(email).then(() => { setOk(`REMOVED ${email}`); return load(); }, (e: Error) => setErr(e.message));
+  };
+
   return (
     <section aria-labelledby="wl-h">
       <h2 id="wl-h" className="label">Whitelist <span className="serial">// {emails?.length ?? "…"} ACCOUNTS</span></h2>
-      {emails && (emails.length ? <ul className="admin-list">{emails.map((m) => <li key={m}>{m}</li>)}</ul> : <p>No accounts yet.</p>)}
+      {emails && (emails.length ? <ul className="admin-list">{emails.map((m) => (
+        <li key={m}>{m} <button type="button" aria-label={`Remove ${m}`} onClick={() => remove(m)}>Remove</button></li>
+      ))}</ul> : <p>No accounts yet.</p>)}
       <form onSubmit={add} noValidate>
         <label className="field">Email <input type="email" value={draft} onChange={(e) => setDraft(e.target.value)} autoComplete="off" /></label>
         <button type="submit">Add</button>

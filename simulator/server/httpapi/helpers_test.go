@@ -47,27 +47,31 @@ func fixture(t *testing.T) *catalog.Catalog {
 // newHandler serves the catalog fixture in local mode, with a seeded shuffle.
 func newHandler(t *testing.T) http.Handler {
 	t.Helper()
-	return New(fixture(t), newStore(t), nil, 8443, rand.New(rand.NewPCG(7, 8)))
+	return New(fixture(t), newStore(t), nil, 8443, rand.New(rand.NewPCG(7, 8)), func() time.Time { return t0 })
 }
 
-// google is the app in auth mode google; signIn returns a session cookie for an email.
+// google is the app in auth mode google, on a clock tests may move; signIn returns a session
+// cookie for an email.
 type google struct {
-	h  http.Handler
-	st *store.Store
-	a  *auth.Auth
+	h     http.Handler
+	st    *store.Store
+	a     *auth.Auth
+	clock time.Time
 }
 
 func newGoogle(t *testing.T) *google {
 	t.Helper()
-	st := newStore(t)
-	a := auth.New(auth.Config{ClientID: "test-client-id", ClientSecret: "test-client-secret", AdminEmail: adminEmail,
-		Now: func() time.Time { return t0 }, Rand: crand.Reader}, st)
-	return &google{New(fixture(t), st, a, 8443, rand.New(rand.NewPCG(7, 8))), st, a}
+	g := &google{st: newStore(t), clock: t0}
+	now := func() time.Time { return g.clock }
+	g.a = auth.New(auth.Config{ClientID: "test-client-id", ClientSecret: "test-client-secret", AdminEmail: adminEmail,
+		Now: now, Rand: crand.Reader}, g.st)
+	g.h = New(fixture(t), g.st, g.a, 8443, rand.New(rand.NewPCG(7, 8)), now)
+	return g
 }
 
 func (g *google) signIn(t *testing.T, email string) *http.Cookie {
 	t.Helper()
-	u, err := g.st.UpsertUser(email, email == adminEmail, t0)
+	u, err := g.st.UpsertUser(email, email == adminEmail, g.clock)
 	if err != nil {
 		t.Fatal(err)
 	}

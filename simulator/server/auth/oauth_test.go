@@ -148,3 +148,16 @@ func TestWhitelistCaseInsensitive(t *testing.T) {
 		}
 	}
 }
+
+// R-sim-accounts-03.b: a whitelist lookup that fails (database error) reports a failed
+// sign-in, not a refusal, and creates no session.
+func TestWhitelistLookupErrorIsFailed(t *testing.T) {
+	e := newEnv(t)
+	e.fake.claims = goodClaims("student@example.com")
+	q, cookie := e.login(t)
+	e.st.Close()
+	res := e.callback(q.Get("state"), "good-code", cookie)
+	if loc := res.Header.Get("Location"); loc != "/?signin_error=failed" || sessionCookie(res) != nil {
+		t.Errorf("lookup error: %q", loc)
+	}
+}

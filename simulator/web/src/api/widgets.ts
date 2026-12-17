@@ -25,12 +25,18 @@ export class ApiError extends Error {
   }
 }
 
+// One listener for "sign in required": any 401, wherever it happens, switches the app to the sign-in screen.
+let signInRequired: ((login: string) => void) | null = null;
+export const onSignInRequired = (f: typeof signInRequired) => { signInRequired = f; };
+
 export async function call<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(path, { ...init, headers: { "Content-Type": "application/json" } });
   const body: unknown = await res.json().catch(() => null);
   if (!res.ok) {
     const { error, login } = (body ?? {}) as { error?: unknown; login?: unknown };
-    throw new ApiError(typeof error === "string" ? error : `HTTP ${res.status}`, res.status, typeof login === "string" ? login : undefined);
+    const loginPath = typeof login === "string" ? login : undefined;
+    if (res.status === 401) signInRequired?.(loginPath ?? "/auth/login");
+    throw new ApiError(typeof error === "string" ? error : `HTTP ${res.status}`, res.status, loginPath);
   }
   return body as T;
 }

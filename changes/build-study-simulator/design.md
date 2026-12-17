@@ -46,13 +46,14 @@ Go dependencies: `gopkg.in/yaml.v3`, `modernc.org/sqlite`, `golang.org/x/oauth2`
 | GET `/me` | M2 | - | `{mode: "local"\|"google", email?, admin, language, pace, llm_notice_ack}` |
 | POST `/me/preferences` | M2 | `{language?: "en"\|"th", pace?: "light"\|"normal"\|"intense"}` | `{language, pace}` |
 | GET `/auth/login`, GET `/auth/callback`, POST `/auth/logout` (top level, not under `/api`; google mode only) | M2 | OAuth redirect flow; redirect URI `https://localhost:8443/auth/callback` | session cookie `__Host-sim_session` set, then 303 to `/`, or 303 to `/?signin_error=failed` / `/?signin_error=not_allowed` without a session; logout: cookie cleared, 204 |
-| GET `/review/due` | M3 | - | `{items: [{itemId, topicId, due_at}]}` |
-| GET `/placement`, POST `/placement` | M3 | `{answers: {itemId: answer}}` | `{placed_out: [topicId]}` |
+| GET `/review/due` | M3 | - | `{items: [{itemId, topicId, due_at}]}`, `due_at` RFC 3339 UTC, oldest first |
+| GET `/placement`, POST `/placement` | M3 | `{answers: {itemId: answer}}`; empty `answers` skips placement | GET `{taken, placed_out, items: [{id, kind, prompt, choices?, topic}]}` (`items` empty once taken); POST `{placed_out: [topicId]}`, 409 once taken |
 | POST `/llm/notice-ack` | M4 | - | `{ok}` |
 | POST `/mock/start`, POST `/mock/{session}/answer`, POST `/mock/{session}/grade` | M4 | `{answer}` / `{points}` | next question, or the follow-up `{prompt, rubric_index}`, or end summary |
+| POST `/admin/whitelist/remove` | M3 | `{email}` | `{ok: true}`; also deletes that user's sessions; 400/403 as below |
 | GET/POST `/admin/whitelist`, GET/POST `/admin/caps` | M2/M4 | POST `{email}` / `{per_user_usd, global_usd}` (both required, >= 0) | GET `{emails: [string]}` / `{per_user_usd, global_usd}`; POST `{ok: true}`; 400 for a bad email or cap; 403 `{error: "admin only"}` for others |
 
-From M2, in auth mode google every `/api` route answers 401 `{error: "sign in required", login: "/auth/login"}` without a live session; the page shell and `/auth/*` stay public. In local mode every request acts as the local profile, which is also the admin. Route `state`: `done`/`placed_out` from `progress`, else `locked` while any prereq is neither (google mode only; local mode never locks, per R-sim-route-02.a), else `open`. A locked topic's `/topics/{id}` and its items' `/answer` give 403 `{error: "topic locked"}`.
+From M2, in auth mode google every `/api` route answers 401 `{error: "sign in required", login: "/auth/login"}` without a live session; the page shell and `/auth/*` stay public. The web client turns any 401 into the sign-in screen in one place (`web/src/api/widgets.ts` `call`). In local mode every request acts as the local profile, which is also the admin. Route `state`: `done`/`placed_out` from `progress`, else `locked` while any prereq is neither (google mode only; local mode never locks, per R-sim-route-02.a), else `open`. A locked topic's `/topics/{id}` and its items' `/answer` give 403 `{error: "topic locked"}`.
 
 Grade rule: rubric points map to a result: all true = `correct`, none true = `wrong`, otherwise `partial`. The result of an attempt is the user's (`user_points_json`, or the self-grade) when present, else the LLM's; that result drives the schedule and the topic's done score.
 
@@ -72,7 +73,7 @@ Grade rule: rubric points map to a result: all true = `correct`, none true = `wr
 - `users(id, email UNIQUE /*lowercase*/, is_admin, language, pace /*light|normal|intense, default normal; stored and shown in M2*/, llm_notice_ack_at, created_at)`; local mode uses one row `email = 'local'`.
 - `whitelist(email PK /*lowercase*/, added_at)`; `sessions(id_hash PK /*sha256 hex*/, user_id, created_at, expires_at)`.
 - `progress(user_id, topic_id, state, updated_at, PK(user_id, topic_id))`; `placement(user_id PK, taken_at, placed_out_json)`.
-- `reviews(user_id, item_id, box 1..5, due_at, PK(user_id, item_id))` (M3).
+- `reviews(user_id, item_id, box 1..5, due_at, attempt_id, prev_box, PK(user_id, item_id))` (M3; `attempt_id`, `prev_box` from `0002_review_attempt.sql`: the attempt that last set the schedule and the box before it).
 - `attempts(id, user_id, item_id, mock_session_id NULL, answer_text, auto_correct NULL, user_points_json NULL /*self-grade or per-point override*/, llm_points_json NULL, llm_feedback NULL, result /*correct|partial|wrong*/, created_at)`.
 - `mock_sessions(id, user_id, started_at, finished_at)`; `spend(id, user_id, day /*UTC date*/, reserved_usd, settled_usd NULL, created_at)`; `settings(key PK, value)` holds the caps.
 
@@ -80,7 +81,7 @@ OAuth `state` + PKCE verifier + nonce live in memory for 10 minutes (single proc
 
 ### Spaced repetition and placement (M3)
 
-Leitner boxes 1-5 with intervals 1, 2, 4, 8, 16 days: correct moves an item up one box (max 5), wrong resets it to box 1; due = now + interval. Partial counts as wrong. The attempt's result (grade rule above) is the input. The clock is injected. Placement: 2 auto-graded items (mcq/numeric) per topic T01-T04; both correct -> `placed_out`, which counts as done for unlocking. A topic is `done` when its quiz has been answered with >= 70% correct (self or auto grade); a topic unlocks when all prereqs are `done` or `placed_out`.
+Leitner boxes 1-5 with intervals 1, 2, 4, 8, 16 days: correct moves an item up one box (max 5), wrong resets it to box 1; due = now + interval. Partial counts as wrong. The attempt's result (grade rule above) is the input: an auto-graded answer or a self-grade schedules the item. An item never scheduled starts in box 1 (first correct: box 2, due in 2 days). Regrading the attempt that last set the schedule recomputes from the box before it; regrading an older attempt changes nothing. The clock is injected (`httpapi.New`'s `now`). Placement: 2 auto-graded items (mcq/numeric) per topic T01-T04; both correct -> `placed_out`, which counts as done for unlocking. The items are the first two mcq/numeric quiz items, in file order, of each route topic flagged `skippable_by_placement`; a missing or unparsable answer is wrong; placement answers are neither attempts nor scheduled. Offered once per user: submitting or skipping stores the `placement` row; a topic already done stays done. A topic is `done` when its quiz has been answered with >= 70% correct (self or auto grade); a topic unlocks when all prereqs are `done` or `placed_out`.
 
 ### LLM grading (M4, ADR-0004, ADR-0007)
 

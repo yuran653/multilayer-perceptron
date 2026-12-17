@@ -84,14 +84,14 @@ SDD trial (Stage 3, 2026-12-17): in a throwaway copy, a `[verified]` criterion l
   Check: `(cd simulator && go test ./server/httpapi/...)` passes.
 - [x] 21. Progress and unlocking, `GET /api/me` with pace, `POST /api/me/preferences` (language, pace), user menu. (criteria: R-sim-route-02.b, R-sim-accounts-07.c)
   Check: `(cd simulator && go test ./...)` and `(cd simulator/web && npm test)` pass.
-- [ ] 22. M2 gate (as task 16, branch `sim-m2-accounts`).
+- [x] 22. M2 gate (as task 16, branch `sim-m2-accounts`).
   Check: Gates row M2 approved.
 
 ## M3: spaced repetition, placement
 
-- [ ] 23. Leitner schedule with injected clock driven by the attempt's result, review list, due badges in the sidebar. (files: `server/srs/`; criteria: R-sim-practice-04.a, .b)
+- [x] 23. Leitner schedule with injected clock driven by the attempt's result, review list, due badges in the sidebar. (files: `server/srs/`; criteria: R-sim-practice-04.a, .b)
   Check: `(cd simulator && go test ./server/srs/...)` passes.
-- [ ] 24. Placement quiz: 2 auto-graded items per T01-T04, placed-out topics count as done. (criteria: R-sim-route-05.a)
+- [x] 24. Placement quiz: 2 auto-graded items per T01-T04, placed-out topics count as done. (criteria: R-sim-route-05.a)
   Check: `(cd simulator && go test ./server/srs/...)` passes.
 - [ ] 25. M3 gate (as task 16, branch `sim-m3-srs`).
   Check: Gates row M3 approved.
@@ -139,6 +139,6 @@ Then check:
 
 ## Handoff
 
-- **Current step:** M2 approved by Neon on 59bf1fb (PR #7); merge into `simulator-dev`, then M3 on `sim-m3-srs` (tick task 22 there). M3/M4 must handle: inject a clock into `httpapi` (time.Now is hardcoded in content.go and account.go) for Leitner due dates and the UTC-day spend rollover; a central 401 handler so mid-use 401s in widgets, admin, placement and mock defense show the sign-in screen; store transactions (`BEGIN IMMEDIATE`) for M4 spend reservation; mux accepts only GET/POST on /api/ (a DELETE route would 405); removing a user from the whitelist must also delete their sessions (no removal endpoint exists yet); a DB error in the whitelist lookup reports not_allowed instead of failed; the admin view still fetches T01 and renders its widget panel. Carry-forward: user menu does not close on outside click; JS bundle over 500 kB; Origin check accepts only https://localhost on the configured port.
-- **Last passing check:** go vet, go test, build.sh, sdd-check, gitleaks (2026-12-17, M2 backend).
+- **Current step:** M3 tasks 23-24 done on `sim-m3-srs` (Leitner schedule on an injected clock, review list, due badges, placement); also done from the M2 gate: clock injected into httpapi, central 401 handler in the web client, `store.Tx` (BEGIN IMMEDIATE), whitelist lookup DB error reports failed, admin view loads no topic or widget panel, `POST /api/admin/whitelist/remove` ends that user's sessions. Next: task 25 (M3 gate). M4 must handle: UTC-day spend rollover on the injected clock; spend reservation through `store.Tx`; R-sim-practice-04.c (`TestScheduleUsesUserGrade`) when the LLM grade lands, via `srs.Record` with the user's override; the 401 sign-in switch for mock defense comes free through `api/widgets.ts` call. Carry-forward: user menu does not close on outside click; JS bundle over 500 kB; Origin check accepts only https://localhost on the configured port.
+- **Last passing check:** go vet, go test, tsc, npm test, build.sh, sdd-check, gitleaks (2026-12-17, M3 tasks 23-24).
 - **Blockers / gotchas:** milestone code must not merge into `main` before archive (see Branching). Simulator commands in `AGENTS.md` work from task 1 on. A content line starting with `skip` (today `simulator/content/topics/T11.yaml:137`, in T11-M01's prompt) trips the C-06 skip detector of `sdd-check.sh --diff` on any PR that changes it; task 7 rewraps it.

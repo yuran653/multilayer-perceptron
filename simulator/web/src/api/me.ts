@@ -15,5 +15,6 @@ export const logout = (): Promise<null> => post("/auth/logout"); // 204, no body
 
 export const getWhitelist = (): Promise<{ emails: string[] }> => call("/api/admin/whitelist");
 export const addWhitelist = (email: string): Promise<{ ok: true }> => post("/api/admin/whitelist", { email });
+export const removeWhitelist = (email: string): Promise<{ ok: true }> => post("/api/admin/whitelist/remove", { email });
 export const getCaps = (): Promise<Caps> => call("/api/admin/caps");
 export const setCaps = (caps: Caps): Promise<{ ok: true }> => post("/api/admin/caps", caps);

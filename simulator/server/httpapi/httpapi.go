@@ -12,6 +12,7 @@ import (
 	"math/rand/v2"
 	"net/http"
 	"sync"
+	"time"
 
 	"github.com/yuran653/multilayer-perceptron/simulator/server/auth"
 	"github.com/yuran653/multilayer-perceptron/simulator/server/catalog"
@@ -26,13 +27,14 @@ type server struct {
 	itemTopic map[string]string
 	mu        sync.Mutex // guards rnd
 	rnd       *rand.Rand
+	now       func() time.Time // every schedule and stored date uses it
 }
 
 // New returns the app's handler. a is nil in auth mode local, where every request acts as
 // the local profile; otherwise every /api route needs a session. port is the HTTPS port, used
-// for the Origin check; rnd shuffles MCQ choices (seed it in tests).
-func New(cat *catalog.Catalog, st *store.Store, a *auth.Auth, port int, rnd *rand.Rand) http.Handler {
-	s := &server{cat: cat, st: st, auth: a, itemTopic: map[string]string{}, rnd: rnd}
+// for the Origin check; rnd shuffles MCQ choices (seed it in tests); now is the clock.
+func New(cat *catalog.Catalog, st *store.Store, a *auth.Auth, port int, rnd *rand.Rand, now func() time.Time) http.Handler {
+	s := &server{cat: cat, st: st, auth: a, itemTopic: map[string]string{}, rnd: rnd, now: now}
 	for _, t := range cat.Topics {
 		for _, it := range t.Quiz {
 			s.itemTopic[it.ID] = t.ID
@@ -45,10 +47,14 @@ func New(cat *catalog.Catalog, st *store.Store, a *auth.Auth, port int, rnd *ran
 	api.HandleFunc("POST /api/quiz/{itemId}/self-grade", s.selfGrade)
 	api.HandleFunc("GET /api/widgets/default", s.widgetDefault)
 	api.HandleFunc("POST /api/widgets/step", s.widgetStep)
+	api.HandleFunc("GET /api/review/due", s.reviewDue)
+	api.HandleFunc("GET /api/placement", s.placement)
+	api.HandleFunc("POST /api/placement", s.takePlacement)
 	api.HandleFunc("GET /api/me", s.me)
 	api.HandleFunc("POST /api/me/preferences", s.preferences)
 	api.HandleFunc("GET /api/admin/whitelist", s.admin(s.whitelist))
 	api.HandleFunc("POST /api/admin/whitelist", s.admin(s.addWhitelist))
+	api.HandleFunc("POST /api/admin/whitelist/remove", s.admin(s.removeWhitelist))
 	api.HandleFunc("GET /api/admin/caps", s.admin(s.caps))
 	api.HandleFunc("POST /api/admin/caps", s.admin(s.setCaps))
 	mux := http.NewServeMux()

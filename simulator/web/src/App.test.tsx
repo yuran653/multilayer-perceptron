@@ -121,3 +121,31 @@ test("route states come from the server and a locked topic is refused", async ()
   expect((await screen.findByRole("status")).textContent).toBe("⊘ LOCKED T02 needs its prerequisites done first.");
   expect(screen.queryByRole("alert")).toBeNull();
 });
+
+// R-sim-practice-04.b: the route shows each topic's due review count with the ◷ DUE lamp.
+test("sidebar shows due badges", async () => {
+  fakeApi({ route: [ROUTE[0], { ...ROUTE[1], due: 2 }, ROUTE[2]] });
+  render(<MotionProvider><App /></MotionProvider>);
+  await screen.findByRole("heading", { name: /Vectors/ });
+  const nav = screen.getByRole("navigation", { name: "Study route" });
+  expect(nav.querySelector('a[href="#/T02"] .meta')?.textContent).toBe("20 min · ◷ DUE 2");
+  expect(nav.querySelector('a[href="#/T01"] .lamp')).toBeNull();
+});
+
+// R-sim-accounts-04.c: a session that ends mid-use (a 401 from any call) switches to the sign-in screen.
+test("a 401 anywhere switches to the sign-in screen", async () => {
+  fakeApi({ expired: ["/api/quiz/T02-Q01/answer"] });
+  location.hash = "#/T02";
+  render(<MotionProvider><App /></MotionProvider>);
+  await screen.findByRole("heading", { name: /Derivatives/ });
+  fireEvent.click(screen.getByRole("tab", { name: /Practice/ }));
+  fireEvent.click(screen.getByLabelText("2x"));
+  fireEvent.click(screen.getAllByRole("button", { name: "Submit" })[0]);
+  expect(await screen.findByRole("link", { name: "Sign in with Google" })).toBeTruthy();
+  cleanup();
+
+  fakeApi({ expired: ["/api/admin/caps"] });
+  location.hash = "#/admin";
+  render(<MotionProvider><App /></MotionProvider>);
+  expect(await screen.findByRole("link", { name: "Sign in with Google" })).toBeTruthy();
+});
