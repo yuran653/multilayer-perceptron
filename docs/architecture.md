@@ -6,7 +6,7 @@ How multilayer-perceptron is divided and which parts may depend on which. Read t
 
 | Module | Path | Responsibility | May depend on |
 |---|---|---|---|
-| mlp | mlp/ (not yet created; backtick when it exists) | The subject's MLP: split, train, predict (ADR-0001) | - |
+| mlp | `mlp/` | The subject's MLP: split, train, predict (ADR-0001) | - |
 | simulator-content | `simulator/content` | Static versioned lesson, quiz and route YAML, embedded as a Go package | - |
 | simulator-server | `simulator/server` | Go backend: content loading, widget math, grading, storage, auth, LLM | simulator-content, simulator-web |
 | simulator-web | `simulator/web` | React frontend, embedded build; reads content files only in its formula test | simulator-content |

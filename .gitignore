@@ -16,3 +16,10 @@ simulator/bin/
 simulator/web/dist/*
 !simulator/web/dist/.gitkeep
 node_modules/
+
+# MLP: caches and generated split/model files
+__pycache__/
+.pytest_cache/
+saved_model.npy
+data_training.csv
+data_validation.csv
