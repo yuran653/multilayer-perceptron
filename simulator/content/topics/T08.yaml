@@ -13,30 +13,32 @@ lesson:
       feedforward pass computes the prediction; it reads the weights but never
       changes them. You must be able to explain it to the corrector (IV.1).
   - type: text
-    body: "Start with the input batch, then repeat two steps for every layer l = 1 .. L, the same two steps as a single perceptron:"
+    body: >-
+      Start with the input batch, then repeat two steps for every layer $l = 1, \dots, L$,
+      the same two steps as a single perceptron:
   - type: formula
     body: |-
       A^{(0)} = X \qquad Z^{(l)} = A^{(l-1)} W^{(l)} + b^{(l)} \qquad A^{(l)} = f^{(l)}\bigl(Z^{(l)}\bigr)
   - type: text
     body: >-
-      X holds B examples, one per row, so with 30 features it is (B, 30). One
+      $X$ holds $B$ examples, one per row, so with 30 features it is $(B, 30)$. One
       matrix product per layer processes the whole batch at once, which is the
       same as looping over examples but much faster in numpy. For a
-      30 -> 24 -> 24 -> 2 network the shapes go (B, 30) -> (B, 24) -> (B, 24)
-      -> (B, 2). On the last layer f is softmax, so each output row is a
+      30 -> 24 -> 24 -> 2 network the shapes go $(B, 30) \to (B, 24) \to (B, 24)
+      \to (B, 2)$. On the last layer $f$ is softmax, so each output row is a
       probability distribution over the 2 classes.
   - type: text
     body: >-
       Worked example (2 -> 2 -> 1, ReLU hidden, identity output for
-      simplicity): x = (1, 2), W1 = [[1, -1], [0, 1]], b1 = (0, -1).
-      x W1 = (1, 1); adding b1 gives Z1 = (1, 0); ReLU gives A1 = (1, 0).
-      With W2 = [[2], [3]] and b2 = 0.5: z2 = 1*2 + 0*3 + 0.5 = 2.5.
+      simplicity): $x = (1, 2)$, $W_1 = [[1, -1], [0, 1]]$, $b_1 = (0, -1)$.
+      $x W_1 = (1, 1)$; adding $b_1$ gives $Z_1 = (1, 0)$; ReLU gives $A_1 = (1, 0)$.
+      With $W_2 = [[2], [3]]$ and $b_2 = 0.5$: $z_2 = 1 \cdot 2 + 0 \cdot 3 + 0.5 = 2.5$.
   - type: widget
     body: forward-pass
   - type: text
     body: >-
-      Keep every Z and A of the pass: backpropagation needs them, A^{(l-1)}
-      for the weight gradients and Z^{(l)} (or A^{(l)}) for the activation
+      Keep every $Z$ and $A$ of the pass: backpropagation needs them, $A^{(l-1)}$
+      for the weight gradients and $Z^{(l)}$ (or $A^{(l)}$) for the activation
       derivatives. Feedforward runs on every training batch before
       backpropagation, on the training and validation sets to report the
       per-epoch metrics, and alone in the prediction program.
@@ -101,6 +103,10 @@ quiz:
       the loss and accuracy that are printed and plotted; and in the
       prediction program, on the loaded data with the loaded weights, to get
       the probabilities evaluated with binary cross-entropy.
+    rubric:
+      - "In training, on every batch before backpropagation and the weight update"
+      - "After each epoch, on the training and validation sets, to compute the printed and plotted loss and accuracy"
+      - "In the prediction program, with the loaded weights, to get the probabilities evaluated with binary cross-entropy"
     explanation: "Training, per-epoch metrics, and prediction all need it; only training follows it with backprop."
 mock_defense:
   - id: T08-M01
@@ -132,4 +138,119 @@ mock_defense:
       - "Correct shape after each layer for their topology"
       - "Output (1, 2) after softmax, sums to 1"
       - "Label = class with highest probability"
-th: null
+th:
+  title: Feedforward (แบบ batch)
+  lesson:
+    - body: >-
+        โจทย์เรียก MLP ว่าเป็น feedforward network คือข้อมูลไหลจาก input layer ไปยัง
+        output layer เท่านั้น ไม่ไหลย้อนกลับและไม่มี loop feedforward pass คำนวณ
+        prediction โดยอ่านค่า weight แต่ไม่เปลี่ยนค่าเหล่านั้น คุณต้องอธิบายเรื่องนี้ให้
+        corrector ฟังได้ (IV.1)
+    - body: >-
+        เริ่มจาก input batch แล้วทำสองขั้นตอนซ้ำสำหรับทุก layer $l = 1, \dots, L$
+        ซึ่งเป็นสองขั้นตอนเดียวกับ perceptron ตัวเดียว:
+    - body: >-
+        $X$ เก็บตัวอย่าง $B$ ตัว แถวละหนึ่งตัวอย่าง ดังนั้นเมื่อมี 30 feature จะได้ขนาด $(B, 30)$
+        การคูณ matrix หนึ่งครั้งต่อ layer ประมวลผลทั้ง batch พร้อมกัน ซึ่งให้ผลเหมือนกับการวน loop
+        ทีละตัวอย่าง แต่เร็วกว่ามากใน numpy สำหรับ network แบบ 30 -> 24 -> 24 -> 2
+        ขนาดจะเปลี่ยนเป็น $(B, 30) \to (B, 24) \to (B, 24)
+        \to (B, 2)$ ที่ layer สุดท้าย $f$ คือ softmax ดังนั้นแต่ละแถวของ output
+        เป็นการแจกแจงความน่าจะเป็นของ 2 class
+    - body: >-
+        ตัวอย่างการคำนวณ (2 -> 2 -> 1, hidden ใช้ ReLU, output ใช้ identity
+        เพื่อให้ง่าย): $x = (1, 2)$, $W_1 = [[1, -1], [0, 1]]$, $b_1 = (0, -1)$
+        $x W_1 = (1, 1)$ เมื่อบวก $b_1$ จะได้ $Z_1 = (1, 0)$ แล้ว ReLU ให้ $A_1 = (1, 0)$
+        เมื่อ $W_2 = [[2], [3]]$ และ $b_2 = 0.5$: $z_2 = 1 \cdot 2 + 0 \cdot 3 + 0.5 = 2.5$
+    - body: >-
+        เก็บ $Z$ และ $A$ ทุกตัวของ pass นี้ไว้: backpropagation ต้องใช้ $A^{(l-1)}$
+        สำหรับ gradient ของ weight และใช้ $Z^{(l)}$ (หรือ $A^{(l)}$) สำหรับอนุพันธ์ของ
+        activation Feedforward ทำงานกับทุก training batch ก่อน backpropagation
+        ทำงานกับ training set และ validation set เพื่อรายงาน metric ต่อ epoch
+        และทำงานตามลำพังในโปรแกรม prediction
+  quiz:
+    - id: T08-Q01
+      prompt: "ระหว่าง feedforward pass เกิดอะไรขึ้น?"
+      choices:
+        - "input ไหลทีละ layer ไปยัง output; weight ถูกอ่านเท่านั้น"
+        - "error ไหลจาก output ย้อนกลับไปยัง input"
+        - "weight ถูกอัปเดตด้วย gradient"
+        - "แต่ละ layer เห็น output ของ layer ถัดไป"
+      answer: "input ไหลทีละ layer ไปยัง output; weight ถูกอ่านเท่านั้น"
+      explanation: "gradient ที่ไหลย้อนกลับคือ backpropagation; การอัปเดต weight คือ gradient descent"
+    - id: T08-Q02
+      prompt: "batch X ขนาด (8, 30) ผ่าน network แบบ 30 -> 24 -> 24 -> 2 ขนาดของ output คือเท่าใด?"
+      choices: ["(8, 2)", "(2, 8)", "(8, 30)", "(2,)"]
+      answer: "(8, 2)"
+      explanation: "หนึ่งแถวต่อหนึ่งตัวอย่าง หนึ่งคอลัมน์ต่อหนึ่ง output neuron"
+    - id: T08-Q03
+      prompt: "x = (1, 1), W = [[1, 2], [3, -1]], b = (0, -3), ใช้ activation แบบ ReLU, output a = ReLU(x W + b) ค่าที่สองของ a คือเท่าใด?"
+      answer: 0
+      explanation: "x W = (1 + 3, 2 - 1) = (4, 1); บวก b ได้ (4, -2); ReLU ได้ (4, 0)"
+    - id: T08-Q04
+      prompt: "sigmoid neuron หนึ่งตัว: input (0.5, 1), weight (2, -1), bias 0.5 output ของมันคือเท่าใด ปัดเป็นทศนิยม 3 ตำแหน่ง?"
+      answer: 0.622
+      explanation: "z = 1 - 1 + 0.5 = 0.5; sigmoid(0.5) = 1 / (1 + e^-0.5) = 1 / 1.6065 ≈ 0.62246"
+    - id: T08-Q05
+      prompt: "feedforward pass หนึ่งครั้งผ่าน network ตัวอย่างของโจทย์ (input, hidden layer 24 ตัว 3 ชั้น, output) ทำการคูณ weight matrix กี่ครั้ง?"
+      answer: 4
+      explanation: "หนึ่งครั้งต่อการเชื่อมระหว่าง layer ที่ติดกัน: input->h1, h1->h2, h2->h3, h3->output"
+    - id: T08-Q06
+      prompt: "ทำไมระหว่าง feedforward การ train จึงเก็บ Z และ A ของแต่ละ layer ไว้?"
+      choices:
+        - "backpropagation ต้องใช้สำหรับอนุพันธ์ของ activation และ gradient ของ weight"
+        - "เพื่อพิมพ์ออกมาในทุก epoch"
+        - "โปรแกรม prediction โหลดกลับมาใช้"
+        - "softmax ต้องใช้ output ของทุก layer"
+      answer: "backpropagation ต้องใช้สำหรับอนุพันธ์ของ activation และ gradient ของ weight"
+      explanation: "dL/dW ของ layer ใช้ activation ก่อนหน้า A^(l-1); f'(z) ใช้ Z หรือ A"
+    - id: T08-Q07
+      prompt: "ทำไมจึงประมวลผล batch ด้วยการคูณ matrix หนึ่งครั้งต่อ layer แทนการวน loop ทีละตัวอย่าง?"
+      choices:
+        - "ผลเหมือนกัน แต่ numpy แบบ vectorized เร็วกว่ามาก"
+        - "ทำให้ prediction แม่นยำกว่า"
+        - "การวน loop จะเปลี่ยน weight"
+        - "softmax ใช้ได้กับ matrix เท่านั้น"
+      answer: "ผลเหมือนกัน แต่ numpy แบบ vectorized เร็วกว่ามาก"
+      explanation: "แต่ละแถวของ X W คือการคำนวณของตัวอย่างนั้นเองทุกประการ"
+    - id: T08-Q08
+      prompt: "โปรแกรมของคุณรัน feedforward pass เมื่อใด?"
+      answer: >-
+        ตอน train ทุก batch ก่อน backpropagation และการอัปเดต weight; หลังแต่ละ epoch
+        กับ training set และ validation set เพื่อคำนวณ loss และ accuracy ที่พิมพ์และ
+        plot; และในโปรแกรม prediction กับข้อมูลและ weight ที่โหลดมา เพื่อให้ได้
+        probability ที่ประเมินด้วย binary cross-entropy
+      rubric:
+        - "ตอน train ทุก batch ก่อน backpropagation และการอัปเดต weight"
+        - "หลังแต่ละ epoch กับ training set และ validation set เพื่อคำนวณ loss และ accuracy ที่พิมพ์และ plot"
+        - "ในโปรแกรม prediction ด้วย weight ที่โหลดมา เพื่อให้ได้ probability ที่ประเมินด้วย binary cross-entropy"
+      explanation: "การ train, metric ต่อ epoch และ prediction ล้วนต้องใช้ แต่มีเพียงการ train ที่ตามด้วย backprop"
+  mock_defense:
+    - id: T08-M01
+      prompt: "อธิบาย feedforward บน network ของคุณ"
+      model_answer: >-
+        Feedforward เปลี่ยน input batch เป็น prediction X มีขนาด (B, 30)
+        ในแต่ละ layer ผมคำนวณผลรวมถ่วงน้ำหนัก Z = A_prev W + b ด้วยการคูณ matrix
+        หนึ่งครั้งสำหรับทั้ง batch แล้วใช้ activation: activation ของ hidden ใน hidden
+        layer และ softmax ใน output layer output มีขนาด (B, 2): ต่อหนึ่งตัวอย่างคือ
+        probability ของ malignant และ benign ซึ่งรวมกันได้ 1 ข้อมูลเคลื่อนไปข้างหน้า
+        เท่านั้นและ weight ไม่ถูกเปลี่ยน ระหว่างการ train ผมเก็บ Z และ A ทุกตัวไว้
+        เพราะ backpropagation ต้องใช้
+      rubric:
+        - "เริ่มจาก input batch และขนาดของมัน"
+        - "ในแต่ละ layer คำนวณ Z = A W + b แล้วใช้ activation"
+        - "softmax ที่ output ให้ probability ของ class"
+        - "weight ไม่เปลี่ยน; ข้อมูลไหลไปข้างหน้าเท่านั้น"
+        - "เก็บค่าไว้สำหรับ backpropagation"
+    - id: T08-M02
+      prompt: "ยกตัวอย่างหนึ่งตัวอย่างจาก dataset ของคุณ ขนาดในแต่ละขั้นจาก input ถึง label ที่ทำนายคือเท่าใด?"
+      model_answer: >-
+        ตัวอย่างคือแถวของ 30 feature ที่ผ่านการ preprocess แล้ว ขนาด (1, 30) คูณ W1
+        (30, 24) บวก b1 ได้ (1, 24) จากนั้น activation คงขนาด (1, 24) เช่นเดียวกัน
+        กับ W2 (24, 24) ได้ (1, 24) คูณ W3 (24, 2) บวก b3 ได้
+        (1, 2); softmax เปลี่ยนเป็นสอง probability ที่รวมกันได้ 1
+        label ที่ทำนายคือ class ที่มี probability สูงกว่า คือ M หรือ B
+      rubric:
+        - "Input (1, 30)"
+        - "ขนาดที่ถูกต้องหลังแต่ละ layer ตามโครงสร้างของตน"
+        - "Output (1, 2) หลัง softmax รวมกันได้ 1"
+        - "Label = class ที่มี probability สูงสุด"

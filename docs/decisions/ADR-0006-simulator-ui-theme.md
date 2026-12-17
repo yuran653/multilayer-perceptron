@@ -3,7 +3,7 @@
 - Status: accepted
 - Date: 2026-12-17
 - Supersedes: none
-- Change: none (open: `changes/build-study-simulator/`)
+- Change: `changes/archive/2026-12-17-build-study-simulator/`
 
 ## Context
 
@@ -12,7 +12,7 @@ The simulator needs figures, a live network widget and a distinctive look ("spac
 ## Decision
 
 - Figures and widgets: hand-rolled SVG; math with KaTeX (display formulas and inline `$...$`). No chart, animation or CSS-in-JS library.
-- One dark theme, "Bridge Night", whose colors live only in `simulator/web/src/theme/theme.css` (tokens in `changes/build-study-simulator/design.md`). Every text/background pair is at least 4.5:1 and every control boundary, focus ring and weight line at least 3:1, checked by a test; failing tokens get an added token (`--border-strong`, `--w-pos-text`) rather than an exception.
+- One dark theme, "Bridge Night", whose colors live only in `simulator/web/src/theme/theme.css` (tokens in `changes/archive/2026-12-17-build-study-simulator/design.md`). Every text/background pair is at least 4.5:1 and every control boundary, focus ring and weight line at least 3:1, checked by a test; failing tokens get an added token (`--border-strong`, `--w-pos-text`) rather than an exception.
 - Status always shows a glyph and a word, never color alone. Weight sign shows color and line style (positive blue solid, negative orange dashed).
 - Fonts are self-hosted and bundled (Share Tech Mono, IBM Plex Sans, Noto Sans Thai), each with its OFL license file.
 - Six CSS/SVG animations (boot sequence once per session, focus corner ticks, widget data-flow pulses, ~300 ms readout counts, meter sweep with correct pulse / wrong flicker plus label, idle grid drift paused when hidden) under a `full | reduced | off` setting that defaults to the OS reduced-motion preference. No screen shake, glitch or constant blinking. Scanlines and vignette only on the page background.

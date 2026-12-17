@@ -15,7 +15,7 @@ lesson:
     body: >-
       How to split. Shuffle the rows first: a file may be sorted in some way, and cutting it without
       shuffling can give two parts that do not look alike. Then cut at a fixed fraction. The subject's
-      example has x_train (342, 30) and x_valid (85, 30): 85 / 427 = 0.199, about an 80/20 split.
+      example has x_train (342, 30) and x_valid (85, 30): $85 / 427 = 0.199$, about an 80/20 split.
       Optionally stratify: shuffle and split M and B rows separately so both parts keep the same M/B
       ratio, which matters most for small or unbalanced data.
   - type: formula
@@ -36,7 +36,7 @@ lesson:
   - type: text
     body: >-
       Limits: one validation set of 85 rows is small, so validation accuracy moves in steps of
-      1/85 = 1.2 percent per example. If you tune hyperparameters many times against it, its score
+      $1/85 = 1.2$ percent per example. If you tune hyperparameters many times against it, its score
       becomes optimistic.
 quiz:
   - id: T18-Q01
@@ -83,6 +83,11 @@ quiz:
       choose hyperparameters or for early stopping (a bonus). Every such choice uses validation
       information, so with heavy tuning the validation score becomes optimistic; a third, untouched
       test set would then give the honest estimate.
+    rubric:
+      - "Never used for gradient updates or to compute normalization statistics"
+      - "Used to evaluate the model, for example val_loss and validation accuracy each epoch"
+      - "May be used to choose hyperparameters or for early stopping"
+      - "Heavy tuning on it makes its score optimistic; an untouched test set then gives the honest estimate"
     explanation: Monitoring is allowed; training on it is not.
 mock_defense:
   - id: T18-M01
@@ -114,4 +119,102 @@ mock_defense:
       - "Explains why they change the curves (different start and path, local minima)"
       - "Uses a seed, as the subject allows"
       - "Interprets the size of seed-to-seed variation"
-th: null
+th:
+  title: การแบ่ง train/validation, seed, reproducibility
+  lesson:
+    - body: >-
+        Subject กำหนดให้คุณแบ่ง dataset เองเป็นส่วน training และส่วน validation โดยใช้โปรแกรมแยกต่างหาก
+        (หรือโปรแกรมเดียวที่มี mode switch) ส่วน training ใช้สำหรับ gradient descent ส่วน validation
+        ไม่เคยถูกใช้ในการอัปเดต แต่ใช้วัดว่าโมเดลทำงานกับตัวอย่างที่ไม่เคยเห็นได้อย่างไรในทุก epoch
+        (val_loss ใน output ของ subject)
+    - body: >-
+        วิธีแบ่ง สลับ (shuffle) แถวก่อน: ไฟล์อาจเรียงตามบางอย่าง และการตัดโดยไม่ shuffle อาจให้สองส่วนที่ดูไม่เหมือนกัน
+        จากนั้นตัดที่สัดส่วนคงที่ ตัวอย่างของ subject มี x_train (342, 30) และ x_valid (85, 30):
+        $85 / 427 = 0.199$ ประมาณการแบ่ง 80/20 จะทำ stratify ก็ได้: shuffle และแบ่งแถว M กับ B แยกกัน
+        เพื่อให้ทั้งสองส่วนมีสัดส่วน M/B เท่ากัน ซึ่งสำคัญที่สุดกับข้อมูลขนาดเล็กหรือไม่สมดุล
+    - body: >-
+        ลำดับของ preprocessing แบ่งก่อน แล้วจึงคำนวณสถิติ normalization จากส่วน training เท่านั้น (T17)
+        ไม่เช่นนั้นข้อมูล validation จะรั่วเข้าสู่ training
+    - body: >-
+        Seed และ reproducibility การ shuffle และการ initialize weight เป็นแบบสุ่ม ดังนั้นการรันสองครั้ง
+        จึงได้ split ต่างกัน weight เริ่มต้นต่างกัน และ curve ต่างกัน Subject อนุญาตให้ใช้ seed
+        ในโปรแกรม split เพื่อให้ได้ผลลัพธ์ที่ทำซ้ำได้ เมื่อกำหนด seed คงที่ คำสั่งเดียวกันจะให้ split เดียวกัน
+        และด้วย initializer ที่กำหนด seed ก็จะได้การเทรนที่เหมือนเดิม เขียนสองส่วนลงไฟล์
+        (เช่น CSV สำหรับ training และ CSV สำหรับ validation) เพื่อให้ training และ prediction ใช้ split เดียวกันเป๊ะ
+    - body: >-
+        ข้อจำกัด: validation set หนึ่งชุดที่มี 85 แถวนั้นเล็ก ดังนั้น validation accuracy จึงขยับเป็นขั้น
+        ขั้นละ $1/85 = 1.2$ เปอร์เซ็นต์ต่อหนึ่งตัวอย่าง ถ้าคุณปรับ hyperparameter หลายครั้งโดยเทียบกับมัน
+        คะแนนของมันจะมองในแง่ดีเกินจริง
+  quiz:
+    - id: T18-Q01
+      prompt: ตัวอย่างของ subject แสดง x_train 342 แถว และ x_valid 85 แถว validation เป็นสัดส่วนเท่าใดของแถวทั้งหมด ตอบเป็นทศนิยม 2 ตำแหน่ง
+      answer: 0.2
+      explanation: 85 / (342 + 85) = 85 / 427 = 0.199 ประมาณ 0.20
+    - id: T18-Q02
+      prompt: validation set มีไว้เพื่ออะไร
+      choices:
+        - "เพื่อวัดโมเดลบนตัวอย่างที่ไม่เคยเทรน เช่นในทุก epoch"
+        - "เพื่อให้เครือข่ายมีข้อมูลเพิ่มสำหรับ gradient descent"
+        - "เพื่อคำนวณสถิติ normalization"
+        - "เพื่อ initialize weight"
+      answer: "เพื่อวัดโมเดลบนตัวอย่างที่ไม่เคยเทรน เช่นในทุก epoch"
+      explanation: Subject IV.3, validation dataset ใช้กำหนด accuracy ของโมเดลบนตัวอย่างที่ไม่เคยเห็น
+    - id: T18-Q03
+      prompt: ทำไมต้อง shuffle แถวก่อนแบ่ง
+      choices:
+        - "ถ้าไฟล์เรียงลำดับอยู่ การตัดตรง ๆ อาจให้ส่วน training และ validation ที่ดูไม่เหมือนกัน"
+        - "การ shuffle ทำให้ feature ดีขึ้น"
+        - "เครือข่ายต้องการ input ที่เรียงแบบสุ่มเพื่อคำนวณ softmax"
+        - "การ shuffle ลบแถวที่ซ้ำกัน"
+      answer: "ถ้าไฟล์เรียงลำดับอยู่ การตัดตรง ๆ อาจให้ส่วน training และ validation ที่ดูไม่เหมือนกัน"
+      explanation: ทั้งสองส่วนควรมาจากการกระจายเดียวกัน
+    - id: T18-Q04
+      prompt: seed คงที่ให้อะไรในโปรเจกต์นี้
+      choices:
+        - "การสุ่มที่ทำซ้ำได้: split เดียวกัน และถ้าใช้กับการ initialize ก็ได้ weight เริ่มต้นและ curve เดียวกัน"
+        - "accuracy ที่ดีขึ้น"
+        - "การเทรนที่เร็วขึ้น"
+        - "การรับประกันว่าไม่เกิด overfitting"
+      answer: "การสุ่มที่ทำซ้ำได้: split เดียวกัน และถ้าใช้กับการ initialize ก็ได้ weight เริ่มต้นและ curve เดียวกัน"
+      explanation: Subject อนุญาตให้ใช้ seed เพราะมีปัจจัยสุ่มหลายอย่างเข้ามาเกี่ยวข้อง เช่นการ initialize weight และ bias
+    - id: T18-Q05
+      prompt: validation set มีอิทธิพลต่อการเทรนได้หรือไม่ อธิบายว่าเส้นแบ่งอยู่ตรงไหน
+      answer: >-
+        ห้ามใช้มันในการอัปเดต gradient หรือในการคำนวณสถิติ normalization เด็ดขาด ใช้มันเพื่อประเมินโมเดล
+        เช่น val_loss และ validation accuracy ในแต่ละ epoch และอาจใช้เลือก hyperparameter หรือทำ early stopping
+        (เป็น bonus) ทุกการเลือกเช่นนี้ใช้ข้อมูลจาก validation ดังนั้นเมื่อปรับจูนมาก
+        คะแนน validation จะมองในแง่ดีเกินจริง จากนั้น test set ที่ไม่ถูกแตะต้องชุดที่สามจะให้การประเมินที่ตรงไปตรงมา
+      rubric:
+        - "ไม่เคยใช้ในการอัปเดต gradient หรือคำนวณสถิติ normalization"
+        - "ใช้ประเมินโมเดล เช่น val_loss และ validation accuracy ในแต่ละ epoch"
+        - "อาจใช้เลือก hyperparameter หรือทำ early stopping"
+        - "การปรับจูนมากบนมันทำให้คะแนนของมันมองในแง่ดีเกินจริง จากนั้น test set ที่ไม่ถูกแตะต้องจะให้การประเมินที่ตรงไปตรงมา"
+      explanation: การติดตามผลทำได้ แต่การเทรนบนมันทำไม่ได้
+  mock_defense:
+    - id: T18-M01
+      prompt: ทำไมคุณจึงต้องมี validation set และคุณแบ่งข้อมูลอย่างไรแน่ ๆ
+      model_answer: >-
+        training loss แสดงเพียงว่าโมเดล fit ข้อมูลที่เคยเห็นได้ดีเพียงใด validation set วัดบนตัวอย่างที่ไม่เคยเห็น
+        ซึ่งเป็นสิ่งที่สำคัญ และการเปรียบเทียบ loss กับ val_loss ในแต่ละ epoch แสดง overfitting
+        โปรแกรม split ของผม shuffle แถวด้วย seed คงที่ แล้วใส่ประมาณ 80 เปอร์เซ็นต์ใน training และ 20 เปอร์เซ็นต์ใน
+        validation ตามตัวอย่าง 342 / 85 ของ subject และเขียนลงไฟล์ CSV สองไฟล์ จะ stratify ก็ได้
+        เพื่อให้ทั้งสองมีสัดส่วน M/B เท่ากัน สถิติ normalization คำนวณจากส่วน training เท่านั้น
+      rubric:
+        - "วัตถุประสงค์: ประสิทธิภาพบนข้อมูลที่ไม่เคยเห็น, ตรวจจับ overfitting"
+        - "shuffle ก่อนแบ่ง โดยใช้ seed"
+        - "ระบุสัดส่วนและวิธีเก็บแต่ละส่วน"
+        - "validation ไม่ถูกใช้ในการอัปเดตหรือสถิติ normalization"
+    - id: T18-M02
+      prompt: ผมรันการเทรนของคุณสองครั้งและได้ curve ต่างกัน ทำไม คุณทำให้ผลลัพธ์ทำซ้ำได้อย่างไร
+      model_answer: >-
+        มีปัจจัยสุ่มหลายอย่าง: การ shuffle ใน split, การ initialize weight แบบสุ่ม และการ shuffle mini-batch
+        ในแต่ละ epoch การสุ่มที่ต่างกันให้จุดเริ่มต้นและเส้นทางของ gradient descent ที่ต่างกัน curve
+        จึงต่างกัน และเครือข่ายอาจไปจบที่ local minimum คนละจุด Subject อนุญาตให้ใช้ seed สำหรับเรื่องนี้
+        ผมตั้ง seed สำหรับ split และสำหรับตัวสร้างเลขสุ่มที่ใช้ในการเทรน ดังนั้นคำสั่งเดียวกันจึงสร้าง split เดียวกัน
+        weight เริ่มต้นเดียวกัน และ curve เดียวกัน ความต่างเล็กน้อยระหว่าง seed เป็นเรื่องปกติ ความต่างมาก
+        บ่งชี้ว่าการตั้งค่าไม่เสถียร เช่น learning rate สูงเกินไป
+      rubric:
+        - "ระบุแหล่งสุ่ม: การ shuffle ใน split, การ initialize, การ shuffle batch"
+        - "อธิบายว่าทำไมจึงเปลี่ยน curve (จุดเริ่มต้นและเส้นทางต่างกัน, local minima)"
+        - "ใช้ seed ตามที่ subject อนุญาต"
+        - "ตีความขนาดของความแปรผันระหว่าง seed"

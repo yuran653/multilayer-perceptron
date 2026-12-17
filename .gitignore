@@ -1,1 +1,18 @@
 .venv
+
+# Simulator: local config, TLS files, secrets, databases, builds
+simulator/local/
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+*.sqlite
+*.pem
+*.key
+.env
+.env.*
+*.env
+simulator/bin/
+simulator/web/dist/*
+!simulator/web/dist/.gitkeep
+node_modules/

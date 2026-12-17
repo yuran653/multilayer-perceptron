@@ -3,7 +3,7 @@
 - Status: accepted
 - Date: 2026-12-17
 - Supersedes: none
-- Change: none (open: `changes/build-study-simulator/`)
+- Change: `changes/archive/2026-12-17-build-study-simulator/`
 
 ## Context
 

@@ -7,9 +7,9 @@ widget: null
 lesson:
   - type: text
     body: >-
-      The derivative f'(x) is the slope of f at x: how much the output changes
-      per small change of the input. If f'(x) > 0, increasing x increases f; if
-      f'(x) < 0, increasing x decreases f. Training uses exactly this to decide
+      The derivative $f'(x)$ is the slope of $f$ at $x$: how much the output changes
+      per small change of the input. If $f'(x) > 0$, increasing $x$ increases $f$; if
+      $f'(x) < 0$, increasing $x$ decreases $f$. Training uses exactly this to decide
       in which direction to move each weight.
   - type: formula
     body: |-
@@ -21,27 +21,27 @@ lesson:
       (x^n)' = n x^{n-1} \quad (e^x)' = e^x \quad (\ln x)' = \frac{1}{x} \quad (c\,f)' = c\,f' \quad (f+g)' = f' + g' \quad (f g)' = f' g + f g'
   - type: text
     body: >-
-      The chain rule differentiates a function inside a function. If y = f(u)
-      and u = g(x), multiply the outer derivative (taken at u) by the inner
+      The chain rule differentiates a function inside a function. If $y = f(u)$
+      and $u = g(x)$, multiply the outer derivative (taken at $u$) by the inner
       derivative:
   - type: formula
     body: |-
       \frac{dy}{dx} = \frac{dy}{du}\cdot\frac{du}{dx} = f'(g(x))\, g'(x)
   - type: text
     body: >-
-      Worked example: y = (3x + 1)^2 at x = 1. Inner u = 3x + 1 = 4 and
-      du/dx = 3. Outer y = u^2, dy/du = 2u = 8. So dy/dx = 8 * 3 = 24.
+      Worked example: $y = (3x + 1)^2$ at $x = 1$. Inner $u = 3x + 1 = 4$ and
+      $du/dx = 3$. Outer $y = u^2$, $dy/du = 2u = 8$. So $dy/dx = 8 \cdot 3 = 24$.
   - type: text
     body: >-
       Longer chains just multiply more factors. A network is such a chain: a
-      weight w gives a weighted sum z, an activation a = f(z), and eventually a
-      loss L. So dL/dw = dL/da * da/dz * dz/dw. Backpropagation computes these
+      weight $w$ gives a weighted sum $z$, an activation $a = f(z)$, and eventually a
+      loss $L$. So $dL/dw = dL/da \cdot da/dz \cdot dz/dw$. Backpropagation computes these
       factors from the loss backwards and reuses each product for the layer
       before it, so no derivative is computed twice.
   - type: text
     body: >-
       You can check any derivative numerically with a central difference,
-      (f(x + h) - f(x - h)) / (2h) for a small h such as 1e-5. This is the
+      $(f(x + h) - f(x - h)) / (2h)$ for a small $h$ such as $10^{-5}$. This is the
       standard way to test a backpropagation implementation.
 quiz:
   - id: T02-Q01
@@ -90,6 +90,11 @@ quiz:
       loss), so the derivative of the loss with respect to any weight is a
       product of the local derivatives along that chain. Backpropagation
       computes those products from the output back to the input.
+    rubric:
+      - "States the chain rule: if y = f(u) and u = g(x), then dy/dx = dy/du * du/dx"
+      - "A network is a composition of functions (weighted sum, activation, next layers, loss)"
+      - "The derivative of the loss with respect to any weight is a product of the local derivatives along that chain"
+      - "Backpropagation computes those products from the output back to the input"
     explanation: "Without the chain rule there is no way to get each weight's effect on the loss."
 mock_defense:
   - id: T02-M01
@@ -108,4 +113,68 @@ mock_defense:
       - "Writes the chain dL/dw = dL/da * da/dz * dz/dw"
       - "Identifies f'(z) and a_prev as the local factors"
       - "Explains the backward order and the reuse of the upstream gradient"
-th: null
+th:
+  title: อนุพันธ์และ chain rule
+  lesson:
+    - body: >-
+        อนุพันธ์ $f'(x)$ คือความชันของ $f$ ที่ $x$ นั่นคือ output เปลี่ยนไปเท่าไรต่อการเปลี่ยนแปลงเล็กน้อยของ input ถ้า $f'(x) > 0$ การเพิ่ม $x$ จะทำให้ $f$ เพิ่มขึ้น ถ้า $f'(x) < 0$ การเพิ่ม $x$ จะทำให้ $f$ ลดลง การ train ใช้หลักการนี้เองในการตัดสินว่าจะขยับ weight แต่ละตัวไปทางไหน
+    - body: "กฎที่ต้องใช้ในโปรเจกต์นี้:"
+    - body: >-
+        chain rule ใช้หาอนุพันธ์ของฟังก์ชันที่อยู่ในฟังก์ชันอีกชั้นหนึ่ง ถ้า $y = f(u)$ และ $u = g(x)$ ให้นำอนุพันธ์ชั้นนอก (คิดที่ $u$) คูณกับอนุพันธ์ชั้นใน:
+    - body: >-
+        ตัวอย่างที่คำนวณ: $y = (3x + 1)^2$ ที่ $x = 1$ ชั้นใน $u = 3x + 1 = 4$ และ $du/dx = 3$ ชั้นนอก $y = u^2$, $dy/du = 2u = 8$ ดังนั้น $dy/dx = 8 \cdot 3 = 24$
+    - body: >-
+        โซ่ที่ยาวขึ้นก็แค่คูณตัวประกอบเพิ่ม network เป็นโซ่แบบนั้น: weight $w$ ให้ weighted sum $z$ แล้วเป็น activation $a = f(z)$ และสุดท้ายเป็น loss $L$ ดังนั้น $dL/dw = dL/da \cdot da/dz \cdot dz/dw$ backpropagation คำนวณตัวประกอบเหล่านี้จาก loss ย้อนกลับมา และนำผลคูณแต่ละตัวไปใช้ซ้ำกับ layer ก่อนหน้า จึงไม่ต้องคำนวณอนุพันธ์ใดซ้ำสองครั้ง
+    - body: >-
+        คุณตรวจสอบอนุพันธ์ใดๆ เชิงตัวเลขได้ด้วย central difference คือ $(f(x + h) - f(x - h)) / (2h)$ สำหรับ $h$ ค่าเล็กๆ เช่น $10^{-5}$ นี่คือวิธีมาตรฐานในการทดสอบการ implement backpropagation
+  quiz:
+    - id: T02-Q01
+      prompt: "f(x) = x^3 f'(2) คือเท่าไร?"
+      answer: 12
+      explanation: "f'(x) = 3x^2 ดังนั้น f'(2) = 3 * 4 = 12"
+    - id: T02-Q02
+      prompt: "อนุพันธ์ของ ln(x) สำหรับ x > 0 คืออะไร?"
+      choices: ["1/x", "ln(x)", "e^x", "x ln(x) - x"]
+      answer: "1/x"
+      explanation: "เป็นกฎมาตรฐาน x ln(x) - x คือ antiderivative ไม่ใช่อนุพันธ์"
+    - id: T02-Q03
+      prompt: "f(x) = e^(-x) f'(0) คือเท่าไร?"
+      answer: -1
+      explanation: "chain rule: f'(x) = e^(-x) * (-1) ที่ 0 ได้ 1 * (-1) = -1"
+    - id: T02-Q04
+      prompt: "f(x) = (2x - 1)^3 f'(1) คือเท่าไร?"
+      answer: 6
+      explanation: "u = 2x - 1 = 1 อนุพันธ์ชั้นนอก 3u^2 = 3 อนุพันธ์ชั้นใน 2 ดังนั้น 3 * 2 = 6"
+    - id: T02-Q05
+      prompt: "f(x) = ln(1 + x^2) f'(1) คือเท่าไร?"
+      answer: 1
+      explanation: "f'(x) = 2x / (1 + x^2) ที่ 1 ได้ 2 / 2 = 1"
+    - id: T02-Q06
+      prompt: "y = f(g(x)) นิพจน์ใดคือ dy/dx?"
+      choices: ["f'(g(x)) * g'(x)", "f'(x) * g'(x)", "f'(g'(x))", "f(x) * g'(x) + f'(x) * g(x)"]
+      answer: "f'(g(x)) * g'(x)"
+      explanation: "อนุพันธ์ชั้นนอกคำนวณที่ค่าชั้นใน g(x) แล้วคูณกับอนุพันธ์ชั้นใน ตัวเลือกสุดท้ายคือ product rule"
+    - id: T02-Q07
+      prompt: "L = (a - 1)^2, a = 2z, z = 3w dL/dw ที่ w = 1 คือเท่าไร?"
+      answer: 60
+      explanation: "ที่ w = 1: z = 3, a = 6 dL/da = 2(a - 1) = 10, da/dz = 2, dz/dw = 3 ผลคูณ: 10 * 2 * 3 = 60"
+    - id: T02-Q08
+      prompt: "จงบอก chain rule และอธิบายว่าทำไมการ train neural network จึงต้องพึ่ง chain rule"
+      answer: >-
+        ถ้า y = f(u) และ u = g(x) แล้ว dy/dx = dy/du * du/dx network คือการประกอบกันของฟังก์ชัน (weighted sum, activation, layer ถัดไป, ..., loss) ดังนั้นอนุพันธ์ของ loss เทียบกับ weight ตัวใดก็ตามคือผลคูณของอนุพันธ์ย่อยเฉพาะที่ตลอดโซ่นั้น backpropagation คำนวณผลคูณเหล่านั้นจาก output ย้อนกลับไปยัง input
+      rubric:
+        - "บอก chain rule: ถ้า y = f(u) และ u = g(x) แล้ว dy/dx = dy/du * du/dx"
+        - "network คือการประกอบกันของฟังก์ชัน (weighted sum, activation, layer ถัดไป, loss)"
+        - "อนุพันธ์ของ loss เทียบกับ weight ตัวใดก็ตามคือผลคูณของอนุพันธ์ย่อยเฉพาะที่ตลอดโซ่นั้น"
+        - "backpropagation คำนวณผลคูณเหล่านั้นจาก output ย้อนกลับไปยัง input"
+      explanation: "ถ้าไม่มี chain rule ก็ไม่มีทางหาผลของ weight แต่ละตัวต่อ loss ได้"
+  mock_defense:
+    - id: T02-M01
+      prompt: "chain rule ปรากฏอยู่ตรงไหนของโค้ด training ของคุณ?"
+      model_answer: >-
+        ใน backpropagation สำหรับ weight w ของ layer หนึ่ง loss ขึ้นกับมันผ่าน z = a_prev w + b แล้ว a = f(z) แล้วผ่านทุก layer ถัดไป แล้วจึงถึง loss ดังนั้น dL/dw = dL/da * da/dz * dz/dw โดย da/dz = f'(z) และ dz/dw = a_prev ผมเริ่มที่ output ซึ่งรู้อนุพันธ์ของ loss อยู่แล้ว และเคลื่อนไปทีละ layer จนถึง input ที่แต่ละ layer ผมนำ gradient ที่ไหลเข้ามาคูณกับอนุพันธ์ของ activation (delta) ใช้ผลนั้นหา gradient ของ weight แล้วคูณกับ weight เพื่อส่งต่อไปยัง layer ก่อนหน้า
+      rubric:
+        - "ระบุว่า backpropagation คือจุดที่ใช้"
+        - "เขียนโซ่ dL/dw = dL/da * da/dz * dz/dw"
+        - "ระบุว่า f'(z) และ a_prev คือตัวประกอบเฉพาะที่"
+        - "อธิบายลำดับย้อนกลับและการนำ gradient จากต้นทางมาใช้ซ้ำ"

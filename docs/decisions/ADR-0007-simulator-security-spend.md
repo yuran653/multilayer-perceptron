@@ -3,7 +3,7 @@
 - Status: accepted
 - Date: 2026-12-17
 - Supersedes: none
-- Change: none (open: `changes/build-study-simulator/`)
+- Change: `changes/archive/2026-12-17-build-study-simulator/`
 
 ## Context
 
@@ -17,6 +17,11 @@ The simulator holds an OpenRouter key, Google OAuth credentials and user answers
 - LLM request: model `deepseek/deepseek-v4.1-flash-1214`; `provider: {order: ["modelrun/fp4", "pearl-research/fp4", "together/spot"], only: ["modelrun", "pearl-research", "together"], ignore: <other endpoint tags of those three, by exact tag>, allow_fallbacks: false, data_collection: "deny"}`; low `max_tokens`; key from the environment, backend only. An M4 spike confirms the tags and the `usage.cost` field.
 - Spend: caps $1 per user and $3 global per UTC day (admin-editable). Before each call the server reserves the worst case, `(estimated input tokens + max_tokens) x the higher per-token price from /api/v1/models`, in one transaction against both caps; past a cap there is no call and the user self-grades. After the call the reservation settles to `usage.cost` when returned. The user also sets a credit limit on the key at OpenRouter.
 - Grading output: strict JSON, one boolean per rubric point, validated and clamped by the server; anything else falls back to self-grading. The LLM grade is advisory; the user's grade drives the schedule when they disagree. Users see a one-time notice that answers go to a third party.
+
+## Amendment (2026-12-17, M4)
+
+- Provider `ignore` stays empty: `provider: {order: ["modelrun/fp4", "pearl-research/fp4", "together/spot"], only: ["modelrun", "pearl-research", "together"], ignore: [], allow_fallbacks: false, data_collection: "deny"}`. The M4 spike found that the only other endpoint of the three providers is Together's base tag `together`, and OpenRouter's base-slug matching makes a bare provider name in `ignore` block every endpoint of that provider, including the pinned `together/spot`. `order` with `allow_fallbacks: false` already pins the three endpoints. This replaces the "ignore by exact tag" rule above.
+- Price source: the reservation uses the highest `pricing.prompt` or `pricing.completion` of the pinned tags in the model's public endpoint list `/api/v1/models/deepseek/deepseek-v4.1-flash-1214/endpoints`, not `/api/v1/models` (whose single model-level price belongs to another endpoint); no pinned tag listed means no call.
 
 ## Rejected alternatives
 

@@ -10,7 +10,7 @@ lesson:
       Accuracy is mandatory: it is one of the two learning curves (IV.3). Evaluating
       the learning phase with multiple metrics is a listed bonus (V). Take malignant
       (M) as the positive class. The predicted class is the softmax output with the
-      higher probability; with two outputs that is the same as p(M) >= 0.5.
+      higher probability; with two outputs that is the same as $p(M) \ge 0.5$.
   - type: text
     body: |-
       The confusion matrix counts four cases:
@@ -33,12 +33,14 @@ lesson:
       mean, high only when both are high.
   - type: text
     body: >-
-      Worked example, 85 validation rows, 32 true M and 53 true B: TP = 30, FN = 2,
-      FP = 3, TN = 50. Accuracy = 80 / 85 = 0.941. Precision = 30 / 33 = 0.909.
-      Recall = 30 / 32 = 0.938. F1 = 60 / 65 = 0.923.
+      Worked example, 85 validation rows, 32 true M and 53 true B: $TP = 30$, $FN = 2$,
+      $FP = 3$, $TN = 50$. Accuracy $= 80 / 85 = 0.941$. Precision $= 30 / 33 = 0.909$.
+      Recall $= 30 / 32 = 0.938$. $F_1 = 60 / 65 = 0.923$.
+  - type: figure
+    body: confusion-matrix
   - type: text
     body: >-
-      Why accuracy is not enough: a model that always answers B gets 53 / 85 = 0.624
+      Why accuracy is not enough: a model that always answers B gets $53 / 85 = 0.624$
       accuracy on the same set while finding no cancer at all (recall 0). For a
       cancer diagnosis a false negative is the costly error, so recall deserves
       attention next to accuracy.
@@ -88,6 +90,10 @@ quiz:
     kind: free-text
     prompt: "How can a model have high precision but low recall for M? Give the kind of behaviour that causes it."
     answer: "The model predicts M only when it is very sure. The few M predictions it makes are mostly right (few false positives, high precision), but it misses many real M cases (many false negatives, low recall)."
+    rubric:
+      - "The model predicts M only when it is very sure"
+      - "Its few M predictions are mostly right: few false positives, so high precision"
+      - "It misses many real M cases: many false negatives, so low recall"
     explanation: "Precision = TP / (TP + FP) ignores FN; recall = TP / (TP + FN) ignores FP. A cautious model trades recall for precision."
 mock_defense:
   - id: T21-M01
@@ -98,4 +104,79 @@ mock_defense:
       - "Defines TP, FP, FN, TN with M as positive"
       - "Gives precision and recall formulas or their meaning"
       - "Identifies false negatives as the costly error and links it to recall"
-th: null
+th:
+  title: "Metric: accuracy, precision, recall, F1, confusion matrix"
+  lesson:
+    - body: >-
+        Accuracy เป็นสิ่งที่ต้องมี: เป็นหนึ่งในสอง learning curve (IV.3) การประเมินเฟสการเรียนรู้ด้วยหลาย metric
+        เป็น bonus ที่ระบุไว้ (V) ให้ถือ malignant (M) เป็นคลาส positive คลาสที่ทำนายคือ output ของ softmax
+        ที่มีความน่าจะเป็นสูงกว่า ซึ่งเมื่อมีสอง output ก็เหมือนกับ $p(M) \ge 0.5$
+    - body: |-
+        confusion matrix นับสี่กรณี:
+        - TP: จริงเป็น M, ทำนายเป็น M
+        - FN: จริงเป็น M, ทำนายเป็น B (มะเร็งที่ถูกมองข้าม)
+        - FP: จริงเป็น B, ทำนายเป็น M (สัญญาณเตือนผิด)
+        - TN: จริงเป็น B, ทำนายเป็น B
+    - body: >-
+        Precision ตอบว่า "เมื่อโมเดลบอกว่า M มันถูกบ่อยแค่ไหน" Recall ตอบว่า "ในกรณี M จริงทั้งหมด
+        โมเดลพบกี่กรณี" F1 คือ harmonic mean ของทั้งสอง จะสูงก็ต่อเมื่อทั้งสองสูง
+    - body: >-
+        ตัวอย่างการคำนวณ validation 85 แถว มี M จริง 32 แถวและ B จริง 53 แถว: $TP = 30$, $FN = 2$,
+        $FP = 3$, $TN = 50$ Accuracy $= 80 / 85 = 0.941$ Precision $= 30 / 33 = 0.909$
+        Recall $= 30 / 32 = 0.938$ $F_1 = 60 / 65 = 0.923$
+    - body: >-
+        ทำไม accuracy จึงไม่พอ: โมเดลที่ตอบ B เสมอได้ accuracy $53 / 85 = 0.624$ บนเซ็ตเดียวกัน
+        ทั้งที่ไม่พบมะเร็งเลย (recall 0) สำหรับการวินิจฉัยมะเร็ง false negative คือข้อผิดพลาดที่มีต้นทุนสูง
+        ดังนั้น recall จึงควรได้รับความสนใจควบคู่กับ accuracy
+  quiz:
+    - id: T21-Q01
+      prompt: "confusion matrix โดยให้ M เป็น positive: TP = 40, FP = 5, FN = 10, TN = 59 accuracy เป็นเท่าใด ปัดเป็นทศนิยม 3 ตำแหน่ง"
+      answer: 0.868
+      explanation: "(40 + 59) / (40 + 59 + 5 + 10) = 99 / 114 = 0.8684"
+    - id: T21-Q02
+      prompt: "matrix เดิม: TP = 40, FP = 5, FN = 10, TN = 59 precision เป็นเท่าใด ปัดเป็นทศนิยม 3 ตำแหน่ง"
+      answer: 0.889
+      explanation: "40 / (40 + 5) = 40 / 45 = 0.8889"
+    - id: T21-Q03
+      prompt: "matrix เดิม: TP = 40, FP = 5, FN = 10, TN = 59 recall เป็นเท่าใด ปัดเป็นทศนิยม 3 ตำแหน่ง"
+      answer: 0.8
+      explanation: "40 / (40 + 10) = 40 / 50 = 0.800"
+    - id: T21-Q04
+      prompt: "matrix เดิม: TP = 40, FP = 5, FN = 10, TN = 59 F1 score เป็นเท่าใด ปัดเป็นทศนิยม 3 ตำแหน่ง"
+      answer: 0.842
+      explanation: "2 * 40 / (2 * 40 + 5 + 10) = 80 / 95 = 0.8421 ตรวจสอบ: 2 * 0.8889 * 0.8 / (0.8889 + 0.8) = 0.8421"
+    - id: T21-Q05
+      prompt: "ในการวินิจฉัยมะเร็งเต้านมที่ M เป็น positive ข้อผิดพลาดใดมักมีต้นทุนสูงที่สุด"
+      choices: ["False negative", "False positive", "True negative", "True positive"]
+      answer: "False negative"
+      explanation: "false negative คือเนื้องอกร้ายที่ถูกทำนายว่าไม่ร้าย: มะเร็งที่ถูกมองข้าม Recall วัดว่าโมเดลหลีกเลี่ยงกรณีเหล่านี้ได้กี่กรณี"
+    - id: T21-Q06
+      prompt: "validation set มี M 32 แถวและ B 53 แถว โมเดลทำนาย B เสมอ accuracy ของมันเป็นเท่าใด ปัดเป็นทศนิยม 3 ตำแหน่ง"
+      answer: 0.624
+      explanation: "53 / 85 = 0.6235 recall ของมันสำหรับ M คือ 0 / 32 = 0 ซึ่งเปิดโปงว่าโมเดลนี้ไร้ประโยชน์"
+    - id: T21-Q07
+      prompt: "Subject กำหนดให้ metric ใดเป็นสิ่งที่ต้องมี"
+      choices:
+        - "Loss และ accuracy; metric อื่นเป็น bonus"
+        - "Accuracy, precision, recall และ F1"
+        - "เฉพาะ F1 score"
+        - "เฉพาะ loss; accuracy เป็น bonus"
+      answer: "Loss และ accuracy; metric อื่นเป็น bonus"
+      explanation: "IV.3 กำหนด curve ของ loss และ accuracy; V ระบุ 'Evaluate the learning phase with multiple metrics' เป็น bonus"
+    - id: T21-Q08
+      prompt: "โมเดลมี precision สูงแต่ recall ต่ำสำหรับ M ได้อย่างไร ยกพฤติกรรมแบบที่ทำให้เป็นเช่นนั้น"
+      answer: "โมเดลทำนาย M เฉพาะเมื่อมั่นใจมากเท่านั้น การทำนาย M จำนวนน้อยที่ทำส่วนใหญ่ถูก (false positive น้อย precision สูง) แต่พลาดกรณี M จริงจำนวนมาก (false negative มาก recall ต่ำ)"
+      rubric:
+        - "โมเดลทำนาย M เฉพาะเมื่อมั่นใจมากเท่านั้น"
+        - "การทำนาย M จำนวนน้อยของมันส่วนใหญ่ถูก: false positive น้อย จึง precision สูง"
+        - "มันพลาดกรณี M จริงจำนวนมาก: false negative มาก จึง recall ต่ำ"
+      explanation: "Precision = TP / (TP + FP) ไม่สนใจ FN; recall = TP / (TP + FN) ไม่สนใจ FP โมเดลที่ระมัดระวังแลก recall กับ precision"
+  mock_defense:
+    - id: T21-M01
+      prompt: "validation accuracy ของคุณคือ 95% พอที่จะบอกว่าโมเดลตรวจจับมะเร็งได้ดีหรือไม่"
+      model_answer: "ไม่ใช่โดยลำพัง Accuracy ผสมทั้งสองคลาส และคลาสไม่สมดุล: การทำนาย benign เสมอก็ได้คะแนนเท่ากับสัดส่วนแถว benign อยู่แล้ว ผมดู confusion matrix: recall บน M บอกว่าพบกรณีมะเร็งกี่กรณี precision บอกว่าสัญญาณเตือน M จริงกี่อัน สำหรับการวินิจฉัย มะเร็งที่ถูกมองข้าม (false negative) สำคัญที่สุด ผมจึงตรวจ recall F1 สรุป precision และ recall เป็นตัวเลขเดียว"
+      rubric:
+        - "บอกว่า accuracy อย่างเดียวอาจทำให้เข้าใจผิด โดยใช้ข้อโต้แย้งเรื่องคลาสไม่สมดุลหรือการตอบ B เสมอ"
+        - "นิยาม TP, FP, FN, TN โดยให้ M เป็น positive"
+        - "ให้สูตรของ precision และ recall หรือความหมายของมัน"
+        - "ระบุว่า false negative คือข้อผิดพลาดที่มีต้นทุนสูงและเชื่อมโยงกับ recall"

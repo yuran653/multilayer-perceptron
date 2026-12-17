@@ -20,9 +20,9 @@ lesson:
       a \cdot b = \sum_{k=0}^{N-1} a_k b_k \qquad (1,2,3)\cdot(4,5,6) = 4 + 10 + 18 = 32
   - type: text
     body: >-
-      The matrix product A B is defined only when the number of columns of A
-      equals the number of rows of B. Entry (i, j) of the result is the dot
-      product of row i of A with column j of B, so the inner sizes must match
+      The matrix product $AB$ is defined only when the number of columns of $A$
+      equals the number of rows of $B$. Entry $(i, j)$ of the result is the dot
+      product of row $i$ of $A$ with column $j$ of $B$, so the inner sizes must match
       and the outer sizes give the result's shape:
   - type: formula
     body: |-
@@ -33,13 +33,13 @@ lesson:
   - type: text
     body: >-
       Do not confuse it with the element-wise (Hadamard) product, which needs
-      equal shapes and multiplies matching entries: (1,2,3) and (4,5,6) give
-      (4,10,18). In numpy, `@` is the matrix product and `*` is element-wise.
+      equal shapes and multiplies matching entries: $(1,2,3)$ and $(4,5,6)$ give
+      $(4,10,18)$. In numpy, `@` is the matrix product and `*` is element-wise.
   - type: text
     body: >-
       Why this matters here: the subject stores the weights between two layers
-      in a matrix. W between a layer of 3 neurons and a layer of 4 neurons has
-      shape (3, 4). A batch of 8 examples, shape (8, 3), times W gives shape
+      in a matrix. $W$ between a layer of 3 neurons and a layer of 4 neurons has
+      shape (3, 4). A batch of 8 examples, shape (8, 3), times $W$ gives shape
       (8, 4): one row per example, one column per neuron of the next layer.
       Checking shapes at every step is the fastest way to find a bug.
 quiz:
@@ -90,6 +90,10 @@ quiz:
       B. A row of A has as many entries as A has columns, and a column of B has
       as many entries as B has rows. A dot product needs two vectors of the same
       length, so those two sizes must be equal.
+    rubric:
+      - "Each entry of A B is the dot product of a row of A with a column of B"
+      - "A row of A has as many entries as A has columns; a column of B has as many entries as B has rows"
+      - "A dot product needs two vectors of the same length, so those two sizes must be equal"
     explanation: "The shape rule follows directly from the definition of each entry as a dot product."
 mock_defense:
   - id: T01-M01
@@ -107,4 +111,68 @@ mock_defense:
       - "Entry (i, j) is the weight of one connection; 12 weights in total"
       - "Activations (B, 3) times W (3, 4) give (B, 4)"
       - "Inner dimensions must match"
-th: null
+th:
+  title: เวกเตอร์ เมทริกซ์ ผลคูณเมทริกซ์ และ shape
+  lesson:
+    - body: >-
+        เวกเตอร์ (vector) คือรายการของตัวเลขที่เรียงลำดับ ตัวอย่างหนึ่งรายการของชุดข้อมูลในโปรเจกต์นี้คือเวกเตอร์ของ 30 feature เมทริกซ์ (matrix) คือตารางตัวเลขที่มี shape (แถว, คอลัมน์): เมทริกซ์ที่มี shape (3, 4) มี 3 แถว 4 คอลัมน์ และ 12 entry transpose คือการสลับแถวกับคอลัมน์ ดังนั้น (3, 4) จะกลายเป็น (4, 3)
+    - body: >-
+        dot product ของเวกเตอร์สองตัวที่มีความยาวเท่ากัน คือการนำมาคูณกันทีละ entry แล้วนำผลที่ได้มารวมกัน:
+    - body: >-
+        ผลคูณเมทริกซ์ $AB$ นิยามได้ก็ต่อเมื่อจำนวนคอลัมน์ของ $A$ เท่ากับจำนวนแถวของ $B$ entry $(i, j)$ ของผลลัพธ์คือ dot product ของแถว $i$ ของ $A$ กับคอลัมน์ $j$ ของ $B$ ดังนั้นขนาดด้านในต้องตรงกัน และขนาดด้านนอกเป็นตัวกำหนด shape ของผลลัพธ์:
+    - body: >-
+        อย่าสับสนกับผลคูณแบบ element-wise (Hadamard) ซึ่งต้องการ shape ที่เท่ากันและคูณ entry ที่อยู่ตำแหน่งตรงกัน: $(1,2,3)$ และ $(4,5,6)$ ให้ $(4,10,18)$ ใน numpy `@` คือผลคูณเมทริกซ์ และ `*` คือ element-wise
+    - body: >-
+        ทำไมเรื่องนี้จึงสำคัญในที่นี้: subject เก็บ weight ระหว่างสอง layer ไว้ในเมทริกซ์ $W$ ระหว่าง layer ที่มี 3 neuron กับ layer ที่มี 4 neuron มี shape (3, 4) batch ของ 8 ตัวอย่างที่มี shape (8, 3) คูณกับ $W$ จะได้ shape (8, 4): หนึ่งแถวต่อหนึ่งตัวอย่าง หนึ่งคอลัมน์ต่อหนึ่ง neuron ของ layer ถัดไป การตรวจ shape ในทุกขั้นตอนคือวิธีที่เร็วที่สุดในการหาบั๊ก
+  quiz:
+    - id: T01-Q01
+      prompt: "A มี shape (2, 3) และ B มี shape (3, 5) A B มี shape อะไร?"
+      choices: ["(2, 5)", "(3, 3)", "(5, 2)", "(2, 3)"]
+      answer: "(2, 5)"
+      explanation: "ขนาดด้านใน (3 กับ 3) ตรงกันและหายไป ส่วนขนาดด้านนอก 2 และ 5 เป็น shape ของผลลัพธ์"
+    - id: T01-Q02
+      prompt: "จงคำนวณ dot product (1, 2, 3) · (4, -1, 2)"
+      answer: 8
+      explanation: "1*4 + 2*(-1) + 3*2 = 4 - 2 + 6 = 8"
+    - id: T01-Q03
+      prompt: "ผลคูณแบบ element-wise (Hadamard) ของ (1, 2, 3) และ (4, 5, 6) คืออะไร?"
+      choices: ["(4, 10, 18)", "32", "(5, 7, 9)", "ไม่มีนิยาม"]
+      answer: "(4, 10, 18)"
+      explanation: "element-wise คูณ entry ที่อยู่ตำแหน่งตรงกัน ส่วน 32 คือ dot product ใน numpy นี่คือ a * b ขณะที่ a @ b ให้ 32"
+    - id: T01-Q04
+      prompt: "ผลคูณเมทริกซ์ข้อใดไม่มีนิยาม?"
+      choices: ["(2, 3) @ (2, 3)", "(2, 3) @ (3, 2)", "(3, 2) @ (2, 3)", "(1, 4) @ (4, 1)"]
+      answer: "(2, 3) @ (2, 3)"
+      explanation: "A มี 3 คอลัมน์ แต่ B มี 2 แถว ขนาดด้านในต้องเท่ากัน"
+    - id: T01-Q05
+      prompt: "batch X มี shape (8, 30) และเมทริกซ์ weight W มี shape (30, 24) X W มี shape อะไร?"
+      choices: ["(8, 24)", "(30, 30)", "(24, 8)", "(8, 30)"]
+      answer: "(8, 24)"
+      explanation: "ขนาดด้านใน 30 ตรงกัน ผลลัพธ์มีหนึ่งแถวต่อหนึ่งตัวอย่าง (8) และหนึ่งคอลัมน์ต่อหนึ่ง neuron ของ layer ถัดไป (24)"
+    - id: T01-Q06
+      prompt: "ให้ A = [[1, 2], [3, 4]] และ B = [[0, 1], [1, 0]] entry ที่แถว 2 คอลัมน์ 1 ของ A B คือเท่าไร?"
+      answer: 4
+      explanation: "แถว 2 ของ A คือ (3, 4) คอลัมน์ 1 ของ B คือ (0, 1): 3*0 + 4*1 = 4 ผลคูณเต็มคือ [[2, 1], [4, 3]]: B สลับคอลัมน์ของ A"
+    - id: T01-Q07
+      prompt: "network หนึ่งเก็บเมทริกซ์ weight สามตัวที่มี shape (30, 24), (24, 24) และ (24, 2) ทั้งหมดมีกี่ entry?"
+      answer: 1344
+      explanation: "30*24 + 24*24 + 24*2 = 720 + 576 + 48 = 1344"
+    - id: T01-Q08
+      prompt: "ทำไมจำนวนคอลัมน์ของ A ต้องเท่ากับจำนวนแถวของ B จึงจะมี A B?"
+      answer: >-
+        แต่ละ entry ของ A B คือ dot product ของหนึ่งแถวของ A กับหนึ่งคอลัมน์ของ B แถวของ A มีจำนวน entry เท่ากับจำนวนคอลัมน์ของ A และคอลัมน์ของ B มีจำนวน entry เท่ากับจำนวนแถวของ B dot product ต้องใช้เวกเตอร์สองตัวที่มีความยาวเท่ากัน ดังนั้นสองขนาดนี้จึงต้องเท่ากัน
+      rubric:
+        - "แต่ละ entry ของ A B คือ dot product ของแถวหนึ่งของ A กับคอลัมน์หนึ่งของ B"
+        - "แถวของ A มีจำนวน entry เท่ากับจำนวนคอลัมน์ของ A ส่วนคอลัมน์ของ B มีจำนวน entry เท่ากับจำนวนแถวของ B"
+        - "dot product ต้องใช้เวกเตอร์สองตัวที่มีความยาวเท่ากัน ดังนั้นสองขนาดนี้จึงต้องเท่ากัน"
+      explanation: "กฎเรื่อง shape เป็นผลโดยตรงจากนิยามของแต่ละ entry ว่าเป็น dot product"
+  mock_defense:
+    - id: T01-M01
+      prompt: "subject บอกว่า W ระหว่าง layer ที่มี 3 neuron กับ layer ที่มี 4 neuron มี shape (3, 4) shape นี้หมายความว่าอย่างไร และคุณนำไปคูณกับอะไร?"
+      model_answer: >-
+        แถว i เก็บ weight ที่ออกจาก neuron i ของ layer แรก คอลัมน์ j เก็บ weight ที่เข้าสู่ neuron j ของ layer ที่สอง ดังนั้น entry (i, j) คือ weight ของการเชื่อมต่อ i -> j และมี weight ทั้งหมด 3 * 4 = 12 ตัว ผมนำ output ของ layer ก่อนหน้าไปคูณกับมัน: batch ที่มี shape (B, 3) คูณ W (3, 4) ได้ (B, 4) คือ weighted sum หนึ่งค่าต่อหนึ่งตัวอย่างและต่อหนึ่ง neuron ถ้า W ถูกเก็บเป็น (4, 3) ผมจะคำนวณ W x แทน ทั้งสองแบบใช้ได้ถ้าใช้อย่างสม่ำเสมอ
+      rubric:
+        - "แถวระบุ layer ต้นทาง คอลัมน์ระบุ layer ปลายทาง"
+        - "entry (i, j) คือ weight ของการเชื่อมต่อหนึ่งเส้น รวมเป็น weight 12 ตัว"
+        - "activation (B, 3) คูณ W (3, 4) ให้ (B, 4)"
+        - "ขนาดด้านในต้องตรงกัน"

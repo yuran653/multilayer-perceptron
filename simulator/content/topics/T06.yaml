@@ -8,17 +8,17 @@ widget: forward-pass
 lesson:
   - type: text
     body: >-
-      The activation f turns a neuron's weighted sum z into its output
-      a = f(z). It must be non-linear: without it every layer is a matrix
+      The activation $f$ turns a neuron's weighted sum $z$ into its output
+      $a = f(z)$. It must be non-linear: without it every layer is a matrix
       product, and two linear layers collapse into one, since
-      (x W1) W2 = x (W1 W2). Depth would add nothing.
+      $(x W_1) W_2 = x (W_1 W_2)$. Depth would add nothing.
   - type: text
-    body: "The subject names three common choices. Sigmoid squashes z into (0, 1):"
+    body: "The subject names three common choices. Sigmoid squashes $z$ into $(0, 1)$:"
   - type: formula
     body: |-
       \sigma(z) = \frac{1}{1 + e^{-z}} \qquad \sigma'(z) = \sigma(z)\,\bigl(1 - \sigma(z)\bigr)
   - type: text
-    body: "Hyperbolic tangent squashes into (-1, 1) and is centred on 0:"
+    body: "Hyperbolic tangent squashes into $(-1, 1)$ and is centred on 0:"
   - type: formula
     body: |-
       \tanh(z) = \frac{e^{z} - e^{-z}}{e^{z} + e^{-z}} \qquad \tanh'(z) = 1 - \tanh^2(z)
@@ -30,22 +30,24 @@ lesson:
   - type: text
     body: >-
       ReLU has no derivative at exactly 0; code picks 0 (or 1) by convention.
+  - type: figure
+    body: activations
   - type: text
     body: >-
-      Worked example: z = 0 gives sigma = 0.5 and sigma' = 0.25, the largest
-      value sigma' ever takes. z = 2 gives sigma about 0.881 and sigma' about
-      0.105. Note that sigma' and tanh' can be computed from the cached output
-      a alone: a(1 - a) and 1 - a^2.
+      Worked example: $z = 0$ gives $\sigma = 0.5$ and $\sigma' = 0.25$, the largest
+      value $\sigma'$ ever takes. $z = 2$ gives $\sigma$ about 0.881 and $\sigma'$ about
+      0.105. Note that $\sigma'$ and $\tanh'$ can be computed from the cached output
+      $a$ alone: $a(1 - a)$ and $1 - a^2$.
   - type: widget
     body: forward-pass
   - type: text
     body: >-
-      Backpropagation multiplies the incoming gradient by f'(z) element-wise
-      at every layer. Because sigma' is at most 0.25 and near 0 when |z| is
+      Backpropagation multiplies the incoming gradient by $f'(z)$ element-wise
+      at every layer. Because $\sigma'$ is at most 0.25 and near 0 when $|z|$ is
       large (saturation), gradients shrink as they cross many sigmoid layers.
       ReLU keeps a derivative of 1 for active units, which is why it is a
       common default in deep networks; its risk is "dead" units stuck at
-      z < 0 with zero gradient. The subject's example uses sigmoid hidden
+      $z < 0$ with zero gradient. The subject's example uses sigmoid hidden
       layers and softmax on the output layer.
 quiz:
   - id: T06-Q01
@@ -100,6 +102,11 @@ quiz:
       layers become tiny and those weights barely learn (vanishing gradient).
       ReLU, with derivative 1 for active units, and suitable initialization
       reduce the problem.
+    rubric:
+      - "Backpropagation multiplies the gradient by sigma'(z) at every layer"
+      - "Each sigmoid layer scales the gradient by at most 0.25, and by almost 0 when the neuron saturates"
+      - "Across many layers the gradients reaching the first layers become tiny and those weights barely learn (vanishing gradient)"
+      - "Names a remedy: ReLU (derivative 1 for active units) or suitable initialization"
     explanation: "This is the main argument for ReLU in deeper networks."
 mock_defense:
   - id: T06-M01
@@ -129,4 +136,81 @@ mock_defense:
       - "Composition of linear layers is linear"
       - "Shows or states the collapse to one layer, biases included"
       - "Consequence: only linear boundaries, hidden layers useless"
-th: null
+th:
+  title: Activation (sigmoid, tanh, ReLU) และอนุพันธ์ของมัน
+  lesson:
+    - body: >-
+        activation $f$ เปลี่ยน weighted sum $z$ ของ neuron ให้เป็น output $a = f(z)$ มันต้องไม่เชิงเส้น: ถ้าไม่มี ทุก layer ก็เป็นเพียงผลคูณเมทริกซ์ และ layer เชิงเส้นสองชั้นจะยุบเหลือชั้นเดียว เพราะ $(x W_1) W_2 = x (W_1 W_2)$ ความลึกจะไม่เพิ่มอะไรเลย
+    - body: "subject ระบุตัวเลือกที่พบบ่อยสามแบบ sigmoid บีบ $z$ ให้อยู่ใน $(0, 1)$:"
+    - body: "hyperbolic tangent บีบให้อยู่ใน $(-1, 1)$ และมีศูนย์กลางที่ 0:"
+    - body: "rectified linear unit เก็บค่าบวกไว้และทำให้ที่เหลือเป็นศูนย์:"
+    - body: >-
+        ReLU ไม่มีอนุพันธ์ที่ 0 พอดี โค้ดจะเลือก 0 (หรือ 1) ตามข้อตกลง
+    - body: >-
+        ตัวอย่างที่คำนวณ: $z = 0$ ให้ $\sigma = 0.5$ และ $\sigma' = 0.25$ ซึ่งเป็นค่ามากที่สุดที่ $\sigma'$ เคยมี $z = 2$ ให้ $\sigma$ ประมาณ 0.881 และ $\sigma'$ ประมาณ 0.105 สังเกตว่า $\sigma'$ และ $\tanh'$ คำนวณได้จาก output ที่ cache ไว้ $a$ เพียงอย่างเดียว: $a(1 - a)$ และ $1 - a^2$
+    - body: >-
+        backpropagation คูณ gradient ที่ไหลเข้ามาด้วย $f'(z)$ แบบ element-wise ที่ทุก layer เนื่องจาก $\sigma'$ มีค่าไม่เกิน 0.25 และเข้าใกล้ 0 เมื่อ $|z|$ มาก (saturation) gradient จึงหดลงเมื่อผ่าน sigmoid layer หลายชั้น ReLU คงอนุพันธ์ 1 ไว้สำหรับ unit ที่ active ซึ่งเป็นเหตุผลที่มันเป็นค่าเริ่มต้นที่พบบ่อยใน deep network ความเสี่ยงของมันคือ unit "ตาย" ที่ค้างอยู่ที่ $z < 0$ และมี gradient เป็นศูนย์ ตัวอย่างของ subject ใช้ sigmoid ใน hidden layer และ softmax ที่ output layer
+  quiz:
+    - id: T06-Q01
+      prompt: "ช่วงของ output ของฟังก์ชัน sigmoid คืออะไร?"
+      choices: ["(0, 1)", "(-1, 1)", "[0, infinity)", "จำนวนจริงทั้งหมด"]
+      answer: "(0, 1)"
+      explanation: "(-1, 1) คือ tanh ส่วน [0, infinity) คือ ReLU"
+    - id: T06-Q02
+      prompt: "sigmoid(0) คือเท่าไร?"
+      answer: 0.5
+      explanation: "1 / (1 + e^0) = 1 / 2"
+    - id: T06-Q03
+      prompt: "อนุพันธ์ของ sigmoid ที่ z = 0 คือเท่าไร?"
+      answer: 0.25
+      explanation: "sigma(0)(1 - sigma(0)) = 0.5 * 0.5 = 0.25 ซึ่งเป็นค่าสูงสุดของ sigma'"
+    - id: T06-Q04
+      prompt: "อนุพันธ์ของ tanh(z) คืออะไร?"
+      choices: ["1 - tanh^2(z)", "tanh(z)(1 - tanh(z))", "1 + tanh^2(z)", "1 / cosh(z)"]
+      answer: "1 - tanh^2(z)"
+      explanation: "เทียบเท่ากับ 1 / cosh^2(z) ส่วน tanh(z)(1 - tanh(z)) เลียนแบบสูตรของ sigmoid และผิด"
+    - id: T06-Q05
+      prompt: "อนุพันธ์ของ ReLU ที่ z = -3 คือเท่าไร?"
+      answer: 0
+      explanation: "ReLU เป็นค่าคงที่ 0 สำหรับ input ที่เป็นลบ ดังนั้นความชันตรงนั้นคือ 0"
+    - id: T06-Q06
+      prompt: "neuron แบบ sigmoid cache output ไว้ a = 0.8 sigma'(z) ของ neuron นั้นคือเท่าไร?"
+      answer: 0.16
+      explanation: "sigma'(z) = a(1 - a) = 0.8 * 0.2 = 0.16 ไม่จำเป็นต้องใช้ z เอง"
+    - id: T06-Q07
+      prompt: "ทำไม hidden layer ต้องใช้ activation แบบไม่เชิงเส้น?"
+      choices:
+        - "ไม่เช่นนั้น layer ที่ซ้อนกันกี่ชั้นก็เท่ากับ layer เชิงเส้นชั้นเดียว"
+        - "ไม่เช่นนั้นจะ initialize weight ไม่ได้"
+        - "ไม่เช่นนั้น output จะไม่เป็นความน่าจะเป็น"
+        - "ไม่เช่นนั้น backpropagation จะไม่ต้องใช้อนุพันธ์"
+      answer: "ไม่เช่นนั้น layer ที่ซ้อนกันกี่ชั้นก็เท่ากับ layer เชิงเส้นชั้นเดียว"
+      explanation: "(x W1) W2 = x (W1 W2): การประกอบ linear map ได้ linear map ดังนั้น hidden layer จะไม่เพิ่มความสามารถ"
+    - id: T06-Q08
+      prompt: "อนุพันธ์ของ sigmoid มีค่าไม่เกิน 0.25 นัยของมันต่อ network ที่มี sigmoid layer จำนวนมากคืออะไร?"
+      answer: >-
+        backpropagation คูณ gradient ด้วย sigma'(z) ที่ทุก layer ดังนั้น sigmoid layer แต่ละชั้นจะปรับ gradient ด้วยตัวคูณไม่เกิน 0.25 และเกือบ 0 เมื่อ neuron saturate เมื่อผ่านหลาย layer gradient ที่ไปถึง layer แรกๆ จะเล็กมากและ weight เหล่านั้นแทบไม่เรียนรู้ (vanishing gradient) ReLU ซึ่งมีอนุพันธ์ 1 สำหรับ unit ที่ active และการ initialize ที่เหมาะสมช่วยลดปัญหานี้
+      rubric:
+        - "backpropagation คูณ gradient ด้วย sigma'(z) ที่ทุก layer"
+        - "sigmoid layer แต่ละชั้นปรับ gradient ด้วยตัวคูณไม่เกิน 0.25 และเกือบ 0 เมื่อ neuron saturate"
+        - "เมื่อผ่านหลาย layer gradient ที่ไปถึง layer แรกๆ จะเล็กมากและ weight เหล่านั้นแทบไม่เรียนรู้ (vanishing gradient)"
+        - "ระบุวิธีแก้: ReLU (อนุพันธ์ 1 สำหรับ unit ที่ active) หรือการ initialize ที่เหมาะสม"
+      explanation: "นี่คือข้อโต้แย้งหลักที่สนับสนุน ReLU ใน network ที่ลึกกว่า"
+  mock_defense:
+    - id: T06-M01
+      prompt: "คุณเลือก activation ใดสำหรับ hidden layer และอนุพันธ์ของมันคืออะไร? แสดงให้ดูว่าใช้อนุพันธ์ตรงไหน"
+      model_answer: >-
+        เช่น sigmoid, sigma(z) = 1 / (1 + e^-z) ที่ให้ output ใน (0, 1) อนุพันธ์ของมันคือ sigma(z)(1 - sigma(z)) ซึ่งผมคำนวณจาก activation ที่ cache ไว้เป็น a(1 - a) ใน backpropagation gradient ที่มาถึง output ของ layer จะถูกคูณแบบ element-wise ด้วยอนุพันธ์นี้เพื่อให้ได้ delta ของ layer ซึ่งจะนำไปหา gradient ของ weight ผมเลือกมันเพราะเรียบและตรงกับตัวอย่างของ subject ถ้าเป็น ReLU อนุพันธ์จะเป็น 1 เมื่อ z > 0 และเป็น 0 ในกรณีอื่น
+      rubric:
+        - "ระบุชื่อฟังก์ชันและเขียนสูตรของมัน"
+        - "เขียนอนุพันธ์ที่ถูกต้อง"
+        - "บอกว่าอนุพันธ์คูณกับ gradient ที่ไหลเข้ามาแบบ element-wise ใน backprop"
+        - "ให้เหตุผลของการเลือก (ช่วงค่า ความเรียบ vanishing gradient)"
+    - id: T06-M02
+      prompt: "ทำไมไม่ใช้ identity, f(z) = z, ใน hidden layer ของคุณ?"
+      model_answer: >-
+        เพราะทุก layer จะเป็นเชิงเส้น และการประกอบกันของ layer เชิงเส้นก็คือ layer เชิงเส้นชั้นเดียว: (x W1 + b1) W2 + b2 = x (W1 W2) + (b1 W2 + b2) network จะวาดได้เพียง decision boundary เชิงเส้นเหมือน perceptron ตัวเดียว ไม่ว่าจะมี hidden layer กี่ชั้น activation แบบไม่เชิงเส้นคือสิ่งที่ทำให้ hidden layer สร้างแบบจำลองขอบเขตที่โค้งได้
+      rubric:
+        - "การประกอบกันของ layer เชิงเส้นเป็นเชิงเส้น"
+        - "แสดงหรือบอกการยุบเหลือ layer เดียว รวมทั้ง bias"
+        - "ผลที่ตามมา: ได้เพียงขอบเขตเชิงเส้น hidden layer ไม่มีประโยชน์"

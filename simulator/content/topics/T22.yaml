@@ -29,9 +29,9 @@ lesson:
   - type: text
     body: >-
       Worked example with the subject's settings, 342 training rows and 30 features:
-      ceil(342 / 8) = 43 updates per epoch, 43 * 84 = 3612 updates in total. Network
-      30-24-24-24-2: 30*24+24 = 744, 24*24+24 = 600 twice, 24*2+2 = 50, so
-      744 + 600 + 600 + 50 = 1994 parameters.
+      $\lceil 342 / 8 \rceil = 43$ updates per epoch, $43 \cdot 84 = 3612$ updates in total. Network
+      30-24-24-24-2: $30 \cdot 24 + 24 = 744$, $24 \cdot 24 + 24 = 600$ twice, $24 \cdot 2 + 2 = 50$, so
+      $744 + 600 + 600 + 50 = 1994$ parameters.
   - type: text
     body: >-
       Tune on the validation set, not on the training set, and change one
@@ -69,11 +69,19 @@ quiz:
     kind: free-text
     prompt: "Why compare hyperparameter settings on validation loss rather than training loss?"
     answer: "Training loss rewards capacity and long training even when the model memorises; it keeps falling as the network overfits. Validation loss estimates performance on unseen data, which is what the choice should optimise."
+    rubric:
+      - "Training loss keeps falling as the network overfits, so it rewards capacity and long training"
+      - "Validation loss estimates performance on unseen data, which is what the choice should optimise"
     explanation: "Choosing by training loss would favour the most overfitted model."
   - id: T22-Q07
     kind: free-text
     prompt: "How must your program let someone change the network without editing its code?"
     answer: "Through a configuration file or command-line arguments that set the hidden layers and their sizes, and training settings such as epochs, learning rate, batch size and loss, as in the subject's examples. The default must have at least two hidden layers."
+    rubric:
+      - "Through a configuration file or command-line arguments, without editing code"
+      - "They set the hidden layers and their sizes"
+      - "They set training settings such as epochs, learning rate, batch size and loss"
+      - "The default network has at least two hidden layers"
     explanation: "IV.3 asks for a modular program via a file or arguments."
 mock_defense:
   - id: T22-M01
@@ -92,4 +100,83 @@ mock_defense:
       - "Too small: underfitting"
       - "Too large: many parameters, overfitting risk, slower training"
       - "Choice justified by validation results, not by training loss"
-th: null
+th:
+  title: "Hyperparameters และผลของมัน (learning rate, batch size, epochs, ขนาดของ layer)"
+  lesson:
+    - body: >-
+        weights ถูกเรียนรู้ระหว่าง training ส่วน hyperparameters ถูกเลือกไว้ก่อน training
+        และคงที่ตลอดการรัน โจทย์กำหนดให้โปรแกรมเป็นแบบ modular คือ network และค่าตั้งต้นของการ training
+        มาจากไฟล์หรือจาก command-line arguments เช่น
+        `python train.py --layer 24 24 24 --epochs 84 --loss categoricalCrossentropy
+        --batch_size 8 --learning_rate 0.0314` โดยค่าเริ่มต้นต้องมี hidden layer อย่างน้อยสองชั้น
+    - body: |-
+        ผลของแต่ละตัว:
+        - Learning rate: สูงเกินไป loss จะแกว่งหรือ diverge (อาจกลายเป็น nan); ต่ำเกินไป training จะช้าและอาจหยุดก่อนที่โมเดลจะ fit
+        - Batch size: batch ที่เล็กกว่าให้จำนวนการอัปเดตต่อ epoch มากกว่าและ gradient มี noise มากกว่า; batch ที่ใหญ่กว่าให้การอัปเดตน้อยครั้งกว่าแต่ราบรื่นกว่า
+        - Epochs: น้อยเกินไปจะ underfit; มากเกินไปอาจ overfit (ดู val_loss)
+        - Hidden layers และ neurons: ยิ่งมากยิ่งมี capacity มากขึ้น มี weights ที่ต้องเรียนรู้มากขึ้น และเสี่ยงต่อการ overfit กับ dataset ขนาดเล็กมากขึ้น
+    - body: >-
+        ตัวอย่างการคำนวณด้วยค่าตั้งของโจทย์ มีแถวสำหรับ training 342 แถวและ 30 features:
+        $\lceil 342 / 8 \rceil = 43$ การอัปเดตต่อ epoch, $43 \cdot 84 = 3612$ การอัปเดตทั้งหมด
+        Network 30-24-24-24-2: $30 \cdot 24 + 24 = 744$, $24 \cdot 24 + 24 = 600$ สองครั้ง, $24 \cdot 2 + 2 = 50$ ดังนั้น
+        $744 + 600 + 600 + 50 = 1994$ parameters
+    - body: >-
+        ให้ปรับค่า (tune) บน validation set ไม่ใช่บน training set และเปลี่ยน hyperparameter
+        ทีละตัวเพื่อให้บอกได้ว่าการเปลี่ยนแปลงใดทำให้เกิดผลอะไร
+  quiz:
+    - id: T22-Q01
+      prompt: "network แบบ dense 30-24-24-2 มี parameters ที่ train ได้ (weights รวม biases) กี่ตัว?"
+      answer: 1394
+      explanation: "30*24+24 = 744; 24*24+24 = 600; 24*2+2 = 50; 744 + 600 + 50 = 1394"
+    - id: T22-Q02
+      prompt: "มีแถว training 342 แถว, batch_size 32 และ batch สุดท้ายที่เล็กกว่าจะถูกเก็บไว้ จะมีการอัปเดต weights ต่อ epoch กี่ครั้ง?"
+      answer: 11
+      explanation: "342 / 32 = 10.69 ดังนั้นมี batch เต็ม 10 ชุดบวกอีกหนึ่งชุดที่มี 22 แถว: 11"
+    - id: T22-Q03
+      prompt: "หลังจากเพิ่ม learning rate แล้ว loss พุ่งขึ้นและกลายเป็น nan ภายในไม่กี่ epoch สาเหตุที่น่าจะเป็นที่สุดคืออะไร?"
+      choices: ["Learning rate สูงเกินไป", "Learning rate ต่ำเกินไป", "hidden layer น้อยเกินไป", "Batch size ใหญ่เกินไป"]
+      answer: "Learning rate สูงเกินไป"
+      explanation: "ก้าวที่เดินจะข้ามจุดต่ำสุดและใหญ่ขึ้นทุกครั้ง weights และ loss จึง diverge"
+    - id: T22-Q04
+      prompt: "ข้อใดต่อไปนี้ไม่ใช่ hyperparameter?"
+      choices: ["weights ของ hidden layer ชั้นแรก", "learning rate", "batch size", "จำนวน neurons ต่อ hidden layer"]
+      answer: "weights ของ hidden layer ชั้นแรก"
+      explanation: "weights ถูกเรียนรู้ด้วย gradient descent ส่วน hyperparameters ถูกกำหนดก่อน training"
+    - id: T22-Q05
+      prompt: "คุณเพิ่ม batch size เป็นสองเท่าและคง epochs เดิมไว้ จำนวนการอัปเดต weights จะเป็นอย่างไร?"
+      choices: ["ลดลงประมาณครึ่งหนึ่ง", "เพิ่มขึ้นประมาณสองเท่า", "ไม่เปลี่ยนแปลง", "กลายเป็นกำลังสอง"]
+      answer: "ลดลงประมาณครึ่งหนึ่ง"
+      explanation: "จำนวนการอัปเดตต่อ epoch = ceil(N / batch_size) ดังนั้นการเพิ่ม batch size เป็นสองเท่าจึงลดจำนวนลงประมาณครึ่งหนึ่ง"
+    - id: T22-Q06
+      prompt: "ทำไมจึงเปรียบเทียบค่า hyperparameter ด้วย validation loss แทนที่จะใช้ training loss?"
+      answer: "Training loss ให้รางวัลแก่ capacity และการ train นาน ๆ แม้โมเดลจะแค่จำข้อมูล มันจึงลดลงต่อไปเรื่อย ๆ ขณะที่ network overfit ส่วน validation loss ประมาณประสิทธิภาพบนข้อมูลที่ไม่เคยเห็น ซึ่งเป็นสิ่งที่การเลือกควรทำให้ดีที่สุด"
+      rubric:
+        - "Training loss ลดลงต่อไปเรื่อย ๆ ขณะที่ network overfit จึงให้รางวัลแก่ capacity และการ train นาน ๆ"
+        - "Validation loss ประมาณประสิทธิภาพบนข้อมูลที่ไม่เคยเห็น ซึ่งเป็นสิ่งที่การเลือกควรทำให้ดีที่สุด"
+      explanation: "การเลือกด้วย training loss จะเอนเอียงไปทางโมเดลที่ overfit มากที่สุด"
+    - id: T22-Q07
+      prompt: "โปรแกรมของคุณต้องให้คนอื่นเปลี่ยน network ได้อย่างไรโดยไม่ต้องแก้โค้ด?"
+      answer: "ผ่านไฟล์ configuration หรือ command-line arguments ที่กำหนด hidden layers และขนาดของมัน รวมถึงค่าตั้งของการ training เช่น epochs, learning rate, batch size และ loss ตามตัวอย่างในโจทย์ ค่าเริ่มต้นต้องมี hidden layer อย่างน้อยสองชั้น"
+      rubric:
+        - "ผ่านไฟล์ configuration หรือ command-line arguments โดยไม่ต้องแก้โค้ด"
+        - "มันกำหนด hidden layers และขนาดของมัน"
+        - "มันกำหนดค่าตั้งของการ training เช่น epochs, learning rate, batch size และ loss"
+        - "network เริ่มต้นมี hidden layer อย่างน้อยสองชั้น"
+      explanation: "IV.3 ต้องการโปรแกรมแบบ modular ผ่านไฟล์หรือ arguments"
+  mock_defense:
+    - id: T22-M01
+      prompt: "รัน training ด้วย learning rate ที่ใหญ่ขึ้นสิบเท่า แล้วรันอีกครั้งด้วยที่เล็กลงสิบเท่า ก่อนรัน คุณคาดว่าจะเห็นอะไร?"
+      model_answer: "ใหญ่ขึ้นสิบเท่า: แต่ละก้าวข้ามจุดต่ำสุด loss จึงลดลงเร็วในตอนแรกแล้วแกว่ง หรือ diverge ไปเป็นค่าใหญ่ ๆ หรือ nan เล็กลงสิบเท่า: ก้าวเล็กมาก loss ลดลงช้าและอาจยังสูงอยู่หลังจากจำนวน epochs เท่าเดิม ซึ่งดูเหมือน underfitting ค่าเดิมเป็นการประนีประนอมระหว่างความเร็วกับความเสถียร"
+      rubric:
+        - "Learning rate ใหญ่: แกว่งหรือ diverge อาจเป็น nan"
+        - "Learning rate เล็ก: ลดลงช้า อาจไม่ converge ภายในจำนวน epochs"
+        - "เชื่อม learning rate กับขนาดของก้าว w = w - lr * gradient"
+        - "ทำนายการเปลี่ยนแปลงบนเส้นโค้ง loss ก่อนรัน"
+    - id: T22-M02
+      prompt: "ทำไมจึงใช้ 24 neurons ต่อ hidden layer? จะเกิดอะไรขึ้นถ้าใช้ 2 neurons หรือ 500?"
+      model_answer: "ขนาดนี้เลือกมาจากการลองค่าตั้งต่าง ๆ แล้วเปรียบเทียบ validation loss ด้วย 2 neurons ต่อ layer network มี capacity น้อยมาก ข้อมูลถูกบีบผ่านตัวเลขสองตัวและอาจ underfit ด้วย 500 จะมี weights หลายแสนตัวสำหรับข้อมูลไม่กี่ร้อยแถว train ช้ากว่าและมีโอกาส overfit มากกว่า validation loss จึงเพิ่มขึ้นเร็วกว่า 24 ให้ capacity เพียงพอในขณะที่ validation loss ยังใกล้เคียง training loss"
+      rubric:
+        - "บอกว่าขนาดของ layer ควบคุม capacity"
+        - "เล็กเกินไป: underfitting"
+        - "ใหญ่เกินไป: parameters มาก เสี่ยง overfitting และ train ช้าลง"
+        - "การเลือกอธิบายด้วยผล validation ไม่ใช่ด้วย training loss"

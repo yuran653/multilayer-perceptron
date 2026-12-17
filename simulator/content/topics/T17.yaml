@@ -12,8 +12,8 @@ lesson:
   - type: text
     body: >-
       Label encoding. The network outputs numbers, so map M to 1 and B to 0. For a 2-neuron softmax
-      output, use a one-hot row per example, for example M = (1, 0) and B = (0, 1), so y has shape
-      (N, 2). Fix the order once and use the same order in training and prediction, otherwise the
+      output, use a one-hot row per example, for example M = $(1, 0)$ and B = $(0, 1)$, so $y$ has shape
+      $(N, 2)$. Fix the order once and use the same order in training and prediction, otherwise the
       reported probability of M is really the probability of B.
   - type: text
     body: >-
@@ -28,16 +28,16 @@ lesson:
       \sigma_j = \sqrt{\frac{1}{N}\sum_{n} (x_{n,j} - \mu_j)^2}
   - type: text
     body: >-
-      Worked example: a feature has training values 2, 4, 6. mu = 4, sigma = sqrt((4 + 0 + 4) / 3) =
-      1.633. A new value 8 becomes (8 - 4) / 1.633 = 2.449. Min-max scaling, (x - min) / (max - min),
-      is an alternative that maps the training range to [0, 1].
+      Worked example: a feature has training values 2, 4, 6. $\mu = 4$, $\sigma = \sqrt{(4 + 0 + 4) / 3} =
+      1.633$. A new value 8 becomes $(8 - 4) / 1.633 = 2.449$. Min-max scaling, $(x - \min) / (\max - \min)$,
+      is an alternative that maps the training range to $[0, 1]$.
   - type: text
     body: >-
-      Fit on the training set only. Compute mu and sigma from the training split, then apply those
+      Fit on the training set only. Compute $\mu$ and $\sigma$ from the training split, then apply those
       same values to the training set, the validation set and any data given to the prediction
       program. Computing them on all the data lets validation information leak into training, so the
-      validation score is no longer a fair test on unknown examples. Save mu and sigma with the model
-      so prediction can reuse them, and guard against sigma = 0 for a constant feature.
+      validation score is no longer a fair test on unknown examples. Save $\mu$ and $\sigma$ with the model
+      so prediction can reuse them, and guard against $\sigma = 0$ for a constant feature.
 quiz:
   - id: T17-Q01
     kind: numeric
@@ -94,6 +94,11 @@ quiz:
       assumes the other order, it reads the B probability as the M probability: the predicted classes
       flip and the reported BCE becomes very high even though the model is good. The order must be
       fixed in code or saved with the model.
+    rubric:
+      - "One-hot rows, for example M = (1, 0) and B = (0, 1), so y has shape (N, 2) and matches the two softmax outputs"
+      - "For the subject's BCE, y_n = 1 for M and p_n is the M output"
+      - "A different order at prediction reads the B probability as the M probability: predicted classes flip and the BCE becomes very high"
+      - "The order must be fixed in code or saved with the model"
     explanation: A silent order mismatch is a classic bug that a corrector may probe.
 mock_defense:
   - id: T17-M01
@@ -124,4 +129,111 @@ mock_defense:
       - "Explains that the validation score becomes optimistic / not a fair test"
       - "Connects it to the prediction phase on unknown data"
       - "Gives the correct order: split, fit on train, apply everywhere"
-th: null
+th:
+  title: 'Preprocessing: การเข้ารหัส label, การ normalize feature (fit เฉพาะ train)'
+  lesson:
+    - body: >-
+        Subject บอกว่าข้อมูลเป็น raw และควรผ่านการ preprocess ก่อนเทรน ต้องทำสองขั้นตอน:
+        แปลง label ให้เป็นตัวเลข และปรับ 30 feature ให้อยู่บนสเกลเดียวกัน
+    - body: >-
+        Label encoding เครือข่ายให้ output เป็นตัวเลข จึงแมป M เป็น 1 และ B เป็น 0 สำหรับ output แบบ
+        softmax 2 neuron ให้ใช้ one-hot หนึ่งแถวต่อหนึ่งตัวอย่าง เช่น M = $(1, 0)$ และ B = $(0, 1)$
+        ดังนั้น $y$ มี shape $(N, 2)$ กำหนดลำดับให้แน่นอนเพียงครั้งเดียวและใช้ลำดับเดียวกันทั้งตอน
+        training และ prediction ไม่เช่นนั้นความน่าจะเป็นของ M ที่รายงานจะกลายเป็นความน่าจะเป็นของ B จริง ๆ
+    - body: >-
+        Feature normalization feature ที่มีสเกลต่างกันมากก่อให้เกิดปัญหา: feature ที่มีค่าสูงจะครอบงำ
+        weighted sum, sigmoid neuron อิ่มตัว (saturate) และ learning rate ค่าเดียวใหญ่เกินไปสำหรับ
+        weight บางตัวแต่เล็กเกินไปสำหรับตัวอื่น Standardization (z-score) ทำให้แต่ละ feature มี
+        mean 0 และ standard deviation 1:
+    - body: >-
+        ตัวอย่างการคำนวณ: feature หนึ่งมีค่าใน training เป็น 2, 4, 6 $\mu = 4$,
+        $\sigma = \sqrt{(4 + 0 + 4) / 3} = 1.633$ ค่าใหม่ 8 จะกลายเป็น $(8 - 4) / 1.633 = 2.449$
+        Min-max scaling, $(x - \min) / (\max - \min)$, เป็นทางเลือกที่แมปช่วงค่าของ training ไปที่ $[0, 1]$
+    - body: >-
+        Fit บน training set เท่านั้น คำนวณ $\mu$ และ $\sigma$ จาก training split แล้วนำค่าชุดเดียวกันนั้น
+        ไปใช้กับ training set, validation set และข้อมูลใด ๆ ที่ส่งให้โปรแกรม prediction การคำนวณจากข้อมูลทั้งหมด
+        ทำให้ข้อมูลของ validation รั่วไหลเข้าสู่ training คะแนน validation จึงไม่ใช่การทดสอบที่เป็นธรรมบนตัวอย่างที่ไม่เคยเห็นอีกต่อไป
+        บันทึก $\mu$ และ $\sigma$ ไว้พร้อมกับโมเดลเพื่อให้ prediction นำกลับมาใช้ได้
+        และป้องกันกรณี $\sigma = 0$ สำหรับ feature ที่เป็นค่าคงที่
+  quiz:
+    - id: T17-Q01
+      prompt: >-
+        feature หนึ่งมีค่าใน training เป็น 10, 20 และ 30 ใช้ mean ของ training และ population
+        standard deviation แล้ว standardize ค่า 35 ตอบเป็นทศนิยม 3 ตำแหน่ง
+      answer: 1.837
+      explanation: >-
+        mu = 20. sigma = sqrt((100 + 0 + 100) / 3) = sqrt(66.67) = 8.165.
+        (35 - 20) / 8.165 = 1.837.
+    - id: T17-Q02
+      prompt: คุณคำนวณ mean และ standard deviation ที่ใช้ใน normalization จากที่ใด
+      choices:
+        - "จาก training split เท่านั้น"
+        - "จาก dataset ทั้งหมดก่อนแบ่ง"
+        - "แยกกันบน training split และ validation split"
+        - "จาก validation split เท่านั้น"
+      answer: "จาก training split เท่านั้น"
+      explanation: >-
+        validation set เป็นตัวแทนของข้อมูลที่ไม่เคยเห็น สถิติที่มาจากมัน หรือการปรับสเกลมันแยกต่างหาก
+        จะเปลี่ยนเงื่อนไขของการทดสอบ
+    - id: T17-Q03
+      prompt: โปรแกรม prediction ได้รับ CSV ใหม่ ต้อง normalize feature อย่างไร
+      choices:
+        - "ด้วย mean และ standard deviation ที่บันทึกไว้จาก training set"
+        - "ด้วย mean และ standard deviation ของ CSV ใหม่"
+        - "ต้องไม่ normalize"
+        - "ด้วย min-max scaling ไม่ว่าตอน training จะใช้อะไร"
+      answer: "ด้วย mean และ standard deviation ที่บันทึกไว้จาก training set"
+      explanation: weight ถูกเรียนรู้สำหรับ input ที่ปรับสเกลด้วยสถิติของ training การปรับสเกลแบบอื่นใดก็เปลี่ยน input ที่โมเดลเห็น
+    - id: T17-Q04
+      prompt: Min-max scaling โดย training มี min 5 และ max 25 ค่า 10 จะกลายเป็นเท่าใด
+      answer: 0.25
+      explanation: (10 - 5) / (25 - 5) = 5 / 20 = 0.25.
+    - id: T17-Q05
+      prompt: เหตุผลหลักที่ต้อง normalize feature สำหรับเครือข่ายนี้คืออะไร
+      choices:
+        - "feature ที่มีสเกลต่างกันมากจะครอบงำ weighted sum, ทำให้ sigmoid neuron อิ่มตัว และทำให้ learning rate ค่าเดียวไม่เหมาะกับ weight ทุกตัว"
+        - "Normalization ทำให้ไม่ต้องมี validation set"
+        - "softmax รับเฉพาะค่าระหว่าง 0 ถึง 1"
+        - "มันลดจำนวน feature"
+      answer: "feature ที่มีสเกลต่างกันมากจะครอบงำ weighted sum, ทำให้ sigmoid neuron อิ่มตัว และทำให้ learning rate ค่าเดียวไม่เหมาะกับ weight ทุกตัว"
+      explanation: บน input ที่ผ่าน standardization แล้ว gradient descent จะ converge ได้เร็วกว่าและเชื่อถือได้กว่า
+    - id: T17-Q06
+      prompt: คุณเข้ารหัส label อย่างไรสำหรับ output แบบ softmax 2 neuron และจะเกิดอะไรขึ้นถ้า training กับ prediction ใช้ลำดับต่างกัน
+      answer: >-
+        แถวแบบ one-hot: เช่น M = (1, 0) และ B = (0, 1) ดังนั้น y มี shape (N, 2) และตรงกับ output ของ softmax
+        สองตัว สำหรับ BCE ของ subject y_n = 1 สำหรับ M และ p_n คือ output ของ M ถ้า prediction
+        สมมติลำดับอีกแบบ มันจะอ่านความน่าจะเป็นของ B เป็นความน่าจะเป็นของ M: คลาสที่ทำนายจะสลับกัน
+        และ BCE ที่รายงานจะสูงมากทั้งที่โมเดลดี ต้องกำหนดลำดับให้แน่นอนในโค้ดหรือบันทึกไว้กับโมเดล
+      rubric:
+        - "แถวแบบ one-hot เช่น M = (1, 0) และ B = (0, 1) ดังนั้น y มี shape (N, 2) และตรงกับ output ของ softmax สองตัว"
+        - "สำหรับ BCE ของ subject y_n = 1 สำหรับ M และ p_n คือ output ของ M"
+        - "ลำดับที่ต่างกันตอน prediction จะอ่านความน่าจะเป็นของ B เป็นความน่าจะเป็นของ M: คลาสที่ทำนายจะสลับกันและ BCE สูงมาก"
+        - "ต้องกำหนดลำดับให้แน่นอนในโค้ดหรือบันทึกไว้กับโมเดล"
+      explanation: ลำดับที่ไม่ตรงกันโดยไม่มีข้อความเตือนเป็นบั๊กคลาสสิกที่ผู้ตรวจอาจทดสอบ
+  mock_defense:
+    - id: T17-M01
+      prompt: คุณ preprocess ข้อมูลอย่างไรและเพราะอะไร
+      model_answer: >-
+        ผมตัดคอลัมน์ ID ทิ้ง เข้ารหัส diagnosis เป็น M = 1 และ B = 0 แล้วแปลงเป็นแถว one-hot สำหรับ softmax 2 neuron
+        ผม standardize แต่ละ feature ทั้ง 30 ตัวด้วย mean และ standard deviation ของ training set:
+        x' = (x - mu) / sigma feature แบบ raw มีสเกลต่างกันมาก ถ้าไม่ปรับสเกล feature ที่ใหญ่จะครอบงำ
+        weighted sum, sigmoid neuron อิ่มตัว และ gradient descent converge ช้า ผมบันทึก mu และ sigma ไว้พร้อมกับโมเดล
+        และ validation set กับโปรแกรม prediction ใช้ค่าเหล่านั้นเป๊ะ ๆ
+      rubric:
+        - "Label encoding: M/B เป็นตัวเลข และ one-hot สำหรับ output 2 ตัว"
+        - "สูตร normalization (z-score หรือ min-max)"
+        - "ทำไมต้อง normalize: สเกล, saturation, learning rate / convergence"
+        - "สถิติมาจาก training เท่านั้น และนำกลับมาใช้กับ validation และ prediction"
+    - id: T17-M02
+      prompt: ทำไมจึง fit normalization บน training set เท่านั้น ถ้าใช้ mean ของ dataset ทั้งหมดจะเปลี่ยนอะไร
+      model_answer: >-
+        validation set ควรทำตัวเหมือนข้อมูลที่ไม่เคยเห็น ถ้า mu และ sigma รวมแถวของ validation
+        ข้อมูลเกี่ยวกับแถวเหล่านั้นก็เข้าสู่ training: data leakage คะแนน validation จะมองในแง่ดีเกินจริงเล็กน้อย
+        และไม่ได้จำลองเฟส prediction อีกต่อไป ซึ่งข้อมูลใหม่ไม่อาจเป็นส่วนหนึ่งของสถิติได้ กับ dataset ขนาดใหญ่
+        ตัวเลขอาจแทบไม่เปลี่ยน แต่โปรโตคอลผิด ลำดับที่ถูกต้อง: split, fit mu และ sigma บน train,
+        นำไปใช้กับ train, validation และข้อมูล prediction ในภายหลัง
+      rubric:
+        - "ระบุ data leakage"
+        - "อธิบายว่าคะแนน validation จะมองในแง่ดีเกินจริง / ไม่ใช่การทดสอบที่เป็นธรรม"
+        - "เชื่อมโยงกับเฟส prediction บนข้อมูลที่ไม่เคยเห็น"
+        - "ให้ลำดับที่ถูกต้อง: split, fit บน train, นำไปใช้ทุกที่"

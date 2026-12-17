@@ -9,8 +9,8 @@ lesson:
     body: >-
       The subject calls Rosenblatt's perceptron a single-layer linear classifier whose results were
       not as good as expected. Linear means its decision boundary is a straight line (a hyperplane in
-      more dimensions): it predicts one class where w . x + b > 0 and the other elsewhere. The
-      classic failure is XOR: points (0,0) and (1,1) in one class, (0,1) and (1,0) in the other. No
+      more dimensions): it predicts one class where $w \cdot x + b > 0$ and the other elsewhere. The
+      classic failure is XOR: points $(0,0)$ and $(1,1)$ in one class, $(0,1)$ and $(1,0)$ in the other. No
       single line separates them.
   - type: text
     body: >-
@@ -27,8 +27,8 @@ lesson:
       reach the same with fewer neurons. The subject requires at least two hidden layers by default.
   - type: text
     body: >-
-      Depth has a cost. In backpropagation each layer multiplies the delta by f'(z). The sigmoid
-      derivative a(1 - a) is at most 0.25 (at z = 0) and close to 0 when the neuron saturates. Through
+      Depth has a cost. In backpropagation each layer multiplies the delta by $f'(z)$. The sigmoid
+      derivative $a(1 - a)$ is at most 0.25 (at $z = 0$) and close to 0 when the neuron saturates. Through
       several sigmoid layers the factors multiply, so the gradient reaching the first layers can
       become tiny and those layers learn very slowly: the vanishing gradient problem.
   - type: formula
@@ -36,7 +36,7 @@ lesson:
       \sigma'(z) \le 0.25 \quad\Rightarrow\quad \prod_{l=1}^{3} \sigma'(z^l) \le 0.25^3 \approx 0.0156
   - type: text
     body: >-
-      ReLU has derivative 1 for z > 0, so it does not shrink the gradient on the active path; He
+      ReLU has derivative 1 for $z > 0$, so it does not shrink the gradient on the active path; He
       initialization was built for it. tanh has derivative at most 1 and suffers less than sigmoid.
       With the subject's small network (three hidden layers of 24 sigmoid neurons in the example) and
       normalized inputs, sigmoid still trains, but you should know why ReLU is the usual default in
@@ -76,6 +76,11 @@ quiz:
       derivative is exactly 1 for z > 0, so on active neurons the gradient passes through unchanged.
       Its weakness is the opposite: for z < 0 the derivative is 0, and a neuron that stays negative
       stops learning (a dead ReLU).
+    rubric:
+      - "In backpropagation the delta is multiplied by f'(z) at each layer"
+      - "The sigmoid derivative is at most 0.25 and near 0 when saturated, so the product across layers shrinks fast"
+      - "ReLU's derivative is exactly 1 for z > 0, so on active neurons the gradient passes through unchanged"
+      - "Notes the weakness: the derivative is 0 for z < 0, so a neuron that stays negative stops learning (dead ReLU)"
     explanation: Compare the maximum derivative of each activation.
 mock_defense:
   - id: T15-M01
@@ -94,4 +99,84 @@ mock_defense:
       - "Explains that non-linear activations give non-linear boundaries"
       - "Explains vanishing gradients via sigma' <= 0.25 multiplied across layers"
       - "Names a remedy (ReLU, initialization, normalized inputs)"
-th: null
+th:
+  title: ทำไมต้องมี hidden layer - non-linearity, ข้อจำกัดของ perceptron, vanishing gradient
+  lesson:
+    - body: >-
+        Subject เรียก perceptron ของ Rosenblatt ว่าเป็น single-layer linear classifier ที่ให้ผลลัพธ์ไม่ดี
+        เท่าที่คาดไว้ คำว่า linear หมายความว่า decision boundary ของมันเป็นเส้นตรง (เป็น hyperplane
+        เมื่อมีมิติมากขึ้น) โดยจะทำนายคลาสหนึ่งเมื่อ $w \cdot x + b > 0$ และทำนายอีกคลาสหนึ่งในกรณีอื่น
+        ความล้มเหลวแบบคลาสสิกคือ XOR: จุด $(0,0)$ และ $(1,1)$ อยู่ในคลาสหนึ่ง ส่วน $(0,1)$ และ $(1,0)$
+        อยู่ในอีกคลาสหนึ่ง ไม่มีเส้นตรงเส้นเดียวที่แยกสองกลุ่มนี้ได้
+    - body: >-
+        การเพิ่ม layer จะช่วยได้ก็ต่อเมื่อมี non-linear activation คั่นอยู่ระหว่าง layer เหล่านั้น ถ้าไม่มี
+        สอง layer จะยุบรวมเป็น linear map เดียว:
+    - body: >-
+        เมื่อมี sigmoid, tanh หรือ ReLU คั่นระหว่าง layer แต่ละ hidden layer จะบิดและรวม boundary
+        ของ layer ก่อนหน้า ทำให้เครือข่ายเรียนรู้ decision boundary ที่โค้งและไม่เป็นเชิงเส้นได้
+        hidden layer ที่กว้างพอสามารถประมาณฟังก์ชันต่อเนื่องใดก็ได้ในทางทฤษฎี ส่วนการมีหลาย layer
+        มักทำได้เท่ากันโดยใช้ neuron น้อยกว่า Subject กำหนดให้มี hidden layer อย่างน้อยสองชั้นเป็นค่าเริ่มต้น
+    - body: >-
+        ความลึกมีต้นทุน ใน backpropagation แต่ละ layer จะคูณ delta ด้วย $f'(z)$ อนุพันธ์ของ sigmoid
+        $a(1 - a)$ มีค่ามากที่สุด 0.25 (ที่ $z = 0$) และใกล้ 0 เมื่อ neuron อิ่มตัว (saturate) เมื่อผ่าน
+        sigmoid layer หลายชั้น ตัวคูณเหล่านี้จะถูกคูณต่อกัน gradient ที่ไปถึง layer แรก ๆ จึงอาจเล็กมาก
+        และ layer เหล่านั้นเรียนรู้ช้ามาก นี่คือปัญหา vanishing gradient
+    - body: >-
+        ReLU มีอนุพันธ์เป็น 1 เมื่อ $z > 0$ จึงไม่ทำให้ gradient เล็กลงบนเส้นทางที่ active
+        He initialization ถูกออกแบบมาสำหรับ ReLU ส่วน tanh มีอนุพันธ์มากที่สุด 1
+        จึงได้รับผลกระทบน้อยกว่า sigmoid สำหรับเครือข่ายขนาดเล็กของ subject (ตัวอย่างมี hidden layer
+        สามชั้น ชั้นละ 24 sigmoid neuron) และ input ที่ผ่านการ normalize แล้ว sigmoid ก็ยังเทรนได้
+        แต่คุณควรรู้ว่าทำไม ReLU จึงเป็นค่าเริ่มต้นที่นิยมใช้ในเครือข่ายที่ลึกกว่านี้
+  quiz:
+    - id: T15-Q01
+      prompt: ทำไม perceptron ตัวเดียวจึงเรียนรู้ XOR ไม่ได้
+      choices:
+        - "XOR ไม่สามารถแยกด้วยเส้นตรงได้ (not linearly separable) และ decision boundary ของ perceptron เป็นเส้นตรงเส้นเดียว"
+        - "XOR ต้องใช้ input มากกว่าสองตัว"
+        - "perceptron ไม่มี bias"
+        - "output ของ XOR ไม่ใช่ความน่าจะเป็น"
+      answer: "XOR ไม่สามารถแยกด้วยเส้นตรงได้ (not linearly separable) และ decision boundary ของ perceptron เป็นเส้นตรงเส้นเดียว"
+      explanation: ไม่มีเส้นตรงใดที่วาง (0,0) และ (1,1) ไว้ด้านหนึ่ง และวาง (0,1) กับ (1,0) ไว้อีกด้านหนึ่งได้
+    - id: T15-Q02
+      prompt: เครือข่ายมี dense layer สามชั้นและไม่มี activation function เลย มันแทนฟังก์ชันแบบใดได้บ้าง
+      choices:
+        - "แทนได้เฉพาะสิ่งที่ linear layer ชั้นเดียวแทนได้ เพราะผลคูณของ linear map ก็ยังเป็น linear"
+        - "แทนฟังก์ชันได้มากกว่า layer เดียวสามเท่า"
+        - "แทนฟังก์ชันต่อเนื่องใดก็ได้"
+        - "แทนได้เฉพาะฟังก์ชันแบบ XOR"
+      answer: "แทนได้เฉพาะสิ่งที่ linear layer ชั้นเดียวแทนได้ เพราะผลคูณของ linear map ก็ยังเป็น linear"
+      explanation: (x W1 + b1) W2 + b2 = x (W1 W2) + const และการเพิ่ม W3 ก็ไม่ทำให้อะไรเปลี่ยน
+    - id: T15-Q03
+      prompt: ผลคูณสูงสุดที่เป็นไปได้ของอนุพันธ์ sigmoid ข้าม sigmoid layer 4 ชั้นมีค่าเท่าใด ตอบเป็นทศนิยม 4 ตำแหน่ง
+      answer: 0.0039
+      explanation: อนุพันธ์ของ sigmoid มีค่ามากที่สุด 0.25 ดังนั้นผลคูณจึงมีค่ามากที่สุด 0.25^4 = 0.00390625
+    - id: T15-Q04
+      prompt: ทำไม ReLU จึงได้รับผลกระทบจาก vanishing gradient น้อยกว่า sigmoid
+      answer: >-
+        ใน backpropagation delta จะถูกคูณด้วย f'(z) ในแต่ละ layer อนุพันธ์ของ sigmoid มีค่ามากที่สุด
+        0.25 และใกล้ 0 เมื่ออิ่มตัว ผลคูณข้ามหลาย layer จึงเล็กลงอย่างรวดเร็ว อนุพันธ์ของ ReLU เท่ากับ 1
+        พอดีเมื่อ z > 0 ดังนั้นบน neuron ที่ active gradient จึงผ่านไปโดยไม่เปลี่ยนแปลง จุดอ่อนของมัน
+        ตรงกันข้าม: เมื่อ z < 0 อนุพันธ์เป็น 0 และ neuron ที่ z ติดลบตลอดจะหยุดเรียนรู้ (dead ReLU)
+      rubric:
+        - "ใน backpropagation delta จะถูกคูณด้วย f'(z) ในแต่ละ layer"
+        - "อนุพันธ์ของ sigmoid มีค่ามากที่สุด 0.25 และใกล้ 0 เมื่ออิ่มตัว ผลคูณข้ามหลาย layer จึงเล็กลงอย่างรวดเร็ว"
+        - "อนุพันธ์ของ ReLU เท่ากับ 1 พอดีเมื่อ z > 0 ดังนั้นบน neuron ที่ active gradient จึงผ่านไปโดยไม่เปลี่ยนแปลง"
+        - "กล่าวถึงจุดอ่อน: อนุพันธ์เป็น 0 เมื่อ z < 0 ดังนั้น neuron ที่ z ติดลบตลอดจะหยุดเรียนรู้ (dead ReLU)"
+      explanation: เปรียบเทียบค่าอนุพันธ์สูงสุดของแต่ละ activation
+  mock_defense:
+    - id: T15-M01
+      prompt: ทำไมจึงต้องมี hidden layer และ non-linear activation เลย และทำไม sigmoid network ที่ลึกจึงอาจเรียนรู้ช้า
+      model_answer: >-
+        perceptron ตัวเดียวเป็น linear classifier: boundary ของมันเป็น hyperplane จึงแก้ปัญหาอย่าง XOR
+        ไม่ได้ การซ้อน layer โดยไม่มี activation ก็ไม่ช่วย เพราะ (x W1) W2 = x (W1 W2) ก็ยังเป็น linear
+        อยู่ดี non-linear activation ที่คั่นระหว่าง layer ทำให้เครือข่ายสร้าง decision boundary ที่โค้งได้
+        โดย subject กำหนดให้มี hidden layer อย่างน้อยสองชั้นเป็นค่าเริ่มต้น sigmoid network ที่ลึกอาจเรียนรู้ช้า
+        เพราะ backprop คูณ delta ด้วย sigma'(z) ในทุก layer และ sigma' มีค่ามากที่สุด 0.25 และใกล้ 0
+        เมื่ออิ่มตัว gradient ของ layer แรก ๆ จึงหายไป (vanish) ReLU ซึ่งมีอนุพันธ์เป็น 1 เมื่อ z เป็นบวก
+        และการ initialize ที่ดีช่วยลดปัญหานี้ได้
+      rubric:
+        - "ระบุว่า perceptron เป็น linear และยกตัวอย่างที่แยกด้วยเส้นตรงไม่ได้ (XOR)"
+        - "แสดงว่า linear layer ที่ไม่มี activation จะยุบรวมเป็น layer เดียว"
+        - "อธิบายว่า non-linear activation ทำให้ได้ boundary ที่ไม่เป็นเชิงเส้น"
+        - "อธิบาย vanishing gradient ผ่าน sigma' <= 0.25 ที่ถูกคูณข้าม layer"
+        - "ระบุวิธีแก้ (ReLU, initialization, input ที่ normalize แล้ว)"

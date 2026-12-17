@@ -25,7 +25,7 @@ lesson:
   - type: text
     body: >-
       The predicted class is the softmax output with the higher probability. Worked
-      example: 85 validation rows, 81 predicted correctly, accuracy = 81 / 85 = 0.953.
+      example: 85 validation rows, 81 predicted correctly, accuracy $= 81 / 85 = 0.953$.
   - type: text
     body: |-
       How to read the curves:
@@ -39,7 +39,7 @@ lesson:
       can stay flat while loss improves: the right class goes from 0.6 to 0.9 and no
       prediction changes. A first-epoch loss near 0.693 (the subject shows 0.6882)
       means the untrained network outputs about 0.5 for each class, because
-      -ln(0.5) = 0.693.
+      $-\ln(0.5) = 0.693$.
   - type: text
     body: >-
       Validation loss below training loss, as at epoch 40 in the subject, is not by
@@ -82,6 +82,10 @@ quiz:
     kind: free-text
     prompt: "Over five epochs the validation loss drops from 0.30 to 0.20 but validation accuracy stays at 0.953. How is that possible?"
     answer: "Accuracy only counts which class has the higher probability. The model became more confident on samples it already classified correctly (for example 0.6 to 0.9 on the true class), which lowers cross-entropy, but no prediction crossed the 0.5 boundary, so accuracy did not change."
+    rubric:
+      - "Accuracy only counts which class has the higher probability"
+      - "The model became more confident on samples it already classified correctly, which lowers cross-entropy"
+      - "No prediction crossed the 0.5 boundary, so accuracy did not change"
     explanation: "Loss measures confidence; accuracy measures only the decision."
   - id: T19-Q07
     kind: mcq
@@ -110,4 +114,93 @@ mock_defense:
       - "Same loss function as training, averaged over the validation rows"
       - "Accuracy from argmax of softmax compared to the label"
       - "Validation must stay unseen to estimate generalisation and detect overfitting"
-th: null
+th:
+  title: "Learning curve: loss และ accuracy, train เทียบกับ validation ในแต่ละ epoch"
+  lesson:
+    - body: >-
+        epoch คือการวนผ่าน training set ครบหนึ่งรอบ หลังจากแต่ละ epoch โปรแกรมเทรนจะวัด loss บน training set
+        และบน validation set แล้วพิมพ์ทั้งสองค่า ดังบรรทัดตัวอย่างของ subject
+        `epoch 40/70 - loss: 0.0749 - val_loss: 0.0404` ทั้งสองค่าคือ cross-entropy เฉลี่ยบนเซ็ตของมัน
+        validation set ใช้เพียงวัดผลเท่านั้น ไม่เคยใช้อัปเดต weight
+    - body: >-
+        เมื่อการเทรนสิ้นสุด subject กำหนดให้มีกราฟ learning curve สองกราฟ: loss และ accuracy แต่ละกราฟมี epoch
+        บนแกน x และมีสองเส้น คือ training และ validation เก็บ list หนึ่งอันต่อ metric หนึ่งตัว เพิ่มหนึ่งค่าต่อ epoch
+        และพล็อต list เหล่านั้นตอนท้าย (อนุญาตให้ใช้ library ใดก็ได้สำหรับการพล็อต)
+    - body: >-
+        คลาสที่ทำนายคือ output ของ softmax ที่มีความน่าจะเป็นสูงกว่า ตัวอย่างการคำนวณ: validation 85 แถว
+        ทำนายถูก 81 แถว accuracy $= 81 / 85 = 0.953$
+    - body: |-
+        วิธีอ่าน curve:
+        - loss ทั้งสองลดลงและอยู่ใกล้กัน: โมเดลเรียนรู้และ generalise ได้
+        - training loss ลดลงต่อเนื่องขณะที่ validation loss เพิ่มขึ้น: overfitting (T20)
+        - loss ทั้งสองยังสูง: underfitting
+    - body: >-
+        loss เรียบกว่า accuracy loss ตอบสนองต่อทุกการเปลี่ยนแปลงของความน่าจะเป็น ส่วน accuracy เปลี่ยนก็ต่อเมื่อ
+        การทำนายข้ามเส้นแบ่ง 0.5 ดังนั้น accuracy อาจคงที่ขณะที่ loss ดีขึ้น: คลาสที่ถูกต้องเพิ่มจาก 0.6 เป็น 0.9
+        โดยไม่มีการทำนายใดเปลี่ยน loss ของ epoch แรกที่ใกล้ 0.693 (subject แสดง 0.6882) หมายความว่าเครือข่ายที่ยังไม่ได้เทรน
+        ให้ output ประมาณ 0.5 สำหรับแต่ละคลาส เพราะ $-\ln(0.5) = 0.693$
+    - body: >-
+        validation loss ที่ต่ำกว่า training loss เช่นที่ epoch 40 ใน subject ไม่ใช่บั๊กในตัวมันเอง validation set
+        อาจง่ายกว่าโดยบังเอิญ และถ้า training loss ถูกเฉลี่ยจาก mini-batch ของ epoch นั้น มันจะรวม batch
+        ที่เห็นด้วย weight ที่เก่ากว่าและแย่กว่า ในขณะที่ val_loss ใช้ weight ณ สิ้น epoch
+  quiz:
+    - id: T19-Q01
+      prompt: "Subject กำหนดให้มีกราฟ learning curve สองกราฟใดเมื่อการเทรนสิ้นสุด"
+      choices: ["Loss และ accuracy", "Loss และ learning rate", "Precision และ recall", "Accuracy และ F1 score"]
+      answer: "Loss และ accuracy"
+      explanation: "IV.3: 'The two curves are the loss and the accuracy.' แต่ละกราฟแสดง training และ validation ในแต่ละ epoch"
+    - id: T19-Q02
+      prompt: "validation set มี 85 แถว และโมเดลจำแนกถูก 81 แถว accuracy เป็นเท่าใด ปัดเป็นทศนิยม 3 ตำแหน่ง"
+      answer: 0.953
+      explanation: "81 / 85 = 0.95294..., ปัดเป็น 0.953"
+    - id: T19-Q03
+      prompt: "val_loss ถูกคำนวณอย่างไรเมื่อสิ้นสุด epoch"
+      choices:
+        - "forward pass บน validation set ด้วย weight ปัจจุบัน โดยไม่อัปเดต weight"
+        - "forward และ backward pass บน validation set แล้วอัปเดต weight"
+        - "training loss คูณด้วยสัดส่วน validation"
+        - "forward pass บน training set โดยปิด dropout"
+      answer: "forward pass บน validation set ด้วย weight ปัจจุบัน โดยไม่อัปเดต weight"
+      explanation: "validation set ใช้เพียงวัดโมเดล การอัปเดตบนมันจะทำให้มันกลายเป็นข้อมูล training และทำให้ val_loss ไม่มีความหมายในฐานะการประมาณบนข้อมูลที่ไม่เคยเห็น"
+    - id: T19-Q04
+      prompt: "เครือข่ายที่ยังไม่ได้เทรนให้ output 0.5 สำหรับคลาสจริงของทุกตัวอย่าง cross-entropy loss เฉลี่ยของมันเป็นเท่าใด ใช้ natural log ปัดเป็นทศนิยม 3 ตำแหน่ง"
+      answer: 0.693
+      explanation: "-ln(0.5) = ln 2 = 0.6931 นี่คือเหตุผลที่ loss ของ epoch 01 ใน subject คือ 0.6882"
+    - id: T19-Q05
+      prompt: "training set มี 342 แถว และ batch_size เป็น 8 โดยยังใช้ batch สุดท้ายที่เล็กกว่า curve ของ loss ต่อ batch จะมีกี่จุดต่อ epoch"
+      answer: 43
+      explanation: "342 / 8 = 42.75 ดังนั้นมี 42 batch เต็มบวก 1 batch ขนาด 6 แถว: 43 curve ที่ต้องมีมีหนึ่งจุดต่อ epoch ไม่ใช่ต่อ batch"
+    - id: T19-Q06
+      prompt: "ในห้า epoch validation loss ลดจาก 0.30 เป็น 0.20 แต่ validation accuracy ยังอยู่ที่ 0.953 เป็นไปได้อย่างไร"
+      answer: "accuracy นับแค่ว่าคลาสใดมีความน่าจะเป็นสูงกว่า โมเดลมั่นใจมากขึ้นกับตัวอย่างที่เคยจำแนกถูกอยู่แล้ว (เช่น 0.6 เป็น 0.9 บนคลาสจริง) ซึ่งทำให้ cross-entropy ลดลง แต่ไม่มีการทำนายใดข้ามเส้นแบ่ง 0.5 accuracy จึงไม่เปลี่ยน"
+      rubric:
+        - "accuracy นับแค่ว่าคลาสใดมีความน่าจะเป็นสูงกว่า"
+        - "โมเดลมั่นใจมากขึ้นกับตัวอย่างที่เคยจำแนกถูกอยู่แล้ว ซึ่งทำให้ cross-entropy ลดลง"
+        - "ไม่มีการทำนายใดข้ามเส้นแบ่ง 0.5 accuracy จึงไม่เปลี่ยน"
+      explanation: "loss วัดความมั่นใจ ส่วน accuracy วัดเฉพาะการตัดสินใจ"
+    - id: T19-Q07
+      prompt: "รูปแบบ curve ใดบ่งชี้ overfitting"
+      choices:
+        - "training loss ลดลง, validation loss ลดลง, ทั้งสองอยู่ใกล้กัน"
+        - "training loss ลดลงต่อเนื่องขณะที่ validation loss เพิ่มขึ้น"
+        - "loss ทั้งสองยังสูงและแบน"
+        - "validation loss ต่ำกว่า training loss เล็กน้อย"
+      answer: "training loss ลดลงต่อเนื่องขณะที่ validation loss เพิ่มขึ้น"
+      explanation: "โมเดลยังคง fit training set แต่แย่ลงบนข้อมูลที่ไม่เคยเห็น ทั้งสองสูงคือ underfitting ใกล้กันและลดลงคือสุขภาพดี"
+  mock_defense:
+    - id: T19-M01
+      prompt: "ช่วยแสดง learning curve ทั้งสองของคุณ มันบอกอะไรเกี่ยวกับการเทรนครั้งนี้"
+      model_answer: "กราฟ loss มี training และ validation loss ต่อ epoch กราฟ accuracy มี training และ validation accuracy ต่อ epoch loss ทั้งสองเริ่มใกล้ 0.69 ซึ่งคือการเดา 50/50 ลดลงเร็วใน epoch แรก ๆ แล้วจึงแบนลง validation loss อยู่ใกล้ training loss ดังนั้นโมเดล generalise ได้ ถ้า validation loss ขึ้นขณะที่ training loss ลดต่อ นั่นคือ overfitting และผมจะหยุดเร็วขึ้น accuracy เพิ่มเป็นขั้นเพราะมันเปลี่ยนก็ต่อเมื่อการทำนายเปลี่ยนคลาส"
+      rubric:
+        - "ระบุทั้งสองกราฟ: loss และ accuracy โดยแต่ละกราฟมีเส้น training และ validation"
+        - "อธิบายว่าแกน x คือ epoch และบันทึกหนึ่งค่าต่อ epoch"
+        - "อ่านแนวโน้ม: ลดลงแล้วคงที่ และช่องว่างระหว่าง train กับ validation"
+        - "เชื่อมโยง validation loss ที่เพิ่มขึ้นกับ overfitting และ loss ที่สูงและแบนกับ underfitting"
+    - id: T19-M02
+      prompt: "คุณคำนวณ validation metric ในแต่ละ epoch อย่างไร และทำไม validation set ต้องไม่เปลี่ยน weight เด็ดขาด"
+      model_answer: "หลังการอัปเดต weight ของ epoch ผมรันเฉพาะ forward pass บน validation set หา cross-entropy เฉลี่ยสำหรับ val_loss และสัดส่วนของการทำนาย argmax ที่เท่ากับ label สำหรับ accuracy ไม่มีการคำนวณ gradient และไม่มี weight เปลี่ยน validation set เป็นตัวแทนของข้อมูลที่ไม่เคยเห็น ถ้ามันมีอิทธิพลต่อ weight loss ของมันจะมองในแง่ดีเกินจริงและจะตรวจจับ overfitting ไม่ได้อีกต่อไป"
+      rubric:
+        - "เฉพาะ forward pass ด้วย weight ปัจจุบัน"
+        - "ใช้ loss function เดียวกับตอน training เฉลี่ยบนแถวของ validation"
+        - "accuracy จาก argmax ของ softmax เทียบกับ label"
+        - "validation ต้องไม่เคยเห็น เพื่อประมาณ generalisation และตรวจจับ overfitting"

@@ -18,6 +18,8 @@ lesson:
       - Underfitting: training and validation loss both stay high. The model is too small, trained too few epochs, or the learning rate is too low.
       - Good fit: both fall and stay close together.
       - Overfitting: training loss keeps falling, validation loss reaches a minimum and then rises. The model learns noise of the training rows that does not hold for new rows.
+  - type: figure
+    body: fit-curves
   - type: formula
     body: |-
       \text{gap} = \text{val\_loss} - \text{loss}
@@ -64,6 +66,10 @@ quiz:
     kind: free-text
     prompt: "Among the epoch lines printed in the subject's example, whose weights would you keep, and why?"
     answer: "Epoch 41, because it has the lowest validation loss shown (0.0400). Validation loss is the estimate of performance on unseen data; later epochs lower training loss but raise validation loss."
+    rubric:
+      - "Keeps the epoch-41 weights"
+      - "Epoch 41 has the lowest validation loss shown (0.0400)"
+      - "Validation loss estimates performance on unseen data; later epochs lower training loss but raise validation loss"
     explanation: "Choose the model by validation loss, not training loss."
   - id: T20-Q05
     kind: mcq
@@ -85,6 +91,9 @@ quiz:
     kind: free-text
     prompt: "Why can't you detect overfitting from the training loss alone?"
     answer: "Training loss keeps decreasing both when the model learns real patterns and when it memorises noise. Only loss on data not used for training, the validation set, shows whether performance on new data still improves or gets worse."
+    rubric:
+      - "Training loss keeps decreasing both when the model learns real patterns and when it memorises noise"
+      - "Only the loss on data not used for training (the validation set) shows whether performance on new data improves or gets worse"
     explanation: "Overfitting is defined by the gap between training and unseen-data performance."
 mock_defense:
   - id: T20-M01
@@ -103,4 +112,93 @@ mock_defense:
       - "Proposes fewer epochs or early stopping with best weights restored"
       - "Mentions reducing capacity or regularisation as alternatives"
       - "Uses validation loss to compare the runs"
-th: null
+th:
+  title: "Overfitting, underfitting, generalisation"
+  lesson:
+    - body: >-
+        Generalisation คือโมเดลทำงานได้ดีเพียงใดบนข้อมูลที่ไม่เคยเทรน validation set ของ subject มีไว้เพื่อวัดสิ่งนี้:
+        "the validation dataset is used to determine the accuracy of your model on unknown examples" (IV.3)
+        training loss อย่างเดียวบอกสิ่งนี้ไม่ได้ เพราะเครือข่ายที่มี weight มากพอสามารถจดจำ (memorise)
+        แถว training ได้
+    - body: |-
+        สามสถานการณ์ ที่อ่านจาก loss curve:
+        - Underfitting: training และ validation loss ยังสูงทั้งคู่ โมเดลเล็กเกินไป เทรนน้อย epoch เกินไป หรือ learning rate ต่ำเกินไป
+        - Good fit: ทั้งสองลดลงและอยู่ใกล้กัน
+        - Overfitting: training loss ลดลงต่อเนื่อง ส่วน validation loss ถึงค่าต่ำสุดแล้วเพิ่มขึ้น โมเดลเรียนรู้ noise ของแถว training ซึ่งไม่เป็นจริงกับแถวใหม่
+    - body: >-
+        ตัวอย่างการคำนวณจาก output ของ subject ที่ epoch 41, loss 0.0747 และ val_loss 0.0400
+        ที่ epoch 70, loss 0.0640 และ val_loss 0.0474 training loss ลดลง 0.0107 ขณะที่ validation loss
+        เพิ่มขึ้น 0.0074 จากจุดนั้น ในบรรทัดที่พิมพ์ออกมา epoch 41 มี val_loss ต่ำที่สุด
+        ดังนั้น epoch ช่วงท้ายเพิ่ม overfitting เล็กน้อย weight ของ epoch 41 จะ generalise ได้ดีที่สุด
+    - body: |-
+        สิ่งที่ลด overfitting:
+        - หยุดเร็วขึ้น: epoch น้อยลง หรือ early stopping (bonus ที่ระบุไว้, T28)
+        - hidden layer น้อยลงหรือเล็กลง (capacity ต่ำลง)
+        - ข้อมูล training มากขึ้น
+        - Regularisation เช่น L2 หรือ dropout (subject ไม่ได้กำหนด)
+        สิ่งที่ลด underfitting: epoch มากขึ้น, learning rate สูงขึ้น, neuron มากขึ้น
+    - body: >-
+        กับดักที่ซ่อน overfitting: data leakage ถ้าสถิติ normalisation ถูกคำนวณจาก dataset ทั้งหมดก่อนการแบ่ง
+        แถว validation จะมีอิทธิพลต่อ preprocessing และตัวเลข validation จะดูดีกว่าที่ควรเป็นบนข้อมูลใหม่จริง ๆ
+        ให้ fit preprocessing บนส่วน training เท่านั้น (T17)
+  quiz:
+    - id: T20-Q01
+      prompt: "หลัง 80 epoch: loss 0.05, val_loss 0.40 และยังเพิ่มขึ้น เกิดอะไรขึ้น"
+      choices: ["Overfitting", "Underfitting", "Good fit", "learning rate ต่ำเกินไป"]
+      answer: "Overfitting"
+      explanation: "training loss ต่ำกับ validation loss ที่สูงและเพิ่มขึ้นหมายความว่าโมเดลจดจำ training set"
+    - id: T20-Q02
+      prompt: "หลัง 80 epoch: loss 0.65, val_loss 0.66 ทั้งสองแบนมาตั้งแต่ epoch 5 เกิดอะไรขึ้น"
+      choices: ["Overfitting", "Underfitting", "Good fit", "Data leakage"]
+      answer: "Underfitting"
+      explanation: "loss ทั้งสองอยู่ใกล้ 0.69 (การเดา 50/50) โมเดลยังไม่ได้เรียนรู้แม้แต่ training set เอง"
+    - id: T20-Q03
+      prompt: "ใน output ของ subject val_loss เป็น 0.0400 ที่ epoch 41 และ 0.0474 ที่ epoch 70 มันเพิ่มขึ้นเท่าใด ตอบเป็นทศนิยม 4 ตำแหน่ง"
+      answer: 0.0074
+      explanation: "0.0474 - 0.0400 = 0.0074 ขณะที่ training loss ลดจาก 0.0747 เป็น 0.0640"
+    - id: T20-Q04
+      prompt: "ในบรรทัด epoch ที่พิมพ์ในตัวอย่างของ subject คุณจะเก็บ weight ของ epoch ใดไว้ และเพราะอะไร"
+      answer: "Epoch 41 เพราะมี validation loss ต่ำที่สุดที่แสดง (0.0400) validation loss คือค่าประมาณประสิทธิภาพบนข้อมูลที่ไม่เคยเห็น epoch ช่วงหลังลด training loss แต่เพิ่ม validation loss"
+      rubric:
+        - "เก็บ weight ของ epoch 41"
+        - "Epoch 41 มี validation loss ต่ำที่สุดที่แสดง (0.0400)"
+        - "validation loss ประมาณประสิทธิภาพบนข้อมูลที่ไม่เคยเห็น epoch ช่วงหลังลด training loss แต่เพิ่ม validation loss"
+      explanation: "เลือกโมเดลด้วย validation loss ไม่ใช่ training loss"
+    - id: T20-Q05
+      prompt: "การเปลี่ยนแปลงใดไม่ช่วยต่อต้าน overfitting"
+      choices: ["หยุดเทรนเร็วขึ้น", "ใช้ hidden layer ที่เล็กลง", "เพิ่มข้อมูล training", "เทรนหลาย epoch ขึ้น"]
+      answer: "เทรนหลาย epoch ขึ้น"
+      explanation: "epoch มากขึ้นให้เวลาโมเดลจดจำ training set มากขึ้น"
+    - id: T20-Q06
+      prompt: "คุณคำนวณ mean และ standard deviation บน dataset ทั้งหมดแล้วจึงแบ่ง ผลคืออะไร"
+      choices:
+        - "Data leakage: ผล validation จะมองในแง่ดีเกินจริง"
+        - "ไม่มีผล เพราะสถิติเกือบเท่ากัน"
+        - "Underfitting เพราะ feature ถูกปรับสเกลสองครั้ง"
+        - "output ของ softmax ไม่รวมเป็น 1 อีกต่อไป"
+      answer: "Data leakage: ผล validation จะมองในแง่ดีเกินจริง"
+      explanation: "แถว validation มีอิทธิพลต่อ preprocessing จึงไม่ใช่ข้อมูลที่ไม่เคยเห็นอย่างสมบูรณ์อีกต่อไป ให้ fit สถิติบนส่วน training เท่านั้น"
+    - id: T20-Q07
+      prompt: "ทำไมคุณจึงตรวจจับ overfitting จาก training loss อย่างเดียวไม่ได้"
+      answer: "training loss ลดลงต่อเนื่องทั้งเมื่อโมเดลเรียนรู้รูปแบบจริงและเมื่อมันจดจำ noise มีเพียง loss บนข้อมูลที่ไม่ได้ใช้เทรน คือ validation set ที่แสดงว่าประสิทธิภาพบนข้อมูลใหม่ยังดีขึ้นหรือแย่ลง"
+      rubric:
+        - "training loss ลดลงต่อเนื่องทั้งเมื่อโมเดลเรียนรู้รูปแบบจริงและเมื่อมันจดจำ noise"
+        - "มีเพียง loss บนข้อมูลที่ไม่ได้ใช้เทรน (validation set) ที่แสดงว่าประสิทธิภาพบนข้อมูลใหม่ดีขึ้นหรือแย่ลง"
+      explanation: "Overfitting ถูกนิยามด้วยช่องว่างระหว่างประสิทธิภาพบน training กับบนข้อมูลที่ไม่เคยเห็น"
+  mock_defense:
+    - id: T20-M01
+      prompt: "โมเดลของคุณ overfitting หรือไม่ พิสูจน์ด้วย curve ของคุณ"
+      model_answer: "ผมเปรียบเทียบเส้น loss สองเส้น training loss ลดลงตลอด validation loss ลดลงไปด้วย ถึงค่าต่ำสุดราว epoch N แล้วจึงคงที่หรือเพิ่มขึ้นเล็กน้อย ช่องว่างตอนท้ายเล็กเมื่อเทียบกับ loss เริ่มต้นประมาณ 0.69 ดังนั้นมี overfitting อย่างมากที่สุดเพียงเล็กน้อยหลังจุดต่ำสุด ถ้า validation loss เพิ่มขึ้นอย่างชัดเจนขณะที่ training loss ลดต่อ ผมจะลดจำนวน epoch หรือใช้ early stopping"
+      rubric:
+        - "นิยาม overfitting ว่า training loss ดีขึ้นขณะที่ validation loss แย่ลง"
+        - "ชี้จุดต่ำสุดของ validation และช่องว่างตอนท้ายบนกราฟจริง"
+        - "แยกมันออกจาก underfitting (loss ทั้งสองสูง)"
+        - "ระบุวิธีแก้ที่เป็นรูปธรรม: epoch น้อยลง, early stopping, เครือข่ายเล็กลง, ข้อมูลมากขึ้น"
+    - id: T20-M02
+      prompt: "validation loss เริ่มเพิ่มขึ้นที่ epoch 20 จาก 84 คุณเปลี่ยนอะไร และเพราะอะไร"
+      model_answer: "เครือข่ายจดจำ training set หลัง epoch 20 ผมจะเทรนประมาณ 20 epoch หรือเพิ่ม early stopping ที่เก็บ weight ที่ validation ดีที่สุด ถ้ายังต้องการ epoch มากขึ้น ผมจะลด capacity เช่น hidden layer น้อยลงหรือเล็กลง หรือเพิ่ม regularisation ผมจะเปรียบเทียบการรันด้วย validation loss ไม่ใช่ training loss"
+      rubric:
+        - "ระบุ overfitting ตั้งแต่ epoch 20"
+        - "เสนอ epoch น้อยลงหรือ early stopping พร้อมกู้คืน weight ที่ดีที่สุด"
+        - "กล่าวถึงการลด capacity หรือ regularisation เป็นทางเลือก"
+        - "ใช้ validation loss เปรียบเทียบการรัน"

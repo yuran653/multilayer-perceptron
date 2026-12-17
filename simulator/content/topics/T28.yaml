@@ -18,8 +18,8 @@ lesson:
       - After each epoch, compute val_loss.
       - If it beats the best value so far, store it, copy the current weights and reset the no-improvement count to 0.
       - Otherwise count one epoch without improvement.
-      - When the count reaches the patience p, stop and restore the best weights.
-      Restoring the best weights matters: the last weights are p epochs past the best point.
+      - When the count reaches the patience $p$, stop and restore the best weights.
+      Restoring the best weights matters: the last weights are $p$ epochs past the best point.
   - type: text
     body: >-
       Worked example, patience 2, val_loss per epoch: 0.50, 0.42, 0.40, 0.41, 0.43.
@@ -57,6 +57,10 @@ quiz:
     kind: free-text
     prompt: "Why is a display of several learning curves on one graph useful?"
     answer: "It compares models or hyperparameter settings directly: which run converges faster, which reaches the lowest validation loss, and where each starts to overfit. The subject itself says it is really useful to compare different models."
+    rubric:
+      - "Compares models or hyperparameter settings directly on the same axes"
+      - "Shows which run converges faster and which reaches the lowest validation loss"
+      - "Shows where each run starts to overfit"
     explanation: "Same axes make the differences visible without switching between figures."
 mock_defense:
   - id: T28-M01
@@ -67,4 +71,62 @@ mock_defense:
       - "Monitored value is validation loss"
       - "Best weights are kept and restored, not the last ones"
       - "Can locate the best epoch on the learning curve"
-th: null
+th:
+  title: "Bonus: early stopping, ประวัติ metrics, หลายเส้นโค้งบนกราฟเดียว"
+  lesson:
+    - body: >-
+        หัวข้อ BONUS รายการ bonus ของโจทย์ (V) รวมถึง "การ implement early
+        stopping", "ประวัติของ metrics ที่ได้ระหว่าง training" และ "การแสดง
+        เส้นโค้งการเรียนรู้หลายเส้นบนกราฟเดียวกัน (มีประโยชน์มากสำหรับการเปรียบเทียบ
+        โมเดลต่าง ๆ)" Bonus จะถูกประเมินเฉพาะเมื่อส่วนบังคับสมบูรณ์แบบ
+    - body: |-
+        Early stopping แบบที่ใช้ทั่วไป:
+        - หลังแต่ละ epoch ให้คำนวณ val_loss
+        - ถ้าดีกว่าค่าที่ดีที่สุดจนถึงตอนนี้ ให้เก็บค่านั้น คัดลอก weights ปัจจุบัน และรีเซ็ตตัวนับ no-improvement เป็น 0
+        - ถ้าไม่ ให้นับหนึ่ง epoch ที่ไม่ดีขึ้น
+        - เมื่อตัวนับถึง patience $p$ ให้หยุดและคืนค่า weights ที่ดีที่สุด
+        การคืนค่า weights ที่ดีที่สุดสำคัญ: weights สุดท้ายเลยจุดที่ดีที่สุดไป $p$ epochs
+    - body: >-
+        ตัวอย่างการคำนวณ, patience 2, val_loss ต่อ epoch: 0.50, 0.42, 0.40, 0.41, 0.43
+        Epoch 3 ตั้งค่าที่ดีที่สุด (0.40) Epoch 4 และ 5 ไม่ดีขึ้น ตัวนับถึง
+        2 training หยุดหลัง epoch 5 และ weights ของ epoch 3 ถูกคืนค่า
+    - body: >-
+        ประวัติ metrics: เก็บค่าต่อ epoch (loss, val_loss, accuracy,
+        val_accuracy) ไว้ในไฟล์ เช่น CSV หรือ JSON เพื่อให้การรันที่เสร็จแล้ว
+        อ่านซ้ำและเปรียบเทียบภายหลังได้โดยไม่ต้อง train ใหม่
+    - body: >-
+        หลายเส้นโค้งบนกราฟเดียว: โหลดหลายประวัติ เช่นการรันที่ใช้
+        learning rate ต่างกัน แล้ววาด val_loss ของแต่ละอันบนแกนเดียวกันพร้อม legend
+        ความต่างของความเร็วและจุดที่ overfitting เริ่มต้น
+        จะมองเห็นได้ในพริบตา
+  quiz:
+    - id: T28-Q01
+      prompt: "Early stopping ด้วย patience 2 val_loss ต่อ epoch: 0.60, 0.45, 0.38, 0.39, 0.37, 0.38, 0.40, 0.41 training หยุดหลัง epoch ใด?"
+      answer: 7
+      explanation: "ค่าที่ดีที่สุดใหม่ที่ epoch 1, 2, 3 จากนั้น epoch 4 ไม่ดีขึ้น (ตัวนับ 1), epoch 5 ตั้งค่าที่ดีที่สุดใหม่ 0.37 (รีเซ็ตตัวนับ), epoch 6 และ 7 ไม่ดีขึ้น (ตัวนับ 2): หยุดหลัง epoch 7"
+    - id: T28-Q02
+      prompt: "การรันเดียวกัน: val_loss 0.60, 0.45, 0.38, 0.39, 0.37, 0.38, 0.40, 0.41 ด้วย patience 2 weights ของ epoch ใดถูกคืนค่า?"
+      answer: 5
+      explanation: "Epoch 5 มี val_loss ต่ำที่สุดที่เห็นก่อนหยุด คือ 0.37"
+    - id: T28-Q03
+      prompt: "โดยทั่วไป early stopping ควรติดตามค่าใด?"
+      choices: ["Validation loss", "Training loss", "Learning rate", "จำนวน weights"]
+      answer: "Validation loss"
+      explanation: "Training loss ลดลงต่อไปแม้ขณะ overfit; validation loss แสดงว่าเมื่อไรที่ generalisation หยุดดีขึ้น"
+    - id: T28-Q04
+      prompt: "ทำไมการแสดงเส้นโค้งการเรียนรู้หลายเส้นบนกราฟเดียวจึงมีประโยชน์?"
+      answer: "มันเปรียบเทียบโมเดลหรือค่า hyperparameter ได้โดยตรง: การรันใด converge เร็วกว่า ใดไปถึง validation loss ต่ำที่สุด และแต่ละอันเริ่ม overfit ที่ไหน โจทย์เองก็บอกว่ามีประโยชน์มากสำหรับการเปรียบเทียบโมเดลต่าง ๆ"
+      rubric:
+        - "เปรียบเทียบโมเดลหรือค่า hyperparameter ได้โดยตรงบนแกนเดียวกัน"
+        - "แสดงว่าการรันใด converge เร็วกว่าและใดไปถึง validation loss ต่ำที่สุด"
+        - "แสดงว่าแต่ละการรันเริ่ม overfit ที่ไหน"
+      explanation: "แกนเดียวกันทำให้เห็นความต่างได้โดยไม่ต้องสลับระหว่างรูป"
+  mock_defense:
+    - id: T28-M01
+      prompt: "early stopping ของคุณหยุดที่ epoch 23 ทำไมจึงหยุดที่นั่น และ weights ใดอยู่ในโมเดลที่บันทึก?"
+      model_answer: "ด้วย patience p, epoch 23 เป็น epoch ที่ p ติดต่อกันที่ไม่มี validation loss ดีที่สุดใหม่ ดังนั้นค่าที่ดีที่สุดอยู่ที่ epoch 23 - p ทุกครั้งที่ val_loss ดีขึ้นผมคัดลอก weights ไว้ เมื่อหยุดผมคืนค่าสำเนานั้น ดังนั้นโมเดลที่บันทึกจึงมี weights จาก epoch ที่ดีที่สุด ไม่ใช่จาก epoch 23"
+      rubric:
+        - "อธิบาย patience: จำนวน epochs ที่ไม่ดีขึ้น"
+        - "ค่าที่ติดตามคือ validation loss"
+        - "weights ที่ดีที่สุดถูกเก็บและคืนค่า ไม่ใช่ weights สุดท้าย"
+        - "ชี้ epoch ที่ดีที่สุดบนเส้นโค้งการเรียนรู้ได้"
