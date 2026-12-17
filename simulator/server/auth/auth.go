@@ -205,8 +205,12 @@ func (a *Auth) verify(r *http.Request) (string, error) {
 	if a.IsAdmin(email) {
 		return email, nil
 	}
-	if ok, err := a.st.Whitelisted(email); err != nil || !ok {
-		return "", errors.Join(errNotAllowed, err)
+	ok, err = a.st.Whitelisted(email)
+	if err != nil {
+		return "", err // a lookup failure is "failed", not "not allowed"
+	}
+	if !ok {
+		return "", errNotAllowed
 	}
 	return email, nil
 }

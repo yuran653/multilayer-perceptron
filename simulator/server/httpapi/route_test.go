@@ -22,9 +22,9 @@ func TestRouteListsTopicsInOrder(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := []routeTopic{
-		{"T01", "Fixture one", []string{}, 10, true, "open"},
-		{"T02", "Fixture two", []string{"T01"}, 12, false, "open"},
-		{"T03", "Fixture three", []string{"T01", "T02"}, 15, false, "open"},
+		{"T01", "Fixture one", []string{}, 10, true, "open", 0},
+		{"T02", "Fixture two", []string{"T01"}, 12, false, "open", 0},
+		{"T03", "Fixture three", []string{"T01", "T02"}, 15, false, "open", 0},
 	}
 	if len(got.Topics) != len(want) {
 		t.Fatalf("got %+v", got.Topics)
@@ -32,7 +32,7 @@ func TestRouteListsTopicsInOrder(t *testing.T) {
 	for i, w := range want {
 		g := got.Topics[i]
 		if g.ID != w.ID || g.Title != w.Title || g.Minutes != w.Minutes || g.Skippable != w.Skippable ||
-			g.State != w.State || len(g.Prereqs) != len(w.Prereqs) {
+			g.State != w.State || g.Due != w.Due || len(g.Prereqs) != len(w.Prereqs) {
 			t.Errorf("topic %d = %+v; want %+v", i, g, w)
 		}
 	}

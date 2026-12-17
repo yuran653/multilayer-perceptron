@@ -3,11 +3,11 @@ package httpapi
 import (
 	"encoding/json"
 	"net/http"
-	"time"
 	"unicode/utf8"
 
 	"github.com/yuran653/multilayer-perceptron/simulator/server/catalog"
 	"github.com/yuran653/multilayer-perceptron/simulator/server/grading"
+	"github.com/yuran653/multilayer-perceptron/simulator/server/srs"
 	"github.com/yuran653/multilayer-perceptron/simulator/server/store"
 )
 
@@ -20,6 +20,7 @@ type routeTopic struct {
 	Minutes   int      `json:"minutes"`
 	Skippable bool     `json:"skippable"`
 	State     string   `json:"state"`
+	Due       int      `json:"due"` // review items due now
 }
 
 // states returns each topic's state for the user: done or placed_out from progress, else
@@ -59,8 +60,13 @@ func (s *server) locked(w http.ResponseWriter, r *http.Request, topicID string) 
 	return false
 }
 
-// markProgress marks the topic done once its quiz has at least 70% correct latest results.
-func (s *server) markProgress(u store.User, topicID string) error {
+// graded applies an attempt's result (the grade rule's): it schedules the item for review and
+// marks the topic done once its quiz has at least 70% correct latest results.
+func (s *server) graded(u store.User, itemID string, attemptID int64, result string) error {
+	if err := srs.Record(s.st, u.ID, itemID, attemptID, result, s.now()); err != nil {
+		return err
+	}
+	topicID := s.itemTopic[itemID]
 	results, err := s.st.LatestResults(u.ID)
 	if err != nil {
 		return err
@@ -75,19 +81,28 @@ func (s *server) markProgress(u store.User, topicID string) error {
 	if len(quiz) == 0 || correct*10 < len(quiz)*7 {
 		return nil
 	}
-	return s.st.MarkTopic(u.ID, topicID, "done", time.Now())
+	return s.st.MarkTopic(u.ID, topicID, "done", s.now())
 }
 
 func (s *server) route(w http.ResponseWriter, r *http.Request) {
-	states, err := s.states(user(r))
+	u := user(r)
+	states, err := s.states(u)
+	var due []srs.DueItem
+	if err == nil {
+		due, err = srs.Due(s.st, u.ID, s.now())
+	}
 	if err != nil {
 		fail(w, err)
 		return
 	}
+	dueBy := map[string]int{}
+	for _, d := range due {
+		dueBy[s.itemTopic[d.ItemID]]++
+	}
 	topics := []routeTopic{}
 	for _, e := range s.cat.Route {
 		prereqs := append([]string{}, e.Prereqs...)
-		topics = append(topics, routeTopic{e.ID, s.cat.Topics[e.ID].Title, prereqs, e.Minutes, e.Skippable, states[e.ID]})
+		topics = append(topics, routeTopic{e.ID, s.cat.Topics[e.ID].Title, prereqs, e.Minutes, e.Skippable, states[e.ID], dueBy[e.ID]})
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"topics": topics})
 }
@@ -105,6 +120,15 @@ type publicItem struct {
 	Choices []string `json:"choices,omitempty"`
 }
 
+// public is the item as the client may see it, with its choices freshly shuffled.
+func (s *server) public(it *catalog.Item) publicItem {
+	choices := append([]string(nil), it.Choices...)
+	s.mu.Lock()
+	s.rnd.Shuffle(len(choices), func(i, j int) { choices[i], choices[j] = choices[j], choices[i] })
+	s.mu.Unlock()
+	return publicItem{it.ID, it.Kind, it.Prompt, choices}
+}
+
 func (s *server) topic(w http.ResponseWriter, r *http.Request) {
 	t, ok := s.cat.Topics[r.PathValue("id")]
 	if !ok {
@@ -119,12 +143,8 @@ func (s *server) topic(w http.ResponseWriter, r *http.Request) {
 		lesson = append(lesson, block(b))
 	}
 	quiz := []publicItem{}
-	for _, it := range t.Quiz {
-		choices := append([]string(nil), it.Choices...)
-		s.mu.Lock()
-		s.rnd.Shuffle(len(choices), func(i, j int) { choices[i], choices[j] = choices[j], choices[i] })
-		s.mu.Unlock()
-		quiz = append(quiz, publicItem{it.ID, it.Kind, it.Prompt, choices})
+	for i := range t.Quiz {
+		quiz = append(quiz, s.public(&t.Quiz[i]))
 	}
 	var widget any
 	if t.Widget != "" {
@@ -165,7 +185,7 @@ func (s *server) answer(w http.ResponseWriter, r *http.Request) {
 			writeJSON(w, http.StatusUnprocessableEntity, errorBody("answer longer than 4000 characters"))
 			return
 		}
-		id, err := s.st.AddAttempt(u.ID, it.ID, req.Answer, nil, "", time.Now()) // graded by self-grade
+		id, err := s.st.AddAttempt(u.ID, it.ID, req.Answer, nil, "", s.now()) // graded by self-grade
 		if err != nil {
 			fail(w, err)
 			return
@@ -186,9 +206,9 @@ func (s *server) answer(w http.ResponseWriter, r *http.Request) {
 	if correct {
 		result = grading.Correct
 	}
-	id, err := s.st.AddAttempt(u.ID, it.ID, req.Answer, &correct, result, time.Now())
+	id, err := s.st.AddAttempt(u.ID, it.ID, req.Answer, &correct, result, s.now())
 	if err == nil {
-		err = s.markProgress(u, topicID)
+		err = s.graded(u, it.ID, id, result)
 	}
 	if err != nil {
 		fail(w, err)
@@ -223,7 +243,7 @@ func (s *server) selfGrade(w http.ResponseWriter, r *http.Request) {
 	result := grading.Result(req.Points)
 	ok, err := s.st.GradeAttempt(req.AttemptID, u.ID, it.ID, string(points), result)
 	if err == nil && ok {
-		err = s.markProgress(u, s.itemTopic[it.ID])
+		err = s.graded(u, it.ID, req.AttemptID, result)
 	}
 	if err != nil {
 		fail(w, err)

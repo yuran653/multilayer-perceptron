@@ -57,7 +57,7 @@ func main() {
 	}
 	srv := &http.Server{
 		Addr:              net.JoinHostPort(cfg.Bind, strconv.Itoa(cfg.Port)),
-		Handler:           httpapi.New(cat, st, a, cfg.Port, rand.New(rand.NewPCG(rand.Uint64(), rand.Uint64()))),
+		Handler:           httpapi.New(cat, st, a, cfg.Port, rand.New(rand.NewPCG(rand.Uint64(), rand.Uint64())), time.Now),
 		TLSConfig:         &tls.Config{Certificates: []tls.Certificate{cert}, MinVersion: tls.VersionTLS12},
 		ReadHeaderTimeout: 10 * time.Second,
 	}

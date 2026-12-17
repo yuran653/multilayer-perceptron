@@ -1,15 +1,16 @@
 // Test-only fake of the /api endpoints, with payloads shaped like server/httpapi/{content,account}.go and server/auth.
 import { vi } from "vitest";
 import type { Me } from "../api/me";
+import type { Placement } from "../api/placement";
 import type { RouteTopic } from "../api/route";
 import type { Topic } from "../api/topic";
 import type { Step, Trace } from "../api/widgets";
 import golden from "../widgets/testdata/golden_trace.json";
 
 export const ROUTE: RouteTopic[] = [
-  { id: "T01", title: "Vectors", prereqs: [], minutes: 15, skippable: true, state: "open" },
-  { id: "T02", title: "Derivatives", prereqs: [], minutes: 20, skippable: true, state: "open" },
-  { id: "T03", title: "Chain rule", prereqs: ["T02"], minutes: 15, skippable: true, state: "locked" },
+  { id: "T01", title: "Vectors", prereqs: [], minutes: 15, skippable: true, state: "open", due: 0 },
+  { id: "T02", title: "Derivatives", prereqs: [], minutes: 20, skippable: true, state: "open", due: 0 },
+  { id: "T03", title: "Chain rule", prereqs: ["T02"], minutes: 15, skippable: true, state: "locked", due: 0 },
 ];
 
 export const TOPICS: Record<string, Topic> = {
@@ -36,8 +37,9 @@ const json = (body: unknown, status = 200) =>
 
 export const LOCAL_ME: Me = { mode: "local", admin: true, language: "en", pace: "normal", llm_notice_ack: false };
 
-// opts.me = null: google mode without a session, so every /api call answers 401 (server/httpapi signedIn).
-export function fakeApi(opts: { me?: Me | null; route?: RouteTopic[]; locked?: string[] } = {}) {
+// opts.me = null: google mode without a session, so every /api call answers 401 (server/httpapi signedIn);
+// opts.expired lists URLs that answer 401 as if the session ended mid-use. Placement is taken unless opts.placement says otherwise.
+export function fakeApi(opts: { me?: Me | null; route?: RouteTopic[]; locked?: string[]; expired?: string[]; placement?: Placement } = {}) {
   let attempt = 0;
   let me = opts.me === undefined ? { ...LOCAL_ME } : opts.me;
   const emails = ["a@example.com"];
@@ -46,7 +48,7 @@ export function fakeApi(opts: { me?: Me | null; route?: RouteTopic[]; locked?: s
     const body = init?.body ? JSON.parse(String(init.body)) : null;
     const topic = url.match(/^\/api\/topics\/(\w+)\?lang=en$/);
     if (url === "/auth/logout") { me = null; return new Response(null, { status: 204 }); }
-    if (url.startsWith("/api/") && !me) return json({ error: "sign in required", login: "/auth/login" }, 401);
+    if ((url.startsWith("/api/") && !me) || opts.expired?.includes(url)) return json({ error: "sign in required", login: "/auth/login" }, 401);
     if (url === "/api/me") return json(me);
     if (url === "/api/me/preferences") { me = { ...me!, ...body }; return json({ language: me!.language, pace: me!.pace }); }
     if (url.startsWith("/api/admin/") && !me!.admin) return json({ error: "admin only" }, 403);
@@ -54,6 +56,15 @@ export function fakeApi(opts: { me?: Me | null; route?: RouteTopic[]; locked?: s
       if (init?.method !== "POST") return json({ emails: [...emails] });
       emails.push(body.email);
       return json({ ok: true });
+    }
+    if (url === "/api/admin/whitelist/remove") {
+      emails.splice(emails.indexOf(body.email), 1);
+      return json({ ok: true });
+    }
+    if (url === "/api/placement") {
+      if (init?.method !== "POST") return json(opts.placement ?? { taken: true, placed_out: [], items: [] });
+      const a = body.answers as Record<string, string>;
+      return json({ placed_out: a["T01-P1"] === "2" && a["T01-P2"] === "5" ? ["T01"] : [] });
     }
     if (url === "/api/admin/caps") {
       if (init?.method !== "POST") return json(caps);

@@ -20,6 +20,8 @@ func TestLocalModeNeedsNoLogin(t *testing.T) {
 		{"GET", "/api/me", ""},
 		{"POST", "/api/me/preferences", `{"pace": "light"}`},
 		{"GET", "/api/admin/caps", ""},
+		{"GET", "/api/review/due", ""},
+		{"GET", "/api/placement", ""},
 	} {
 		code, body := call(t, h, c.method, c.path, c.body) // no cookie
 		if code != 200 {

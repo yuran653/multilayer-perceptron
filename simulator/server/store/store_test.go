@@ -1,6 +1,8 @@
 package store
 
 import (
+	"database/sql"
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
@@ -165,5 +167,28 @@ func TestSessionExpiry(t *testing.T) {
 	s.DeleteSession("h")
 	if _, ok, _ := s.SessionUser("h", now); ok {
 		t.Error("deleted session valid")
+	}
+}
+
+// Tx commits when fn returns nil and rolls everything back when it fails.
+func TestTx(t *testing.T) {
+	s := open(t, filepath.Join(t.TempDir(), "sim.db"))
+	add := func(email string, fail error) error {
+		return s.Tx(func(tx *sql.Tx) error {
+			if _, err := tx.Exec(`INSERT INTO whitelist (email, added_at) VALUES (?, 0)`, email); err != nil {
+				return err
+			}
+			return fail
+		})
+	}
+	boom := errors.New("boom")
+	if err := add("a@example.com", nil); err != nil {
+		t.Fatal(err)
+	}
+	if err := add("b@example.com", boom); err != boom {
+		t.Fatalf("error not returned: %v", err)
+	}
+	if w := must(s.Whitelist()); len(w) != 1 || w[0] != "a@example.com" {
+		t.Errorf("whitelist %v; want the committed row only", w)
 	}
 }

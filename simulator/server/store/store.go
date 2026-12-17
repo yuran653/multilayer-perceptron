@@ -63,7 +63,7 @@ func Open(path string) (*Store, error) {
 			return nil, err
 		}
 	}
-	db, err := sql.Open("sqlite", path+"?_pragma=journal_mode(WAL)&_pragma=foreign_keys(1)&_pragma=busy_timeout(5000)")
+	db, err := sql.Open("sqlite", path+"?_pragma=journal_mode(WAL)&_pragma=foreign_keys(1)&_pragma=busy_timeout(5000)&_txlock=immediate")
 	if err != nil {
 		return nil, err
 	}
@@ -87,6 +87,20 @@ func private(path string, info fs.FileInfo) error {
 }
 
 func (s *Store) Close() error { return s.db.Close() }
+
+// Tx runs fn in one BEGIN IMMEDIATE transaction (the DSN's _txlock), committing when fn
+// returns nil. fn must use only tx: the single connection is busy until it returns.
+func (s *Store) Tx(fn func(tx *sql.Tx) error) error {
+	tx, err := s.db.Begin()
+	if err != nil {
+		return err
+	}
+	if err := fn(tx); err != nil {
+		tx.Rollback()
+		return err
+	}
+	return tx.Commit()
+}
 
 // migrate applies each migrations/NNNN_*.sql not yet in schema_migrations, in name order,
 // one transaction each.
@@ -179,6 +193,17 @@ func (s *Store) Whitelist() ([]string, error) {
 func (s *Store) AddWhitelist(email string, now time.Time) error {
 	_, err := s.db.Exec(`INSERT INTO whitelist (email, added_at) VALUES (?, ?) ON CONFLICT DO NOTHING`, email, now.Unix())
 	return err
+}
+
+// RemoveWhitelist drops the email from the whitelist and ends that user's sessions.
+func (s *Store) RemoveWhitelist(email string) error {
+	return s.Tx(func(tx *sql.Tx) error {
+		if _, err := tx.Exec(`DELETE FROM whitelist WHERE email = ?`, email); err != nil {
+			return err
+		}
+		_, err := tx.Exec(`DELETE FROM sessions WHERE user_id IN (SELECT id FROM users WHERE email = ?)`, email)
+		return err
+	})
 }
 
 func (s *Store) Whitelisted(email string) (bool, error) {

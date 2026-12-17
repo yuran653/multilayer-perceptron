@@ -9,6 +9,7 @@ export type RouteTopic = {
   minutes: number;
   skippable: boolean;
   state: TopicState;
+  due: number; // review items due now (M3)
 };
 
 export const getRoute = (): Promise<{ topics: RouteTopic[] }> => call("/api/route");

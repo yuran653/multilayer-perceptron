@@ -30,7 +30,7 @@ Local preflight before every push (part of each gate task): `sh scripts/sdd-chec
 | Stage 3 | gemini-4-neon, high | this folder's diff and `tasks.md` | approved | 2026-12-17 | eb1afff |
 | M1 | gemini-4-neon, high | the M1 diff and `tasks.md` only | approved | 2026-12-17 | ba08125 |
 | M2 | gemini-4-neon, high | the M2 diff and `tasks.md` only | approved | 2026-12-17 | 59bf1fb |
-| M3 | gemini-4-neon, high | the M3 diff and `tasks.md` only | pending | | |
+| M3 | gemini-4-neon, high | the M3 diff and `tasks.md` only | approved | 2026-12-17 | 3bbe92c |
 | M4 | gemini-4-neon, high | the M4 diff and `tasks.md` only | pending | | |
 | M5 | gemini-4-hydrogen (else claude-sonnet-5-5, same effort, fresh context, English source + Thai output only) | Thai content | pending | | |
 | Final merge to `main` | delegated reviewer (claude-opus-5-5, extra-high) | archived change, all checks | pending | | |
@@ -84,14 +84,14 @@ SDD trial (Stage 3, 2026-12-17): in a throwaway copy, a `[verified]` criterion l
   Check: `(cd simulator && go test ./server/httpapi/...)` passes.
 - [x] 21. Progress and unlocking, `GET /api/me` with pace, `POST /api/me/preferences` (language, pace), user menu. (criteria: R-sim-route-02.b, R-sim-accounts-07.c)
   Check: `(cd simulator && go test ./...)` and `(cd simulator/web && npm test)` pass.
-- [ ] 22. M2 gate (as task 16, branch `sim-m2-accounts`).
+- [x] 22. M2 gate (as task 16, branch `sim-m2-accounts`).
   Check: Gates row M2 approved.
 
 ## M3: spaced repetition, placement
 
-- [ ] 23. Leitner schedule with injected clock driven by the attempt's result, review list, due badges in the sidebar. (files: `server/srs/`; criteria: R-sim-practice-04.a, .b)
+- [x] 23. Leitner schedule with injected clock driven by the attempt's result, review list, due badges in the sidebar. (files: `server/srs/`; criteria: R-sim-practice-04.a, .b)
   Check: `(cd simulator && go test ./server/srs/...)` passes.
-- [ ] 24. Placement quiz: 2 auto-graded items per T01-T04, placed-out topics count as done. (criteria: R-sim-route-05.a)
+- [x] 24. Placement quiz: 2 auto-graded items per T01-T04, placed-out topics count as done. (criteria: R-sim-route-05.a)
   Check: `(cd simulator && go test ./server/srs/...)` passes.
 - [ ] 25. M3 gate (as task 16, branch `sim-m3-srs`).
   Check: Gates row M3 approved.
@@ -139,6 +139,6 @@ Then check:
 
 ## Handoff
 
-- **Current step:** M2 approved by Neon on 59bf1fb (PR #7); merge into `simulator-dev`, then M3 on `sim-m3-srs` (tick task 22 there). M3/M4 must handle: inject a clock into `httpapi` (time.Now is hardcoded in content.go and account.go) for Leitner due dates and the UTC-day spend rollover; a central 401 handler so mid-use 401s in widgets, admin, placement and mock defense show the sign-in screen; store transactions (`BEGIN IMMEDIATE`) for M4 spend reservation; mux accepts only GET/POST on /api/ (a DELETE route would 405); removing a user from the whitelist must also delete their sessions (no removal endpoint exists yet); a DB error in the whitelist lookup reports not_allowed instead of failed; the admin view still fetches T01 and renders its widget panel. Carry-forward: user menu does not close on outside click; JS bundle over 500 kB; Origin check accepts only https://localhost on the configured port.
-- **Last passing check:** go vet, go test, build.sh, sdd-check, gitleaks (2026-12-17, M2 backend).
+- **Current step:** M3 approved by Neon on 3bbe92c (PR #8); merge into `simulator-dev`, then M4 on `sim-m4-llm` (tick task 25 there). M4 must handle: `Store.Tx` needs a deferred rollback so a panic cannot leave an open BEGIN IMMEDIATE on the single connection; attempt persistence, `srs.Record` and `MarkTopic` should run in one transaction; the placement view must not fetch a topic or render the widget panel; there is no review-queue screen yet (only sidebar due counts), so M4 or M5 adds one; add an incremental 0001 to 0002 migration test on a populated database; R-sim-practice-04.c and the UTC-day spend rollover and reservation through `store.Tx` belong to M4. Carry-forward: user menu does not close on outside click; JS bundle over 500 kB; Origin check accepts only https://localhost on the configured port.
+- **Last passing check:** go vet, go test, tsc, npm test, build.sh, sdd-check, gitleaks (2026-12-17, M3 tasks 23-24).
 - **Blockers / gotchas:** milestone code must not merge into `main` before archive (see Branching). Simulator commands in `AGENTS.md` work from task 1 on. A content line starting with `skip` (today `simulator/content/topics/T11.yaml:137`, in T11-M01's prompt) trips the C-06 skip detector of `sdd-check.sh --diff` on any PR that changes it; task 7 rewraps it.

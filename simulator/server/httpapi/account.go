@@ -4,7 +4,6 @@ import (
 	"net/http"
 	"net/mail"
 	"strings"
-	"time"
 
 	"github.com/yuran653/multilayer-perceptron/simulator/server/store"
 )
@@ -66,19 +65,41 @@ func (s *server) whitelist(w http.ResponseWriter, _ *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{"emails": emails})
 }
 
-func (s *server) addWhitelist(w http.ResponseWriter, r *http.Request) {
+// readEmail reads {email}, lowercased; on a bad address it answers 400 and returns "".
+func readEmail(w http.ResponseWriter, r *http.Request) string {
 	var req struct {
 		Email string `json:"email"`
 	}
 	if !readJSON(w, r, &req) {
-		return
+		return ""
 	}
 	email := strings.ToLower(strings.TrimSpace(req.Email))
 	if a, err := mail.ParseAddress(email); err != nil || a.Address != email {
 		writeJSON(w, http.StatusBadRequest, errorBody("not an email address"))
+		return ""
+	}
+	return email
+}
+
+func (s *server) addWhitelist(w http.ResponseWriter, r *http.Request) {
+	email := readEmail(w, r)
+	if email == "" {
 		return
 	}
-	if err := s.st.AddWhitelist(email, time.Now()); err != nil {
+	if err := s.st.AddWhitelist(email, s.now()); err != nil {
+		fail(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
+}
+
+// removeWhitelist drops an email from the whitelist and signs that user out everywhere.
+func (s *server) removeWhitelist(w http.ResponseWriter, r *http.Request) {
+	email := readEmail(w, r)
+	if email == "" {
+		return
+	}
+	if err := s.st.RemoveWhitelist(email); err != nil {
 		fail(w, err)
 		return
 	}

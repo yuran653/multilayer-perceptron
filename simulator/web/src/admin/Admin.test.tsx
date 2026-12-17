@@ -46,10 +46,12 @@ test("admin lists and adds whitelist emails and edits caps with validation", asy
 
 // R-sim-accounts-06.a: the screen is reachable only for the admin; a server refusal is shown in words.
 test("admin screen shows only for the admin", async () => {
-  fakeApi();
   location.hash = "#/admin";
+  const fn = fakeApi();
   render(<MotionProvider><App /></MotionProvider>);
   expect(await screen.findByRole("heading", { name: /Admin/ })).toBeTruthy();
+  expect(fn.mock.calls.filter(([u]) => String(u).startsWith("/api/topics/"))).toEqual([]); // no topic behind the admin view
+  expect(screen.queryByRole("complementary", { name: "Widget panel" })).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "◉ LOCAL" }));
   expect(screen.getByRole("link", { name: /Admin/ }).getAttribute("href")).toBe("#/admin");
   cleanup();
@@ -62,4 +64,14 @@ test("admin screen shows only for the admin", async () => {
 
   render(<Admin />);
   expect((await screen.findAllByRole("alert"))[0].textContent).toBe("✕ ERROR: admin only");
+});
+
+// R-sim-accounts-06.a: the admin removes an email from the whitelist (the server also ends its sessions).
+test("admin removes a whitelist email", async () => {
+  const fn = fakeApi();
+  render(<Admin />);
+  fireEvent.click(await screen.findByRole("button", { name: "Remove a@example.com" }));
+  expect(await screen.findByText("No accounts yet.")).toBeTruthy();
+  expect(bodiesFor(fn, "/api/admin/whitelist/remove")).toEqual([{ email: "a@example.com" }]);
+  expect(screen.getByRole("status").textContent).toBe("✓ REMOVED a@example.com");
 });

@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
 import { Admin } from "./admin/Admin";
 import { getMe, logout, savePreferences, type Language, type Me, type Pace } from "./api/me";
+import { getPlacement, type PlacementItem } from "./api/placement";
 import type { Result } from "./api/quiz";
 import { getRoute, type RouteTopic } from "./api/route";
 import { getTopic, type Topic } from "./api/topic";
-import { ApiError } from "./api/widgets";
+import { ApiError, onSignInRequired } from "./api/widgets";
 import { Lesson } from "./lesson/Lesson";
+import { Placement } from "./placement/Placement";
 import { Practice } from "./practice/Practice";
 import { Boot, GridDrift, Readout, useClock } from "./shell/fx";
 import { useMotion, type Motion } from "./shell/motion";
@@ -105,6 +107,7 @@ function Sidebar({ route, current }: { route: RouteTopic[]; current: string }) {
               <span className="meta">
                 {t.minutes} min
                 {isDone(t) && <> · <StatusLamp status="done" /></>}
+                {t.due > 0 && <> · <StatusLamp status="due" /> {t.due}</>}
                 {t.state === "locked" && <> · <StatusLamp status="locked" /> needs {t.prereqs.join(", ")}</>}
               </span>
             </>
@@ -169,6 +172,7 @@ export function App() {
   const [topic, setTopic] = useState<Topic | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [link, setLink] = useState<Link>("wait");
+  const [placement, setPlacement] = useState<PlacementItem[] | null>(null);
   const [events, setEvents] = useState<{ id: number; text: string }[]>([]);
   const eventId = useRef(0);
   const [panelOpen, setPanelOpen] = useState(false);
@@ -179,11 +183,14 @@ export function App() {
   const log = (msg: string) =>
     setEvents((ev) => [{ id: ++eventId.current, text: `${new Date().toLocaleTimeString("en-GB")} ${msg}` }, ...ev].slice(0, 12));
 
-  const current = route.find((t) => t.id === hash && t.state !== "locked")?.id ?? route.find((t) => t.state !== "locked")?.id ?? "";
+  // #/admin waits for the profile and never loads a topic for the admin.
+  const adminView = hash === "admin" && (!me || me.admin);
+  const current = adminView ? ""
+    : route.find((t) => t.id === hash && t.state !== "locked")?.id ?? route.find((t) => t.state !== "locked")?.id ?? "";
 
-  // 401 (google mode, no live session) swaps the whole page for the sign-in screen.
+  // A 401 (google mode, no live session) already switched to the sign-in screen through onSignInRequired.
   const failed = (what: string) => (e: Error) => {
-    if (e instanceof ApiError && e.status === 401) return setLogin(e.login ?? "/auth/login");
+    if (e instanceof ApiError && e.status === 401) return;
     setLink("down");
     setError(e.message);
     log(`✕ ${what} FAILED`);
@@ -193,9 +200,11 @@ export function App() {
   useEffect(() => {
     const onHash = () => { setHash(hashId()); setLockedId(null); };
     window.addEventListener("hashchange", onHash);
+    onSignInRequired(setLogin);
     getMe().then(setMe, failed("PROFILE"));
     loadRoute().then((r) => log(`ROUTE LOADED: ${r.topics.length} TOPICS`), failed("ROUTE"));
-    return () => window.removeEventListener("hashchange", onHash);
+    getPlacement().then((p) => { if (!p.taken && p.items.length) setPlacement(p.items); }, failed("PLACEMENT"));
+    return () => { window.removeEventListener("hashchange", onHash); onSignInRequired(null); };
   }, []);
 
   useEffect(() => {
@@ -223,6 +232,12 @@ export function App() {
     loadRoute().then((rt) => { if (rt.topics.find((t) => t.id === topicId && isDone(t))) log(`✓ ${topicId} DONE`); }, failed("ROUTE"));
   };
 
+  const onPlaced = (out: string[]) => {
+    setPlacement(null);
+    log(out.length ? `✓ PLACED OUT ${out.join(" ")}` : "PLACEMENT: NONE PLACED OUT");
+    loadRoute().catch(failed("ROUTE"));
+  };
+
   const onPrefs = (p: Prefs) =>
     savePreferences(p).then((r) => { setMe((m) => m && { ...m, ...r }); log(`PACE ${r.pace.toUpperCase()} · LANG ${r.language.toUpperCase()}`); }, failed("SAVE PREFERENCES"));
   const onLogout = () => logout().then(() => setLogin("/auth/login"), failed("LOG OUT"));
@@ -244,25 +259,31 @@ export function App() {
       <Boot />
       <div className="elbow" aria-hidden="true" />
       <Header link={link} done={route.filter(isDone).length} total={route.length} me={me} onPrefs={onPrefs} onLogout={onLogout} />
-      <Sidebar route={route} current={hash === "admin" && me?.admin ? "" : current} />
+      <Sidebar route={route} current={current} />
       <main id="main" ref={main} tabIndex={-1} className="main panel" data-anim="ticks">
-        <button type="button" className="panel-toggle" aria-expanded={panelOpen} aria-controls="widget-panel" onClick={() => setPanelOpen(!panelOpen)}>
-          {panelOpen ? "Hide widget panel" : "Show widget panel"}
-        </button>
+        {!adminView && (
+          <button type="button" className="panel-toggle" aria-expanded={panelOpen} aria-controls="widget-panel" onClick={() => setPanelOpen(!panelOpen)}>
+            {panelOpen ? "Hide widget panel" : "Show widget panel"}
+          </button>
+        )}
         {error && <p role="alert" className="err">✕ ERROR: {error}</p>}
         {lockedId && <p role="status"><StatusLamp status="locked" /> {lockedId} needs its prerequisites done first.</p>}
-        {hash === "admin" && me?.admin ? (
-          <Admin />
+        {adminView ? (
+          me && <Admin />
+        ) : placement ? (
+          <Placement items={placement} onDone={onPlaced} />
         ) : topic ? (
           <TopicView key={topic.id} topic={topic} onResult={onResult} onShowWidget={showWidget} />
         ) : (
           !error && !lockedId && <p>Loading…</p>
         )}
       </main>
-      <aside id="widget-panel" ref={panel} tabIndex={-1} className="widget-panel panel" data-anim="ticks" data-open={panelOpen} aria-label="Widget panel">
-        <h2 className="label">Widget <span className="serial">// {topic?.widget ?? "NONE"}</span></h2>
-        {topic?.widget ? <Widget key={topic.widget} id={topic.widget} /> : <p>No live widget for this topic.</p>}
-      </aside>
+      {!adminView && (
+        <aside id="widget-panel" ref={panel} tabIndex={-1} className="widget-panel panel" data-anim="ticks" data-open={panelOpen} aria-label="Widget panel">
+          <h2 className="label">Widget <span className="serial">// {topic?.widget ?? "NONE"}</span></h2>
+          {topic?.widget ? <Widget key={topic.widget} id={topic.widget} /> : <p>No live widget for this topic.</p>}
+        </aside>
+      )}
       <footer className="ticker">
         <span className="label">Events</span>
         <div className="ticker-window" role="log" aria-label="Recent events" tabIndex={0}>
