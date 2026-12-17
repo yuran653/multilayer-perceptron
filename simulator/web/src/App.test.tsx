@@ -178,7 +178,7 @@ test("review queue lists due items and opens their practice tab", async () => {
   expect(screen.queryByRole("complementary", { name: "Widget panel" })).toBeNull();
   location.hash = open.getAttribute("href")!;
   expect((await screen.findByRole("tab", { name: /Practice/ })).getAttribute("aria-selected")).toBe("true");
-  expect(screen.getByLabelText("2x")).toBeTruthy();
+  expect(await screen.findByLabelText("2x")).toBeTruthy();
 });
 
 // R-sim-practice-07.c: the mock defense is a full-width screen (no route sidebar, no widget panel) with the unverified-scale notice.
