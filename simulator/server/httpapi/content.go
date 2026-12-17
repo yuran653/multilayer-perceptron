@@ -1,11 +1,14 @@
 package httpapi
 
 import (
+	"encoding/json"
 	"net/http"
+	"time"
 	"unicode/utf8"
 
 	"github.com/yuran653/multilayer-perceptron/simulator/server/catalog"
 	"github.com/yuran653/multilayer-perceptron/simulator/server/grading"
+	"github.com/yuran653/multilayer-perceptron/simulator/server/store"
 )
 
 const maxFreeText = 4000
@@ -19,12 +22,72 @@ type routeTopic struct {
 	State     string   `json:"state"`
 }
 
-func (s *server) route(w http.ResponseWriter, _ *http.Request) {
+// states returns each topic's state for the user: done or placed_out from progress, else
+// locked while a prereq is neither, else open. Local mode never locks (R-sim-route-02.a).
+func (s *server) states(u store.User) (map[string]string, error) {
+	prog, err := s.st.Progress(u.ID)
+	if err != nil {
+		return nil, err
+	}
+	states := map[string]string{}
+	for _, e := range s.cat.Route {
+		states[e.ID] = prog[e.ID]
+		if states[e.ID] != "" {
+			continue
+		}
+		states[e.ID] = "open"
+		for _, p := range e.Prereqs {
+			if prog[p] == "" && s.auth != nil {
+				states[e.ID] = "locked"
+			}
+		}
+	}
+	return states, nil
+}
+
+// locked answers 403 when the topic is locked for the request's user.
+func (s *server) locked(w http.ResponseWriter, r *http.Request, topicID string) bool {
+	states, err := s.states(user(r))
+	if err != nil {
+		fail(w, err)
+		return true
+	}
+	if states[topicID] == "locked" {
+		writeJSON(w, http.StatusForbidden, errorBody("topic locked"))
+		return true
+	}
+	return false
+}
+
+// markProgress marks the topic done once its quiz has at least 70% correct latest results.
+func (s *server) markProgress(u store.User, topicID string) error {
+	results, err := s.st.LatestResults(u.ID)
+	if err != nil {
+		return err
+	}
+	quiz := s.cat.Topics[topicID].Quiz
+	correct := 0
+	for _, it := range quiz {
+		if results[it.ID] == grading.Correct {
+			correct++
+		}
+	}
+	if len(quiz) == 0 || correct*10 < len(quiz)*7 {
+		return nil
+	}
+	return s.st.MarkTopic(u.ID, topicID, "done", time.Now())
+}
+
+func (s *server) route(w http.ResponseWriter, r *http.Request) {
+	states, err := s.states(user(r))
+	if err != nil {
+		fail(w, err)
+		return
+	}
 	topics := []routeTopic{}
 	for _, e := range s.cat.Route {
 		prereqs := append([]string{}, e.Prereqs...)
-		// M1 has no progress, so every topic is open.
-		topics = append(topics, routeTopic{e.ID, s.cat.Topics[e.ID].Title, prereqs, e.Minutes, e.Skippable, "open"})
+		topics = append(topics, routeTopic{e.ID, s.cat.Topics[e.ID].Title, prereqs, e.Minutes, e.Skippable, states[e.ID]})
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"topics": topics})
 }
@@ -46,6 +109,9 @@ func (s *server) topic(w http.ResponseWriter, r *http.Request) {
 	t, ok := s.cat.Topics[r.PathValue("id")]
 	if !ok {
 		writeJSON(w, http.StatusNotFound, errorBody("no such topic"))
+		return
+	}
+	if s.locked(w, r, t.ID) {
 		return
 	}
 	lesson := []block{}
@@ -89,26 +155,47 @@ func (s *server) answer(w http.ResponseWriter, r *http.Request) {
 	if !readJSON(w, r, &req) {
 		return
 	}
-	switch it.Kind {
-	case "mcq":
-		writeJSON(w, http.StatusOK, map[string]any{"attempt_id": s.attempts.Add(1),
-			"correct": req.Answer == it.Answer, "expected": it.Answer, "explanation": it.Explanation})
-	case "numeric":
-		correct, err := grading.Numeric(req.Answer, it.Answer)
-		if err != nil {
-			writeJSON(w, http.StatusUnprocessableEntity, errorBody(err.Error()))
-			return
-		}
-		writeJSON(w, http.StatusOK, map[string]any{"attempt_id": s.attempts.Add(1),
-			"correct": correct, "expected": it.Answer, "explanation": it.Explanation})
-	default: // free-text
+	topicID := s.itemTopic[it.ID]
+	if s.locked(w, r, topicID) {
+		return
+	}
+	u := user(r)
+	if it.Kind == "free-text" {
 		if utf8.RuneCountInString(req.Answer) > maxFreeText {
 			writeJSON(w, http.StatusUnprocessableEntity, errorBody("answer longer than 4000 characters"))
 			return
 		}
-		writeJSON(w, http.StatusOK, map[string]any{"attempt_id": s.attempts.Add(1),
+		id, err := s.st.AddAttempt(u.ID, it.ID, req.Answer, nil, "", time.Now()) // graded by self-grade
+		if err != nil {
+			fail(w, err)
+			return
+		}
+		writeJSON(w, http.StatusOK, map[string]any{"attempt_id": id,
 			"reference": it.Answer, "rubric": it.Rubric, "explanation": it.Explanation, "grade": nil})
+		return
 	}
+	correct := req.Answer == it.Answer
+	if it.Kind == "numeric" {
+		var err error
+		if correct, err = grading.Numeric(req.Answer, it.Answer); err != nil {
+			writeJSON(w, http.StatusUnprocessableEntity, errorBody(err.Error()))
+			return
+		}
+	}
+	result := grading.Wrong
+	if correct {
+		result = grading.Correct
+	}
+	id, err := s.st.AddAttempt(u.ID, it.ID, req.Answer, &correct, result, time.Now())
+	if err == nil {
+		err = s.markProgress(u, topicID)
+	}
+	if err != nil {
+		fail(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"attempt_id": id,
+		"correct": correct, "expected": it.Answer, "explanation": it.Explanation})
 }
 
 func (s *server) selfGrade(w http.ResponseWriter, r *http.Request) {
@@ -131,5 +218,20 @@ func (s *server) selfGrade(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusBadRequest, errorBody("need attempt_id and one point per rubric line"))
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]string{"result": grading.Result(req.Points)})
+	u := user(r)
+	points, _ := json.Marshal(req.Points)
+	result := grading.Result(req.Points)
+	ok, err := s.st.GradeAttempt(req.AttemptID, u.ID, it.ID, string(points), result)
+	if err == nil && ok {
+		err = s.markProgress(u, s.itemTopic[it.ID])
+	}
+	if err != nil {
+		fail(w, err)
+		return
+	}
+	if !ok {
+		writeJSON(w, http.StatusNotFound, errorBody("no such attempt"))
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]string{"result": result})
 }

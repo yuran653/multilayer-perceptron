@@ -14,8 +14,12 @@ func TestLocalModeNeedsNoLogin(t *testing.T) {
 		{"GET", "/api/route", ""},
 		{"GET", "/api/topics/T02", ""},
 		{"GET", "/api/widgets/default", ""},
-		{"POST", "/api/quiz/T01-Q01/answer", `{"answer": "b"}`},
-		{"POST", "/api/quiz/T02-Q02/self-grade", `{"attempt_id": 1, "points": [true, false]}`},
+		{"POST", "/api/quiz/T01-Q01/answer", `{"answer": "b"}`},       // attempt 1
+		{"POST", "/api/quiz/T02-Q02/answer", `{"answer": "a W + b"}`}, // attempt 2
+		{"POST", "/api/quiz/T02-Q02/self-grade", `{"attempt_id": 2, "points": [true, false]}`},
+		{"GET", "/api/me", ""},
+		{"POST", "/api/me/preferences", `{"pace": "light"}`},
+		{"GET", "/api/admin/caps", ""},
 	} {
 		code, body := call(t, h, c.method, c.path, c.body) // no cookie
 		if code != 200 {
@@ -24,6 +28,9 @@ func TestLocalModeNeedsNoLogin(t *testing.T) {
 		if strings.Contains(body, "/auth/login") {
 			t.Errorf("%s %s offers sign-in", c.method, c.path)
 		}
+	}
+	if _, body := call(t, h, "GET", "/api/me", ""); decode(t, body)["mode"] != "local" || decode(t, body)["email"] != nil {
+		t.Errorf("/api/me in local mode: %s", body)
 	}
 	for _, p := range []string{"/auth/login", "/auth/callback"} {
 		if code, _ := call(t, h, "GET", p, ""); code == 200 {

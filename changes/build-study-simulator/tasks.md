@@ -74,11 +74,11 @@ SDD trial (Stage 3, 2026-12-17): in a throwaway copy, a `[verified]` criterion l
 
 ## M2: SQLite, Google sign-in, per-user progress
 
-- [ ] 17. Store: embedded migrations, schema of `design.md` (incl. `attempts.user_points_json`, `users.pace`), local profile row. (files: `server/store/`; criteria: R-sim-accounts-07.a, .b)
+- [x] 17. Store: embedded migrations, schema of `design.md` (incl. `attempts.user_points_json`, `users.pace`), local profile row. (files: `server/store/`; criteria: R-sim-accounts-07.a, .b)
   Check: `(cd simulator && go test ./server/store/...)` passes.
-- [ ] 18. Google sign-in at `https://localhost:8443/auth/callback`: state + PKCE, ID-token verification against a fake OIDC server, lowercase whitelist lookup. Test signing keys are generated at test runtime; no key material committed; low-entropy placeholder secrets only. (files: `server/auth/`; criteria: R-sim-accounts-03.a, .b)
+- [x] 18. Google sign-in at `https://localhost:8443/auth/callback`: state + PKCE, ID-token verification against a fake OIDC server, lowercase whitelist lookup. Test signing keys are generated at test runtime; no key material committed; low-entropy placeholder secrets only. (files: `server/auth/`; criteria: R-sim-accounts-03.a, .b)
   Check: `(cd simulator && go test ./server/auth/...)` passes; gitleaks clean.
-- [ ] 19. Sessions: 256-bit id stored hashed, cookie flags, 7-day expiry, logout. (criteria: R-sim-accounts-04.a, .b, .c)
+- [x] 19. Sessions: 256-bit id stored hashed, cookie flags, 7-day expiry, logout. (criteria: R-sim-accounts-04.a, .b, .c)
   Check: `(cd simulator && go test ./server/auth/...)` passes.
 - [ ] 20. Admin: email from config or `SIM_ADMIN_EMAIL`; whitelist and caps endpoints only; admin screen. (criteria: R-sim-accounts-06.a)
   Check: `(cd simulator && go test ./server/httpapi/...)` passes.
@@ -139,6 +139,6 @@ Then check:
 
 ## Handoff
 
-- **Current step:** M1 approved by Neon on ba08125 (PR #6); merge into `simulator-dev`, then M2 on `sim-m2-accounts` (tick task 16 there). M2 must handle: the M1 localStorage progress leaks across users on one browser; `selfGrade` must check (attempt_id, user_id, item_id); create the SQLite file and any WAL/SHM at 0600 and check permissions before reading config; gate `/api/*` on session; keep `/auth/logout` under the Origin check. Also guard `grading.Result` on an empty points list before M3/M4; `readJSON` ignores trailing tokens; `yaml.v3` is marked indirect in go.mod; `.wg-pulse` lacks `data-anim="pulse"`; tablist lacks arrow-key roving focus. Carry-forward from earlier gates: move the "Grade rule" paragraph below the API table in `design.md`; Origin check accepts only https://localhost on the configured port; JS bundle 510 kB.
-- **Last passing check:** go vet, go test, tsc, npm test, build.sh, sdd-check (2026-12-17).
+- **Current step:** M2 on `sim-m2-accounts`. Backend: tasks 17-19 done; task 20 backend done (`GET/POST /api/admin/whitelist`, `GET/POST /api/admin/caps`, admin email from config or `SIM_ADMIN_EMAIL`), admin screen remains; task 21 backend done (progress and unlocking, `GET /api/me` with pace, `POST /api/me/preferences`), user menu remains. Shapes in `design.md` "HTTP API" (401 without a session in google mode, `?signin_error=` redirects, 403 `topic locked`, logout 204). Handled from the M1 gate: `selfGrade` checks (attempt_id, user_id, item_id); SQLite file, WAL and SHM at 0600; config, DB and key files checked on the open file, symlinks refused; `/api/*` gated on a session in google mode; `/auth/logout` under the Origin check; `readJSON` rejects trailing data; `grading.Result` of no points is `wrong`; `yaml.v3` direct; Grade rule moved below the API table. Still open for the web part: the M1 localStorage progress leaks across users on one browser (move progress to `/api/route`); `.wg-pulse` lacks `data-anim="pulse"`; tablist lacks arrow-key roving focus. Carry-forward from earlier gates: Origin check accepts only https://localhost on the configured port; JS bundle 510 kB. Not yet: removing a whitelist entry (no endpoint in the design). M1 gate: approved by Neon on ba08125 (PR #6); tick task 16 once merged into `simulator-dev`.
+- **Last passing check:** go vet, go test, build.sh, sdd-check, gitleaks (2026-12-17, M2 backend).
 - **Blockers / gotchas:** milestone code must not merge into `main` before archive (see Branching). Simulator commands in `AGENTS.md` work from task 1 on. A content line starting with `skip` (today `simulator/content/topics/T11.yaml:137`, in T11-M01's prompt) trips the C-06 skip detector of `sdd-check.sh --diff` on any PR that changes it; task 7 rewraps it.

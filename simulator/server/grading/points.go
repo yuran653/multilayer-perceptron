@@ -8,8 +8,11 @@ const (
 )
 
 // Result maps rubric points to a result: all true is correct, none true is wrong,
-// anything else is partial.
+// anything else is partial. No points at all is wrong.
 func Result(points []bool) string {
+	if len(points) == 0 {
+		return Wrong
+	}
 	n := 0
 	for _, p := range points {
 		if p {

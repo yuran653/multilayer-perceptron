@@ -2,6 +2,8 @@
 package main
 
 import (
+	crand "crypto/rand"
+	"crypto/tls"
 	"flag"
 	"fmt"
 	"log"
@@ -13,9 +15,11 @@ import (
 	"time"
 
 	"github.com/yuran653/multilayer-perceptron/simulator/content"
+	"github.com/yuran653/multilayer-perceptron/simulator/server/auth"
 	"github.com/yuran653/multilayer-perceptron/simulator/server/catalog"
 	"github.com/yuran653/multilayer-perceptron/simulator/server/config"
 	"github.com/yuran653/multilayer-perceptron/simulator/server/httpapi"
+	"github.com/yuran653/multilayer-perceptron/simulator/server/store"
 )
 
 func main() {
@@ -25,20 +29,40 @@ func main() {
 	if err != nil {
 		fail(err)
 	}
-	if cfg.Auth != "local" {
-		fail(fmt.Errorf("auth: google is not available yet (M2); use auth: local"))
-	}
 	cat, err := catalog.Load(content.FS)
 	if err != nil {
 		fail(fmt.Errorf("content:\n%w", err))
 	}
+	keyPEM, err := config.ReadPrivate(cfg.KeyFile)
+	if err != nil {
+		fail(err)
+	}
+	certPEM, err := os.ReadFile(cfg.CertFile)
+	if err != nil {
+		fail(err)
+	}
+	cert, err := tls.X509KeyPair(certPEM, keyPEM)
+	if err != nil {
+		fail(fmt.Errorf("%s, %s: %w", cfg.CertFile, cfg.KeyFile, err))
+	}
+	st, err := store.Open(cfg.DBFile)
+	if err != nil {
+		fail(err)
+	}
+	var a *auth.Auth
+	if cfg.Auth == "google" {
+		a = auth.New(auth.Config{ClientID: cfg.ClientID, ClientSecret: cfg.ClientSecret, AdminEmail: cfg.AdminEmail,
+			RedirectURL: fmt.Sprintf("https://localhost:%d/auth/callback", cfg.Port),
+			HTTPClient:  &http.Client{Timeout: 20 * time.Second}, Now: time.Now, Rand: crand.Reader}, st)
+	}
 	srv := &http.Server{
 		Addr:              net.JoinHostPort(cfg.Bind, strconv.Itoa(cfg.Port)),
-		Handler:           httpapi.New(cat, cfg.Port, rand.New(rand.NewPCG(rand.Uint64(), rand.Uint64()))),
+		Handler:           httpapi.New(cat, st, a, cfg.Port, rand.New(rand.NewPCG(rand.Uint64(), rand.Uint64()))),
+		TLSConfig:         &tls.Config{Certificates: []tls.Certificate{cert}, MinVersion: tls.VersionTLS12},
 		ReadHeaderTimeout: 10 * time.Second,
 	}
-	log.Printf("serving https://localhost:%d (local mode)", cfg.Port)
-	fail(srv.ListenAndServeTLS(cfg.CertFile, cfg.KeyFile))
+	log.Printf("serving https://localhost:%d (auth mode %s)", cfg.Port, cfg.Auth)
+	fail(srv.ListenAndServeTLS("", ""))
 }
 
 func fail(err error) {

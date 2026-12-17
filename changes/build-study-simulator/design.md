@@ -40,19 +40,21 @@ Go dependencies: `gopkg.in/yaml.v3`, `modernc.org/sqlite`, `golang.org/x/oauth2`
 | GET `/route` | M1 | - | `{topics: [{id, title, prereqs, minutes, skippable, state}]}`; `state` = `open` in M1; `locked/open/done/placed_out` from M2; `due` count from M3 |
 | GET `/topics/{id}` | M1 | `?lang=en\|th` | `{id, title, lang, widget, lesson: [{type, body}], quiz: [{id, kind, prompt, choices?}]}`; choices shuffled per request; never `answer`, `explanation`, `model_answer`, `rubric` |
 | POST `/quiz/{itemId}/answer` | M1 | `{answer: string}` (free-text <= 4000 chars, else 422) | `{attempt_id, ...}`: mcq/numeric `{correct, expected, explanation}`; numeric that does not parse: 422 `{error: "not a number"}`; free-text `{reference, rubric, explanation, grade: null}` (M4: `grade: {points, result, feedback, source: "llm"}` or `{fallback: reason}`) |
-| POST `/quiz/{itemId}/self-grade` | M1 | `{attempt_id, points: [bool]}` (one per rubric point; also overrides an LLM grade) | `{result}` (M1: not stored) |
+| POST `/quiz/{itemId}/self-grade` | M1 | `{attempt_id, points: [bool]}` (one per rubric point; also overrides an LLM grade) | `{result}` (M1: not stored; M2: stored as `user_points_json`; 404 unless the attempt is the caller's own at that item) |
 | POST `/widgets/step` | M1 | `{net: {x[2], W1[2][3], b1[3], W2[3][2], b2[2]}, label: "M"\|"B", lr}` | trace, below |
 | GET `/widgets/default` | M1 | - | default `{net, label, lr}` |
 | GET `/me` | M2 | - | `{mode: "local"\|"google", email?, admin, language, pace, llm_notice_ack}` |
 | POST `/me/preferences` | M2 | `{language?: "en"\|"th", pace?: "light"\|"normal"\|"intense"}` | `{language, pace}` |
-| GET `/auth/login`, GET `/auth/callback`, POST `/auth/logout` (top level, not under `/api`) | M2 | OAuth redirect flow; redirect URI `https://localhost:8443/auth/callback` | session cookie set / cleared |
+| GET `/auth/login`, GET `/auth/callback`, POST `/auth/logout` (top level, not under `/api`; google mode only) | M2 | OAuth redirect flow; redirect URI `https://localhost:8443/auth/callback` | session cookie `__Host-sim_session` set, then 303 to `/`, or 303 to `/?signin_error=failed` / `/?signin_error=not_allowed` without a session; logout: cookie cleared, 204 |
 | GET `/review/due` | M3 | - | `{items: [{itemId, topicId, due_at}]}` |
 | GET `/placement`, POST `/placement` | M3 | `{answers: {itemId: answer}}` | `{placed_out: [topicId]}` |
 | POST `/llm/notice-ack` | M4 | - | `{ok}` |
+| POST `/mock/start`, POST `/mock/{session}/answer`, POST `/mock/{session}/grade` | M4 | `{answer}` / `{points}` | next question, or the follow-up `{prompt, rubric_index}`, or end summary |
+| GET/POST `/admin/whitelist`, GET/POST `/admin/caps` | M2/M4 | POST `{email}` / `{per_user_usd, global_usd}` (both required, >= 0) | GET `{emails: [string]}` / `{per_user_usd, global_usd}`; POST `{ok: true}`; 400 for a bad email or cap; 403 `{error: "admin only"}` for others |
+
+From M2, in auth mode google every `/api` route answers 401 `{error: "sign in required", login: "/auth/login"}` without a live session; the page shell and `/auth/*` stay public. In local mode every request acts as the local profile, which is also the admin. Route `state`: `done`/`placed_out` from `progress`, else `locked` while any prereq is neither (google mode only; local mode never locks, per R-sim-route-02.a), else `open`. A locked topic's `/topics/{id}` and its items' `/answer` give 403 `{error: "topic locked"}`.
 
 Grade rule: rubric points map to a result: all true = `correct`, none true = `wrong`, otherwise `partial`. The result of an attempt is the user's (`user_points_json`, or the self-grade) when present, else the LLM's; that result drives the schedule and the topic's done score.
-| POST `/mock/start`, POST `/mock/{session}/answer`, POST `/mock/{session}/grade` | M4 | `{answer}` / `{points}` | next question, or the follow-up `{prompt, rubric_index}`, or end summary |
-| GET/POST `/admin/whitelist`, POST `/admin/caps` | M2/M4 | `{email}` / `{per_user_usd, global_usd}` | list / ok |
 
 ### Widget trace (one fixed 2-3-2 network, batch of 1, sigmoid hidden, softmax out, one-hot order (M, B))
 
@@ -74,7 +76,7 @@ Grade rule: rubric points map to a result: all true = `correct`, none true = `wr
 - `attempts(id, user_id, item_id, mock_session_id NULL, answer_text, auto_correct NULL, user_points_json NULL /*self-grade or per-point override*/, llm_points_json NULL, llm_feedback NULL, result /*correct|partial|wrong*/, created_at)`.
 - `mock_sessions(id, user_id, started_at, finished_at)`; `spend(id, user_id, day /*UTC date*/, reserved_usd, settled_usd NULL, created_at)`; `settings(key PK, value)` holds the caps.
 
-OAuth `state` + PKCE verifier live in memory for 10 minutes (single process). Admin cannot read `attempts` of other users: no endpoint exposes them.
+OAuth `state` + PKCE verifier + nonce live in memory for 10 minutes (single process); the state is also in a 10-minute `__Host-` cookie, checked at the callback. Config keys (`simulator/local/config.yaml`): `admin_email`, `google_client_id`, `google_client_secret`; the env vars `SIM_ADMIN_EMAIL`, `SIM_GOOGLE_CLIENT_ID`, `SIM_GOOGLE_CLIENT_SECRET` win when set; auth mode google refuses to start without all three. Admin cannot read `attempts` of other users: no endpoint exposes them.
 
 ### Spaced repetition and placement (M3)
 
