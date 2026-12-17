@@ -27,7 +27,7 @@ Local preflight before every push (part of each gate task): `sh scripts/sdd-chec
 
 | Gate | Approver | Reviews | Result | Date | Commit |
 |---|---|---|---|---|---|
-| Stage 3 | gemini-4-neon, high | this folder's diff and `tasks.md` | pending | | |
+| Stage 3 | gemini-4-neon, high | this folder's diff and `tasks.md` | approved | 2026-12-17 | eb1afff |
 | M1 | gemini-4-neon, high | the M1 diff and `tasks.md` only | pending | | |
 | M2 | gemini-4-neon, high | the M2 diff and `tasks.md` only | pending | | |
 | M3 | gemini-4-neon, high | the M3 diff and `tasks.md` only | pending | | |
@@ -139,6 +139,6 @@ Then check:
 
 ## Handoff
 
-- **Current step:** Stage 3 gate: Neon review of `design.md`, `tasks.md`, the four delta specs and the repo amendments (PR into `main`, docs only).
+- **Current step:** Stage 3 approved by Neon on eb1afff; merge PR #5 into `main`, then create `simulator-dev` and start M1 task 1. Carry-forward from the gate: move the "Grade rule" paragraph below the API table in `design.md`; `build.sh` must use `go build -o bin/simulator ./server/cmd/simulator` from `simulator/`.
 - **Last passing check:** `sh scripts/sdd-check.sh` and `sh scripts/sdd-check.sh --strict --diff origin/main` passed (2026-12-17).
 - **Blockers / gotchas:** milestone code must not merge into `main` before archive (see Branching). Simulator commands in `AGENTS.md` work from task 1 on. A content line starting with `skip` (today `simulator/content/topics/T11.yaml:137`, in T11-M01's prompt) trips the C-06 skip detector of `sdd-check.sh --diff` on any PR that changes it; task 7 rewraps it.
