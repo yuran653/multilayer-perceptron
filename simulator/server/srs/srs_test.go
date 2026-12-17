@@ -131,3 +131,34 @@ func TestDueItems(t *testing.T) {
 		}
 	}
 }
+
+// R-sim-practice-04.c: an attempt graded only by the LLM schedules by the LLM's result; when the
+// user's grade of the same attempt differs, the schedule follows the user's.
+func TestScheduleUsesUserGrade(t *testing.T) {
+	st := newStore(t)
+	u := user(t, st, "a@example.com")
+	Record(st, u, "T02-Q02", 1, grading.Correct, t0) // box 2
+	Record(st, u, "T02-Q02", 2, grading.Correct, t0) // box 3
+	box := func() (b int) {
+		t.Helper()
+		if err := st.QueryRow(`SELECT box FROM reviews WHERE user_id = ? AND item_id = 'T02-Q02'`, u).Scan(&b); err != nil {
+			t.Fatal(err)
+		}
+		return b
+	}
+	for _, c := range []struct {
+		who, result string
+		want        int
+	}{
+		{"llm", grading.Correct, 4},  // LLM only: its result, box 3 -> 4
+		{"user", grading.Partial, 1}, // the user disagrees: from box 3, partial -> 1
+		{"user", grading.Correct, 4}, // the user changes their mind: from box 3 again
+	} {
+		if err := Record(st, u, "T02-Q02", 3, c.result, t0); err != nil {
+			t.Fatal(err)
+		}
+		if got := box(); got != c.want {
+			t.Errorf("%s grades attempt 3 %s: box %d; want %d", c.who, c.result, got, c.want)
+		}
+	}
+}

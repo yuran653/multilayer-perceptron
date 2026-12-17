@@ -149,3 +149,15 @@ test("a 401 anywhere switches to the sign-in screen", async () => {
   render(<MotionProvider><App /></MotionProvider>);
   expect(await screen.findByRole("link", { name: "Sign in with Google" })).toBeTruthy();
 });
+
+// R-sim-practice-05.c: with LLM grading on, the notice shows until acknowledged, which is stored on the server once.
+test("third-party notice is acknowledged once", async () => {
+  const fn = fakeApi({ me: { ...LOCAL_ME, llm: true } });
+  location.hash = "#/T02";
+  render(<MotionProvider><App /></MotionProvider>);
+  await screen.findByRole("heading", { name: /Derivatives/ });
+  fireEvent.click(screen.getByRole("tab", { name: /Practice/ }));
+  fireEvent.click(await screen.findByRole("button", { name: /I understand/ }));
+  await waitFor(() => expect(screen.queryByRole("region", { name: "Third-party grading notice" })).toBeNull());
+  expect(fn.mock.calls.filter(([u]) => u === "/api/llm/notice-ack")).toHaveLength(1);
+});

@@ -98,13 +98,13 @@ SDD trial (Stage 3, 2026-12-17): in a throwaway copy, a `[verified]` criterion l
 
 ## M4: LLM grading, mock defense
 
-- [ ] 26. Spike (no key needed): read `https://openrouter.ai/api/v1/models` and the model's `/endpoints` list; confirm the exact tags `modelrun/fp4`, `pearl-research/fp4`, `together/spot`, the price fields, and the other endpoint tags of the three providers for `ignore`. Write the findings and date into `design.md` "LLM grading".
+- [x] 26. Spike (no key needed): read `https://openrouter.ai/api/v1/models` and the model's `/endpoints` list; confirm the exact tags `modelrun/fp4`, `pearl-research/fp4`, `together/spot`, the price fields, and the other endpoint tags of the three providers for `ignore`. Write the findings and date into `design.md` "LLM grading".
   Check: `design.md` names the observed tags and price fields with the date; any mismatch is raised before task 27.
-- [ ] 27. Spend ledger: reserve before the call, settle to `usage.cost`, UTC day, caps from `settings` ($1 per user, $3 global). (files: `server/llm/`; criteria: R-sim-practice-06.a, .b, .c)
+- [x] 27. Spend ledger: reserve before the call, settle to `usage.cost`, UTC day, caps from `settings` ($1 per user, $3 global). (files: `server/llm/`; criteria: R-sim-practice-06.a, .b, .c)
   Check: `(cd simulator && go test -race ./server/llm/...)` passes.
-- [ ] 28. LLM client against a fake OpenRouter server: request shape, strict JSON validation, fallbacks, schedule uses the user's grade. The fake key is a low-entropy placeholder generated or written in the test; no key material committed. (criteria: R-sim-practice-05.a, .b, R-sim-practice-04.c)
+- [x] 28. LLM client against a fake OpenRouter server: request shape, strict JSON validation, fallbacks, schedule uses the user's grade. The fake key is a low-entropy placeholder generated or written in the test; no key material committed. (criteria: R-sim-practice-05.a, .b, R-sim-practice-04.c)
   Check: `(cd simulator && go test ./server/llm/... ./server/srs/...)` passes; gitleaks clean.
-- [ ] 29. One-time third-party notice, per-point user override stored in `user_points_json`, key never exposed. (criteria: R-sim-practice-05.c, .d, .e)
+- [x] 29. One-time third-party notice, per-point user override stored in `user_points_json`, key never exposed. (criteria: R-sim-practice-05.c, .d, .e)
   Check: `(cd simulator && go test ./server/httpapi/...)` passes.
 - [ ] 30. Mock defense: full-width screen, stored questions only, at most one rubric follow-up, unverified-scale notice. (files: `server/mock/`, `web/src/mock/`; criteria: R-sim-practice-07.a, .b, .c)
   Check: `(cd simulator && go test ./server/mock/...)` and `(cd simulator/web && npm test -- mock)` pass.
@@ -139,6 +139,6 @@ Then check:
 
 ## Handoff
 
-- **Current step:** M3 approved by Neon on 3bbe92c (PR #8); merge into `simulator-dev`, then M4 on `sim-m4-llm` (tick task 25 there). M4 must handle: `Store.Tx` needs a deferred rollback so a panic cannot leave an open BEGIN IMMEDIATE on the single connection; attempt persistence, `srs.Record` and `MarkTopic` should run in one transaction; the placement view must not fetch a topic or render the widget panel; there is no review-queue screen yet (only sidebar due counts), so M4 or M5 adds one; add an incremental 0001 to 0002 migration test on a populated database; R-sim-practice-04.c and the UTC-day spend rollover and reservation through `store.Tx` belong to M4. Carry-forward: user menu does not close on outside click; JS bundle over 500 kB; Origin check accepts only https://localhost on the configured port.
-- **Last passing check:** go vet, go test, tsc, npm test, build.sh, sdd-check, gitleaks (2026-12-17, M3 tasks 23-24).
+- **Current step:** M4 tasks 26-29 done on `sim-m4-llm` (spike, spend ledger, LLM client, notice and override; `Store.Tx` now rolls back on panic and joins an outer transaction; attempt, `srs.Record` and `MarkTopic` share one transaction; incremental 0001 to 0002 migration test; R-sim-practice-04.c). Spike mismatch: `ignore` must stay empty, because the only other endpoint of the three providers is Together's `together`, a base slug that would also skip `together/spot` (design.md "LLM grading"); ADR-0007 still says "ignore by exact tag" and may need an amendment at the M4 gate. Next: task 30 (mock defense), 31 (eval script), 32 (M4 gate). Carry-forward: the placement view must not fetch a topic or render the widget panel; there is no review-queue screen yet (only sidebar due counts), M4 or M5 adds one; user menu does not close on outside click; JS bundle over 500 kB; Origin check accepts only https://localhost on the configured port.
+- **Last passing check:** go vet, go test, go test -race ./server/llm/..., tsc, npm test, build.sh, sdd-check, gitleaks (2026-12-17, M4 tasks 26-29).
 - **Blockers / gotchas:** milestone code must not merge into `main` before archive (see Branching). Simulator commands in `AGENTS.md` work from task 1 on. A content line starting with `skip` (today `simulator/content/topics/T11.yaml:137`, in T11-M01's prompt) trips the C-06 skip detector of `sdd-check.sh --diff` on any PR that changes it; task 7 rewraps it.

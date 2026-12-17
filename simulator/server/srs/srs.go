@@ -30,7 +30,7 @@ func Next(box int, result string, now time.Time) (int, time.Time) {
 // Record schedules the user's item after a graded attempt. Regrading the attempt that last set
 // the schedule recomputes from the box before it; an older attempt changes nothing.
 func Record(st *store.Store, userID int64, itemID string, attemptID int64, result string, now time.Time) error {
-	return st.Tx(func(tx *sql.Tx) error {
+	return st.Tx(func(tx *store.Store) error {
 		box, prev, last := 1, 1, int64(0)
 		err := tx.QueryRow(`SELECT box, prev_box, attempt_id FROM reviews WHERE user_id = ? AND item_id = ?`,
 			userID, itemID).Scan(&box, &prev, &last)
@@ -60,7 +60,7 @@ type DueItem struct {
 // Due lists the user's items whose due time has passed at now, oldest first.
 func Due(st *store.Store, userID int64, now time.Time) ([]DueItem, error) {
 	items := []DueItem{}
-	err := st.Tx(func(tx *sql.Tx) error {
+	err := st.Tx(func(tx *store.Store) error {
 		rows, err := tx.Query(`SELECT item_id, due_at FROM reviews WHERE user_id = ? AND due_at <= ?
 			ORDER BY due_at, item_id`, userID, now.Unix())
 		if err != nil {

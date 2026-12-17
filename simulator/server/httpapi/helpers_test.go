@@ -47,7 +47,7 @@ func fixture(t *testing.T) *catalog.Catalog {
 // newHandler serves the catalog fixture in local mode, with a seeded shuffle.
 func newHandler(t *testing.T) http.Handler {
 	t.Helper()
-	return New(fixture(t), newStore(t), nil, 8443, rand.New(rand.NewPCG(7, 8)), func() time.Time { return t0 })
+	return New(fixture(t), newStore(t), nil, nil, 8443, rand.New(rand.NewPCG(7, 8)), func() time.Time { return t0 })
 }
 
 // google is the app in auth mode google, on a clock tests may move; signIn returns a session
@@ -65,7 +65,7 @@ func newGoogle(t *testing.T) *google {
 	now := func() time.Time { return g.clock }
 	g.a = auth.New(auth.Config{ClientID: "test-client-id", ClientSecret: "test-client-secret", AdminEmail: adminEmail,
 		Now: now, Rand: crand.Reader}, g.st)
-	g.h = New(fixture(t), g.st, g.a, 8443, rand.New(rand.NewPCG(7, 8)), now)
+	g.h = New(fixture(t), g.st, g.a, nil, 8443, rand.New(rand.NewPCG(7, 8)), now)
 	return g
 }
 

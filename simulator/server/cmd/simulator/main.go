@@ -19,6 +19,7 @@ import (
 	"github.com/yuran653/multilayer-perceptron/simulator/server/catalog"
 	"github.com/yuran653/multilayer-perceptron/simulator/server/config"
 	"github.com/yuran653/multilayer-perceptron/simulator/server/httpapi"
+	"github.com/yuran653/multilayer-perceptron/simulator/server/llm"
 	"github.com/yuran653/multilayer-perceptron/simulator/server/store"
 )
 
@@ -55,9 +56,16 @@ func main() {
 			RedirectURL: fmt.Sprintf("https://localhost:%d/auth/callback", cfg.Port),
 			HTTPClient:  &http.Client{Timeout: 20 * time.Second}, Now: time.Now, Rand: crand.Reader}, st)
 	}
+	var grader *llm.Client // the key comes from the environment only (ADR-0007) and is never logged
+	if key := os.Getenv("OPENROUTER_API_KEY"); key != "" {
+		grader = &llm.Client{BaseURL: "https://openrouter.ai/api/v1", Key: key,
+			HTTP: &http.Client{Timeout: 20 * time.Second}, Store: st, Now: time.Now}
+	} else {
+		log.Print("OPENROUTER_API_KEY not set: free-text answers are self-graded")
+	}
 	srv := &http.Server{
 		Addr:              net.JoinHostPort(cfg.Bind, strconv.Itoa(cfg.Port)),
-		Handler:           httpapi.New(cat, st, a, cfg.Port, rand.New(rand.NewPCG(rand.Uint64(), rand.Uint64())), time.Now),
+		Handler:           httpapi.New(cat, st, a, grader, cfg.Port, rand.New(rand.NewPCG(rand.Uint64(), rand.Uint64())), time.Now),
 		TLSConfig:         &tls.Config{Certificates: []tls.Certificate{cert}, MinVersion: tls.VersionTLS12},
 		ReadHeaderTimeout: 10 * time.Second,
 	}

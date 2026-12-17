@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from
 import { Admin } from "./admin/Admin";
 import { getMe, logout, savePreferences, type Language, type Me, type Pace } from "./api/me";
 import { getPlacement, type PlacementItem } from "./api/placement";
-import type { Result } from "./api/quiz";
+import { ackLlmNotice, type Result } from "./api/quiz";
 import { getRoute, type RouteTopic } from "./api/route";
 import { getTopic, type Topic } from "./api/topic";
 import { ApiError, onSignInRequired } from "./api/widgets";
@@ -127,8 +127,9 @@ function Sidebar({ route, current }: { route: RouteTopic[]; current: string }) {
   );
 }
 
-function TopicView({ topic, onResult, onShowWidget }: {
+function TopicView({ topic, onResult, onShowWidget, notice }: {
   topic: Topic; onResult: (topicId: string, itemId: string, r: Result) => void; onShowWidget: () => void;
+  notice?: { onAck: () => Promise<void> };
 }) {
   const [tab, setTab] = useState<"lesson" | "practice">("lesson");
   // Roving focus: only the selected tab is a tab stop; ArrowLeft/ArrowRight select and focus the other one.
@@ -156,7 +157,7 @@ function TopicView({ topic, onResult, onShowWidget }: {
         {tab === "lesson" ? (
           <Lesson blocks={topic.lesson} panelWidget={topic.widget} onShowWidget={onShowWidget} />
         ) : (
-          <Practice items={topic.quiz} onResult={(id, r) => onResult(topic.id, id, r)} />
+          <Practice items={topic.quiz} onResult={(id, r) => onResult(topic.id, id, r)} notice={notice} />
         )}
       </div>
     </>
@@ -232,6 +233,9 @@ export function App() {
     loadRoute().then((rt) => { if (rt.topics.find((t) => t.id === topicId && isDone(t))) log(`✓ ${topicId} DONE`); }, failed("ROUTE"));
   };
 
+  const ackNotice = () =>
+    ackLlmNotice().then(() => { setMe((m) => m && { ...m, llm_notice_ack: true }); log("LLM NOTICE ACKNOWLEDGED"); }, failed("NOTICE"));
+
   const onPlaced = (out: string[]) => {
     setPlacement(null);
     log(out.length ? `✓ PLACED OUT ${out.join(" ")}` : "PLACEMENT: NONE PLACED OUT");
@@ -273,7 +277,8 @@ export function App() {
         ) : placement ? (
           <Placement items={placement} onDone={onPlaced} />
         ) : topic ? (
-          <TopicView key={topic.id} topic={topic} onResult={onResult} onShowWidget={showWidget} />
+          <TopicView key={topic.id} topic={topic} onResult={onResult} onShowWidget={showWidget}
+            notice={me?.llm && !me.llm_notice_ack ? { onAck: ackNotice } : undefined} />
         ) : (
           !error && !lockedId && <p>Loading…</p>
         )}

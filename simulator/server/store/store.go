@@ -21,7 +21,22 @@ import (
 //go:embed migrations/*.sql
 var migrations embed.FS
 
-type Store struct{ db *sql.DB }
+// Store is the database, or (inside Tx) one open transaction on it.
+type Store struct {
+	db *sql.DB
+	q  querier // db, or the *sql.Tx of Tx
+}
+
+type querier interface {
+	Exec(query string, args ...any) (sql.Result, error)
+	Query(query string, args ...any) (*sql.Rows, error)
+	QueryRow(query string, args ...any) *sql.Row
+}
+
+// Exec, Query and QueryRow run raw SQL for the packages that own their tables (srs, llm).
+func (s *Store) Exec(query string, args ...any) (sql.Result, error) { return s.q.Exec(query, args...) }
+func (s *Store) Query(query string, args ...any) (*sql.Rows, error) { return s.q.Query(query, args...) }
+func (s *Store) QueryRow(query string, args ...any) *sql.Row       { return s.q.QueryRow(query, args...) }
 
 type User struct {
 	ID           int64
@@ -68,7 +83,7 @@ func Open(path string) (*Store, error) {
 		return nil, err
 	}
 	db.SetMaxOpenConns(1) // one local process; serializes writers without SQLITE_BUSY
-	s := &Store{db}
+	s := &Store{db, db}
 	if err := s.migrate(); err != nil {
 		db.Close()
 		return nil, fmt.Errorf("%s: %w", path, err)
@@ -89,14 +104,18 @@ func private(path string, info fs.FileInfo) error {
 func (s *Store) Close() error { return s.db.Close() }
 
 // Tx runs fn in one BEGIN IMMEDIATE transaction (the DSN's _txlock), committing when fn
-// returns nil. fn must use only tx: the single connection is busy until it returns.
-func (s *Store) Tx(fn func(tx *sql.Tx) error) error {
+// returns nil and rolling back on an error or a panic. fn must use only tx: the single
+// connection is busy until it returns. Inside a transaction, Tx runs fn in that same one.
+func (s *Store) Tx(fn func(tx *Store) error) error {
+	if _, nested := s.q.(*sql.Tx); nested {
+		return fn(s)
+	}
 	tx, err := s.db.Begin()
 	if err != nil {
 		return err
 	}
-	if err := fn(tx); err != nil {
-		tx.Rollback()
+	defer tx.Rollback() // no-op after Commit
+	if err := fn(&Store{s.db, tx}); err != nil {
 		return err
 	}
 	return tx.Commit()
@@ -154,27 +173,27 @@ func scanUser(row *sql.Row) (User, error) {
 
 // LocalUser returns the single profile of auth mode local.
 func (s *Store) LocalUser() (User, error) {
-	return scanUser(s.db.QueryRow(`SELECT ` + userCols + ` FROM users WHERE email = 'local'`))
+	return scanUser(s.q.QueryRow(`SELECT ` + userCols + ` FROM users WHERE email = 'local'`))
 }
 
 func (s *Store) User(id int64) (User, error) {
-	return scanUser(s.db.QueryRow(`SELECT `+userCols+` FROM users WHERE id = ?`, id))
+	return scanUser(s.q.QueryRow(`SELECT `+userCols+` FROM users WHERE id = ?`, id))
 }
 
 // UpsertUser creates the user of a verified, lowercase email, or updates its admin flag.
 func (s *Store) UpsertUser(email string, admin bool, now time.Time) (User, error) {
-	return scanUser(s.db.QueryRow(`INSERT INTO users (email, is_admin, created_at) VALUES (?, ?, ?)
+	return scanUser(s.q.QueryRow(`INSERT INTO users (email, is_admin, created_at) VALUES (?, ?, ?)
 		ON CONFLICT (email) DO UPDATE SET is_admin = excluded.is_admin RETURNING `+userCols, email, admin, now.Unix()))
 }
 
 // SetPreferences saves language and pace; an empty value keeps the stored one.
 func (s *Store) SetPreferences(userID int64, language, pace string) (User, error) {
-	return scanUser(s.db.QueryRow(`UPDATE users SET language = coalesce(nullif(?, ''), language),
+	return scanUser(s.q.QueryRow(`UPDATE users SET language = coalesce(nullif(?, ''), language),
 		pace = coalesce(nullif(?, ''), pace) WHERE id = ? RETURNING `+userCols, language, pace, userID))
 }
 
 func (s *Store) Whitelist() ([]string, error) {
-	rows, err := s.db.Query(`SELECT email FROM whitelist ORDER BY email`)
+	rows, err := s.q.Query(`SELECT email FROM whitelist ORDER BY email`)
 	if err != nil {
 		return nil, err
 	}
@@ -191,13 +210,13 @@ func (s *Store) Whitelist() ([]string, error) {
 }
 
 func (s *Store) AddWhitelist(email string, now time.Time) error {
-	_, err := s.db.Exec(`INSERT INTO whitelist (email, added_at) VALUES (?, ?) ON CONFLICT DO NOTHING`, email, now.Unix())
+	_, err := s.q.Exec(`INSERT INTO whitelist (email, added_at) VALUES (?, ?) ON CONFLICT DO NOTHING`, email, now.Unix())
 	return err
 }
 
 // RemoveWhitelist drops the email from the whitelist and ends that user's sessions.
 func (s *Store) RemoveWhitelist(email string) error {
-	return s.Tx(func(tx *sql.Tx) error {
+	return s.Tx(func(tx *Store) error {
 		if _, err := tx.Exec(`DELETE FROM whitelist WHERE email = ?`, email); err != nil {
 			return err
 		}
@@ -208,14 +227,14 @@ func (s *Store) RemoveWhitelist(email string) error {
 
 func (s *Store) Whitelisted(email string) (bool, error) {
 	var n int
-	err := s.db.QueryRow(`SELECT count(*) FROM whitelist WHERE email = ?`, email).Scan(&n)
+	err := s.q.QueryRow(`SELECT count(*) FROM whitelist WHERE email = ?`, email).Scan(&n)
 	return n > 0, err
 }
 
 // Caps returns the daily LLM spend caps in USD (design.md "LLM grading").
 func (s *Store) Caps() (perUser, global float64, err error) {
 	var a, b string
-	if err := s.db.QueryRow(`SELECT (SELECT value FROM settings WHERE key = 'cap_per_user_usd'),
+	if err := s.q.QueryRow(`SELECT (SELECT value FROM settings WHERE key = 'cap_per_user_usd'),
 		(SELECT value FROM settings WHERE key = 'cap_global_usd')`).Scan(&a, &b); err != nil {
 		return 0, 0, err
 	}
@@ -227,7 +246,7 @@ func (s *Store) Caps() (perUser, global float64, err error) {
 }
 
 func (s *Store) SetCaps(perUser, global float64) error {
-	_, err := s.db.Exec(`INSERT INTO settings (key, value) VALUES ('cap_per_user_usd', ?), ('cap_global_usd', ?)
+	_, err := s.q.Exec(`INSERT INTO settings (key, value) VALUES ('cap_per_user_usd', ?), ('cap_global_usd', ?)
 		ON CONFLICT (key) DO UPDATE SET value = excluded.value`,
 		strconv.FormatFloat(perUser, 'f', -1, 64), strconv.FormatFloat(global, 'f', -1, 64))
 	return err
@@ -235,17 +254,17 @@ func (s *Store) SetCaps(perUser, global float64) error {
 
 // CreateSession stores a session by the hash of its id and drops expired sessions.
 func (s *Store) CreateSession(idHash string, userID int64, created, expires time.Time) error {
-	if _, err := s.db.Exec(`DELETE FROM sessions WHERE expires_at <= ?`, created.Unix()); err != nil {
+	if _, err := s.q.Exec(`DELETE FROM sessions WHERE expires_at <= ?`, created.Unix()); err != nil {
 		return err
 	}
-	_, err := s.db.Exec(`INSERT INTO sessions (id_hash, user_id, created_at, expires_at) VALUES (?, ?, ?, ?)`,
+	_, err := s.q.Exec(`INSERT INTO sessions (id_hash, user_id, created_at, expires_at) VALUES (?, ?, ?, ?)`,
 		idHash, userID, created.Unix(), expires.Unix())
 	return err
 }
 
 // SessionUser returns the user of an unexpired session; ok is false for none.
 func (s *Store) SessionUser(idHash string, now time.Time) (u User, ok bool, err error) {
-	u, err = scanUser(s.db.QueryRow(`SELECT `+userCols+` FROM users WHERE id =
+	u, err = scanUser(s.q.QueryRow(`SELECT `+userCols+` FROM users WHERE id =
 		(SELECT user_id FROM sessions WHERE id_hash = ? AND expires_at > ?)`, idHash, now.Unix()))
 	if errors.Is(err, sql.ErrNoRows) {
 		return User{}, false, nil
@@ -254,13 +273,13 @@ func (s *Store) SessionUser(idHash string, now time.Time) (u User, ok bool, err 
 }
 
 func (s *Store) DeleteSession(idHash string) error {
-	_, err := s.db.Exec(`DELETE FROM sessions WHERE id_hash = ?`, idHash)
+	_, err := s.q.Exec(`DELETE FROM sessions WHERE id_hash = ?`, idHash)
 	return err
 }
 
 // Progress returns the user's topic states (done or placed_out) by topic id.
 func (s *Store) Progress(userID int64) (map[string]string, error) {
-	rows, err := s.db.Query(`SELECT topic_id, state FROM progress WHERE user_id = ?`, userID)
+	rows, err := s.q.Query(`SELECT topic_id, state FROM progress WHERE user_id = ?`, userID)
 	if err != nil {
 		return nil, err
 	}
@@ -278,7 +297,7 @@ func (s *Store) Progress(userID int64) (map[string]string, error) {
 
 // MarkTopic records a topic state; a topic already done or placed out keeps its state.
 func (s *Store) MarkTopic(userID int64, topicID, state string, now time.Time) error {
-	_, err := s.db.Exec(`INSERT INTO progress (user_id, topic_id, state, updated_at) VALUES (?, ?, ?, ?)
+	_, err := s.q.Exec(`INSERT INTO progress (user_id, topic_id, state, updated_at) VALUES (?, ?, ?, ?)
 		ON CONFLICT DO NOTHING`, userID, topicID, state, now.Unix())
 	return err
 }
@@ -286,7 +305,7 @@ func (s *Store) MarkTopic(userID int64, topicID, state string, now time.Time) er
 // AddAttempt stores a quiz answer. autoCorrect is nil for free text; an empty result is
 // stored as NULL (not graded yet).
 func (s *Store) AddAttempt(userID int64, itemID, answer string, autoCorrect *bool, result string, now time.Time) (int64, error) {
-	res, err := s.db.Exec(`INSERT INTO attempts (user_id, item_id, answer_text, auto_correct, result, created_at)
+	res, err := s.q.Exec(`INSERT INTO attempts (user_id, item_id, answer_text, auto_correct, result, created_at)
 		VALUES (?, ?, ?, ?, nullif(?, ''), ?)`, userID, itemID, answer, autoCorrect, result, now.Unix())
 	if err != nil {
 		return 0, err
@@ -297,7 +316,7 @@ func (s *Store) AddAttempt(userID int64, itemID, answer string, autoCorrect *boo
 // GradeAttempt stores the user's own per-point grade and its result on the user's attempt at
 // that item; ok is false when no such attempt belongs to the user.
 func (s *Store) GradeAttempt(attemptID, userID int64, itemID, pointsJSON, result string) (ok bool, err error) {
-	res, err := s.db.Exec(`UPDATE attempts SET user_points_json = ?, result = ?
+	res, err := s.q.Exec(`UPDATE attempts SET user_points_json = ?, result = ?
 		WHERE id = ? AND user_id = ? AND item_id = ? AND mock_session_id IS NULL`,
 		pointsJSON, result, attemptID, userID, itemID)
 	if err != nil {
@@ -307,9 +326,23 @@ func (s *Store) GradeAttempt(attemptID, userID int64, itemID, pointsJSON, result
 	return n == 1, err
 }
 
+// SetLLMGrade stores the LLM's per-point grade and feedback on an attempt, with its result
+// (the user's own grade, stored later by GradeAttempt, replaces that result).
+func (s *Store) SetLLMGrade(attemptID int64, pointsJSON, feedback, result string) error {
+	_, err := s.q.Exec(`UPDATE attempts SET llm_points_json = ?, llm_feedback = ?, result = ? WHERE id = ?`,
+		pointsJSON, feedback, result, attemptID)
+	return err
+}
+
+// AckLLMNotice records, once, that the user has seen the third-party notice.
+func (s *Store) AckLLMNotice(userID int64, now time.Time) error {
+	_, err := s.q.Exec(`UPDATE users SET llm_notice_ack_at = coalesce(llm_notice_ack_at, ?) WHERE id = ?`, now.Unix(), userID)
+	return err
+}
+
 // LatestResults returns the result of the user's latest graded quiz attempt per item.
 func (s *Store) LatestResults(userID int64) (map[string]string, error) {
-	rows, err := s.db.Query(`SELECT item_id, result FROM attempts WHERE user_id = ? AND result IS NOT NULL
+	rows, err := s.q.Query(`SELECT item_id, result FROM attempts WHERE user_id = ? AND result IS NOT NULL
 		AND mock_session_id IS NULL ORDER BY id`, userID)
 	if err != nil {
 		return nil, err

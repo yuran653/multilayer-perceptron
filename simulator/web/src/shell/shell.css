@@ -115,6 +115,10 @@ a.route-link:hover { background: var(--bg-2); }
 .field { display: flex; flex-direction: column; gap: var(--space-1); color: var(--text-dim); margin: var(--space-2) 0; }
 .field input { max-width: 12rem; font-family: var(--font-mono); }
 .feedback { margin-top: var(--space-3); }
+.llm-notice { border: 1px solid var(--warn); background: var(--bg-1); padding: var(--space-3); margin-bottom: var(--space-4); }
+.llm-note { color: var(--text-dim); }
+.llm-feedback { color: var(--text); white-space: pre-wrap; }
+.point-mark { font-family: var(--font-mono); color: var(--text-dim); }
 .outcome { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2); border: 1px solid var(--border-strong); }
 .outcome[data-result="correct"] { border-color: var(--ok); }
 .outcome[data-result="wrong"] { border-color: var(--err); }

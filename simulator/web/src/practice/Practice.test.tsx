@@ -48,4 +48,48 @@ describe("Practice UI", () => {
     expect(container.textContent).toContain("Expected: 2");
     expect(bodiesFor(fn, "/api/quiz/T02-Q02/answer")).toEqual([{ answer: "two" }, { answer: "3" }]);
   });
+
+  it("R-sim-practice-05.d LLM grade per point with words, the user flips a point and confirms", async () => {
+    const fn = fakeApi({ grade: { points: [true, true], result: "correct", feedback: "Covers both <b>points</b>.", source: "llm" } });
+    const onResult = vi.fn();
+    const { container } = render(<Practice items={[TOPICS.T02.quiz[2]]} onResult={onResult} />);
+    fireEvent.change(screen.getByLabelText(/Your answer/), { target: { value: "Because layers compose." } });
+    fireEvent.click(screen.getByRole("button", { name: "Submit" }));
+
+    await screen.findByText("Covers both <b>points</b>."); // plain text, never HTML
+    expect(onResult).toHaveBeenCalledWith("T02-Q03", "correct");
+    const boxes = screen.getAllByRole("checkbox") as HTMLInputElement[];
+    expect(boxes.map((b) => b.checked)).toEqual([true, true]);
+    expect(container.querySelectorAll(".point-mark")[0].textContent).toContain("✓ MET");
+
+    fireEvent.click(boxes[1]);
+    expect(container.querySelectorAll(".point-mark")[1].textContent).toContain("✕ MISSED (changed by you)");
+    fireEvent.click(screen.getByRole("button", { name: "Confirm grade" }));
+    await waitFor(() => expect(lamp(container)).toBe("! CHECK"));
+    expect(bodiesFor(fn, "/api/quiz/T02-Q03/self-grade")).toEqual([{ attempt_id: 1, points: [true, false] }]);
+    expect(onResult).toHaveBeenLastCalledWith("T02-Q03", "partial");
+  });
+
+  it("R-sim-practice-05.b a fallback shows its reason and leaves self-grading", async () => {
+    fakeApi({ grade: { fallback: "daily spend cap reached" } });
+    render(<Practice items={[TOPICS.T02.quiz[2]]} onResult={() => {}} />);
+    fireEvent.change(screen.getByLabelText(/Your answer/), { target: { value: "x" } });
+    fireEvent.click(screen.getByRole("button", { name: "Submit" }));
+    await screen.findByText(/LLM grading unavailable: daily spend cap reached/);
+    expect(screen.getByRole("button", { name: "Submit self-grade" })).toBeTruthy();
+  });
+
+  it("R-sim-practice-05.c the third-party notice shows before free-text items until acknowledged", async () => {
+    const onAck = vi.fn(async () => {});
+    const { rerender } = render(<Practice items={TOPICS.T02.quiz} onResult={() => {}} notice={{ onAck }} />);
+    const notice = screen.getByRole("region", { name: "Third-party grading notice" });
+    expect(notice.textContent).toContain("sent to OpenRouter");
+    expect(notice.textContent).toContain("! CHECK");
+    fireEvent.click(screen.getByRole("button", { name: /I understand/ }));
+    expect(onAck).toHaveBeenCalledTimes(1);
+    rerender(<Practice items={TOPICS.T02.quiz} onResult={() => {}} />);
+    expect(screen.queryByRole("region", { name: "Third-party grading notice" })).toBeNull();
+    rerender(<Practice items={[TOPICS.T02.quiz[0]]} onResult={() => {}} notice={{ onAck }} />);
+    expect(screen.queryByRole("region", { name: "Third-party grading notice" })).toBeNull(); // no free text, no notice
+  });
 });
