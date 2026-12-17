@@ -1,0 +1,79 @@
+id: T24
+title: "Program structure: split, train, predict; modular network definition"
+prereqs: [T08, T18]
+depth: 2
+subject_ref: [IV.3, IV.4]
+widget: null
+lesson:
+  - type: text
+    body: >-
+      The subject asks for three programs, or a single program with an option to
+      switch between the three phases (IV.4). Each phase has a clear input and
+      output.
+  - type: text
+    body: |-
+      1. Split: reads the raw CSV and separates it into a training part and a validation part. A seed is allowed so the split is repeatable.
+      2. Train: loads the data, preprocesses it, builds the network, learns with backpropagation and gradient descent, prints training and validation metrics at each epoch, shows the loss and accuracy learning curves at the end, and saves the model (network topology and weights).
+      3. Predict: loads the saved model and a dataset, predicts, and evaluates with the binary cross-entropy formula.
+  - type: text
+    body: >-
+      The network definition must be modular: hidden layers and training settings
+      come from a file or command-line arguments, not from edited code (IV.3). The
+      default network has at least two hidden layers, and the output layer uses
+      softmax. The subject's example prints `x_train shape : (342, 30)` and
+      `x_valid shape : (85, 30)`: rows by features, 30 features per row.
+  - type: text
+    body: >-
+      Other rules from the subject: any language is allowed; a compiled language
+      needs a Makefile with the usual rules that also installs dependencies; the
+      norm does not apply, but the code must be clear and structured (III).
+  - type: text
+    body: >-
+      Why the split is its own phase: the validation rows are fixed once, saved to
+      disk, and never seen by training, so every training run and the final check
+      use the same unseen data.
+quiz:
+  - id: T24-Q01
+    kind: mcq
+    prompt: "What does the subject require you to submit?"
+    choices:
+      - "Three programs (split, train, predict), or one program with an option to switch between the three phases"
+      - "One training program; prediction is optional"
+      - "Two programs: train and predict; the split is done by hand"
+      - "A notebook with all phases in one cell"
+    answer: "Three programs (split, train, predict), or one program with an option to switch between the three phases"
+    explanation: "IV.4 lists the three programs and allows a single program with a phase option."
+  - id: T24-Q02
+    kind: numeric
+    prompt: "By default, at least how many hidden layers must your network have?"
+    answer: 2
+    explanation: "IV.3: 'at least two hidden layers by default'."
+  - id: T24-Q03
+    kind: free-text
+    prompt: "What must the training program do at the end of its execution?"
+    answer: "Display the two learning-curve graphs (loss and accuracy) and save the model, meaning the network topology and the weights, so the prediction program can load it."
+    explanation: "IV.3 requires the curves at the end of training; IV.4 requires saving topology and weights."
+  - id: T24-Q04
+    kind: mcq
+    prompt: "In the subject's example, `x_train shape : (342, 30)`. What do 342 and 30 mean?"
+    choices: ["342 rows, 30 features", "342 features, 30 rows", "342 epochs, 30 neurons", "342 weights, 30 biases"]
+    answer: "342 rows, 30 features"
+    explanation: "Each row is one example; the 30 columns are the features left after removing the label and the ID."
+mock_defense:
+  - id: T24-M01
+    prompt: "Walk me through your three phases: what goes in and what comes out of each?"
+    model_answer: "Split takes the raw CSV and a seed and writes a training CSV and a validation CSV. Train takes the training data and validation data plus the network and training settings, prints loss and val_loss each epoch, shows the loss and accuracy curves and writes the saved model with topology and weights. Predict takes the saved model and a CSV, prints the binary cross-entropy of its predictions."
+    rubric:
+      - "Split: raw CSV in, training and validation files out, seed for repeatability"
+      - "Train: per-epoch metrics, two curves, model file with topology and weights"
+      - "Predict: loads model and data, outputs the BCE evaluation"
+      - "Can show where each phase lives in the code"
+  - id: T24-M02
+    prompt: "Add a hidden layer of 16 neurons right now, without editing the network code."
+    model_answer: "I pass the layer sizes as arguments or in the config file, for example `--layer 24 24 16`. The program builds one dense layer per size, creates each weight matrix from the previous layer's size, and keeps the softmax output with 2 neurons. Then I retrain and the new topology is saved with the model."
+    rubric:
+      - "Changes the topology through arguments or a file only"
+      - "Weight shapes follow automatically from consecutive layer sizes"
+      - "Output layer stays softmax with 2 neurons"
+      - "The saved model records the new topology so prediction still works"
+th: null

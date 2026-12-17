@@ -1,0 +1,111 @@
+id: T02
+title: Derivatives and the chain rule
+prereqs: []
+depth: 3
+subject_ref: [II]
+widget: null
+lesson:
+  - type: text
+    body: >-
+      The derivative f'(x) is the slope of f at x: how much the output changes
+      per small change of the input. If f'(x) > 0, increasing x increases f; if
+      f'(x) < 0, increasing x decreases f. Training uses exactly this to decide
+      in which direction to move each weight.
+  - type: formula
+    body: |-
+      f'(x) = \lim_{h \to 0} \frac{f(x+h) - f(x)}{h}
+  - type: text
+    body: "Rules you need for this project:"
+  - type: formula
+    body: |-
+      (x^n)' = n x^{n-1} \quad (e^x)' = e^x \quad (\ln x)' = \frac{1}{x} \quad (c\,f)' = c\,f' \quad (f+g)' = f' + g' \quad (f g)' = f' g + f g'
+  - type: text
+    body: >-
+      The chain rule differentiates a function inside a function. If y = f(u)
+      and u = g(x), multiply the outer derivative (taken at u) by the inner
+      derivative:
+  - type: formula
+    body: |-
+      \frac{dy}{dx} = \frac{dy}{du}\cdot\frac{du}{dx} = f'(g(x))\, g'(x)
+  - type: text
+    body: >-
+      Worked example: y = (3x + 1)^2 at x = 1. Inner u = 3x + 1 = 4 and
+      du/dx = 3. Outer y = u^2, dy/du = 2u = 8. So dy/dx = 8 * 3 = 24.
+  - type: text
+    body: >-
+      Longer chains just multiply more factors. A network is such a chain: a
+      weight w gives a weighted sum z, an activation a = f(z), and eventually a
+      loss L. So dL/dw = dL/da * da/dz * dz/dw. Backpropagation computes these
+      factors from the loss backwards and reuses each product for the layer
+      before it, so no derivative is computed twice.
+  - type: text
+    body: >-
+      You can check any derivative numerically with a central difference,
+      (f(x + h) - f(x - h)) / (2h) for a small h such as 1e-5. This is the
+      standard way to test a backpropagation implementation.
+quiz:
+  - id: T02-Q01
+    kind: numeric
+    prompt: "f(x) = x^3. What is f'(2)?"
+    answer: 12
+    explanation: "f'(x) = 3x^2, so f'(2) = 3 * 4 = 12."
+  - id: T02-Q02
+    kind: mcq
+    prompt: "What is the derivative of ln(x) for x > 0?"
+    choices: ["1/x", "ln(x)", "e^x", "x ln(x) - x"]
+    answer: "1/x"
+    explanation: "Standard rule. x ln(x) - x is an antiderivative, not the derivative."
+  - id: T02-Q03
+    kind: numeric
+    prompt: "f(x) = e^(-x). What is f'(0)?"
+    answer: -1
+    explanation: "Chain rule: f'(x) = e^(-x) * (-1); at 0 this is 1 * (-1) = -1."
+  - id: T02-Q04
+    kind: numeric
+    prompt: "f(x) = (2x - 1)^3. What is f'(1)?"
+    answer: 6
+    explanation: "u = 2x - 1 = 1, outer derivative 3u^2 = 3, inner derivative 2, so 3 * 2 = 6."
+  - id: T02-Q05
+    kind: numeric
+    prompt: "f(x) = ln(1 + x^2). What is f'(1)?"
+    answer: 1
+    explanation: "f'(x) = 2x / (1 + x^2); at 1 this is 2 / 2 = 1."
+  - id: T02-Q06
+    kind: mcq
+    prompt: "y = f(g(x)). Which expression is dy/dx?"
+    choices: ["f'(g(x)) * g'(x)", "f'(x) * g'(x)", "f'(g'(x))", "f(x) * g'(x) + f'(x) * g(x)"]
+    answer: "f'(g(x)) * g'(x)"
+    explanation: "The outer derivative is evaluated at the inner value g(x), then multiplied by the inner derivative. The last choice is the product rule."
+  - id: T02-Q07
+    kind: numeric
+    prompt: "L = (a - 1)^2, a = 2z, z = 3w. What is dL/dw at w = 1?"
+    answer: 60
+    explanation: "At w = 1: z = 3, a = 6. dL/da = 2(a - 1) = 10, da/dz = 2, dz/dw = 3. Product: 10 * 2 * 3 = 60."
+  - id: T02-Q08
+    kind: free-text
+    prompt: "State the chain rule and say why training a neural network depends on it."
+    answer: >-
+      If y = f(u) and u = g(x), then dy/dx = dy/du * du/dx. A network is a
+      composition of functions (weighted sum, activation, next layer, ...,
+      loss), so the derivative of the loss with respect to any weight is a
+      product of the local derivatives along that chain. Backpropagation
+      computes those products from the output back to the input.
+    explanation: "Without the chain rule there is no way to get each weight's effect on the loss."
+mock_defense:
+  - id: T02-M01
+    prompt: "Where exactly does the chain rule appear in your training code?"
+    model_answer: >-
+      In backpropagation. For a weight w of a layer, the loss depends on it
+      through z = a_prev w + b, then a = f(z), then every later layer, then the
+      loss. So dL/dw = dL/da * da/dz * dz/dw, where da/dz = f'(z) and
+      dz/dw = a_prev. I start at the output, where the loss derivative is known,
+      and move layer by layer to the input; at each layer I multiply the
+      incoming gradient by the activation derivative (the delta), use it for
+      the weight gradient, then multiply by the weights to pass it to the
+      previous layer.
+    rubric:
+      - "Names backpropagation as the place"
+      - "Writes the chain dL/dw = dL/da * da/dz * dz/dw"
+      - "Identifies f'(z) and a_prev as the local factors"
+      - "Explains the backward order and the reuse of the upstream gradient"
+th: null

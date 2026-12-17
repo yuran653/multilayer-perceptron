@@ -1,0 +1,97 @@
+id: T15
+title: Why hidden layers - non-linearity, perceptron limits, vanishing gradients
+prereqs: [T06, T11]
+depth: 2
+subject_ref: [I.1, I.2, IV.3]
+widget: null
+lesson:
+  - type: text
+    body: >-
+      The subject calls Rosenblatt's perceptron a single-layer linear classifier whose results were
+      not as good as expected. Linear means its decision boundary is a straight line (a hyperplane in
+      more dimensions): it predicts one class where w . x + b > 0 and the other elsewhere. The
+      classic failure is XOR: points (0,0) and (1,1) in one class, (0,1) and (1,0) in the other. No
+      single line separates them.
+  - type: text
+    body: >-
+      Adding layers helps only with a non-linear activation between them. Without one, two layers
+      collapse into one linear map:
+  - type: formula
+    body: |-
+      (x W_1 + b_1) W_2 + b_2 = x (W_1 W_2) + (b_1 W_2 + b_2)
+  - type: text
+    body: >-
+      With sigmoid, tanh or ReLU between layers, each hidden layer bends and combines the boundaries
+      of the previous one, so the network can learn curved, non-linear decision boundaries. A hidden
+      layer that is wide enough can in theory approximate any continuous function; more layers often
+      reach the same with fewer neurons. The subject requires at least two hidden layers by default.
+  - type: text
+    body: >-
+      Depth has a cost. In backpropagation each layer multiplies the delta by f'(z). The sigmoid
+      derivative a(1 - a) is at most 0.25 (at z = 0) and close to 0 when the neuron saturates. Through
+      several sigmoid layers the factors multiply, so the gradient reaching the first layers can
+      become tiny and those layers learn very slowly: the vanishing gradient problem.
+  - type: formula
+    body: |-
+      \sigma'(z) \le 0.25 \quad\Rightarrow\quad \prod_{l=1}^{3} \sigma'(z^l) \le 0.25^3 \approx 0.0156
+  - type: text
+    body: >-
+      ReLU has derivative 1 for z > 0, so it does not shrink the gradient on the active path; He
+      initialization was built for it. tanh has derivative at most 1 and suffers less than sigmoid.
+      With the subject's small network (three hidden layers of 24 sigmoid neurons in the example) and
+      normalized inputs, sigmoid still trains, but you should know why ReLU is the usual default in
+      deeper networks.
+quiz:
+  - id: T15-Q01
+    kind: mcq
+    prompt: Why can a single perceptron not learn XOR?
+    choices:
+      - "XOR is not linearly separable, and a perceptron's decision boundary is a single line"
+      - "XOR needs more than two inputs"
+      - "The perceptron has no bias"
+      - "XOR outputs are not probabilities"
+    answer: "XOR is not linearly separable, and a perceptron's decision boundary is a single line"
+    explanation: No line puts (0,0) and (1,1) on one side and (0,1) and (1,0) on the other.
+  - id: T15-Q02
+    kind: mcq
+    prompt: A network has three dense layers and no activation functions at all. What can it represent?
+    choices:
+      - "Only what a single linear layer can, because a product of linear maps is linear"
+      - "Three times more functions than one layer"
+      - "Any continuous function"
+      - "Only XOR-like functions"
+    answer: "Only what a single linear layer can, because a product of linear maps is linear"
+    explanation: (x W1 + b1) W2 + b2 = x (W1 W2) + const, and adding W3 changes nothing.
+  - id: T15-Q03
+    kind: numeric
+    prompt: What is the largest possible product of the sigmoid derivatives across 4 sigmoid layers? Give 4 decimals.
+    answer: 0.0039
+    explanation: The sigmoid derivative is at most 0.25, so the product is at most 0.25^4 = 0.00390625.
+  - id: T15-Q04
+    kind: free-text
+    prompt: Why does ReLU suffer less from vanishing gradients than sigmoid?
+    answer: >-
+      In backpropagation the delta is multiplied by f'(z) at each layer. The sigmoid derivative is at
+      most 0.25 and near 0 when saturated, so the product across layers shrinks fast. ReLU's
+      derivative is exactly 1 for z > 0, so on active neurons the gradient passes through unchanged.
+      Its weakness is the opposite: for z < 0 the derivative is 0, and a neuron that stays negative
+      stops learning (a dead ReLU).
+    explanation: Compare the maximum derivative of each activation.
+mock_defense:
+  - id: T15-M01
+    prompt: Why do you need hidden layers and non-linear activations at all? And why could a deep sigmoid network learn slowly?
+    model_answer: >-
+      A single perceptron is a linear classifier: its boundary is a hyperplane, so it cannot solve a
+      problem like XOR. Stacking layers without activations does not help, because (x W1) W2 = x (W1 W2)
+      is still linear. The non-linear activation between layers lets the network build curved decision
+      boundaries; the subject requires at least two hidden layers by default. A deep sigmoid network can
+      learn slowly because backprop multiplies the delta by sigma'(z) at every layer, and sigma' is at
+      most 0.25 and near 0 when saturated, so the gradient for the early layers vanishes. ReLU, whose
+      derivative is 1 for positive z, and good initialization reduce this.
+    rubric:
+      - "States that a perceptron is linear and gives a non-separable example (XOR)"
+      - "Shows that linear layers collapse into one without activations"
+      - "Explains that non-linear activations give non-linear boundaries"
+      - "Explains vanishing gradients via sigma' <= 0.25 multiplied across layers"
+      - "Names a remedy (ReLU, initialization, normalized inputs)"
+th: null

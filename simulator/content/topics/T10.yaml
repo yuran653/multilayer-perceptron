@@ -1,0 +1,152 @@
+id: T10
+title: Cross-entropy loss (categorical vs binary)
+prereqs: [T04, T09]
+depth: 3
+subject_ref: [IV.3, IV.4]
+widget: forward-pass
+lesson:
+  - type: text
+    body: >-
+      A loss is one number that says how wrong the predicted probabilities are; training lowers it.
+      For classification we use cross-entropy, which uses the natural log. The label is one-hot:
+      y = (1, 0) for M and (0, 1) for B. For one example the categorical cross-entropy is minus the
+      log of the probability given to the true class. Over a batch of N examples take the mean.
+  - type: formula
+    body: |-
+      L = -\frac{1}{N} \sum_{n=1}^{N} \sum_{k} y_{n,k} \log p_{n,k}
+  - type: text
+    body: >-
+      Worked example: the true class is M. If p_M = 0.8, the loss is -ln 0.8 = 0.223. If p_M = 0.1,
+      it is -ln 0.1 = 2.303. Confident wrong answers are punished hard; a perfect p_M = 1 costs 0.
+  - type: text
+    body: >-
+      The subject's prediction program must report the binary cross-entropy:
+  - type: formula
+    body: |-
+      E = -\frac{1}{N} \sum_{n=1}^{N} \left[ y_n \log p_n + (1 - y_n) \log(1 - p_n) \right]
+  - type: text
+    body: >-
+      With 2 softmax outputs the two are the same number. Take y_n = 1 for M and p_n = p_M, the
+      M output of the softmax. Then y_B = 1 - y_n and p_B = 1 - p_n, so the two-term categorical
+      sum is exactly the bracket in E. Training with 'categoricalCrossentropy' (the subject's example)
+      and evaluating with the BCE formula therefore measure the same thing.
+  - type: text
+    body: >-
+      A useful reference value: a model that outputs 0.5 for every example has loss ln 2 = 0.693.
+      The subject's example starts at epoch 01 with loss 0.6882, close to that: an untrained network
+      is near a coin flip.
+  - type: text
+    body: >-
+      log(0) is minus infinity. If a probability reaches exactly 0 for the true class, the loss
+      becomes inf or nan. Clip probabilities to [eps, 1 - eps], for example eps = 1e-15, before
+      taking the log.
+  - type: text
+    body: >-
+      Why not mean squared error? Cross-entropy is the negative log-likelihood of the labels, and
+      combined with softmax its gradient with respect to the logits is simply p - y (see T11). With
+      MSE the gradient is multiplied by the softmax derivative, which is near 0 when the output
+      saturates, so a confidently wrong network learns slowly.
+  - type: widget
+    body: forward-pass
+quiz:
+  - id: T10-Q01
+    kind: numeric
+    prompt: An example is malignant and the network outputs p_M = 0.8. What is its cross-entropy loss (natural log)? Give 3 decimals.
+    answer: 0.223
+    explanation: -ln(0.8) = 0.2231.
+  - id: T10-Q02
+    kind: numeric
+    prompt: >-
+      Compute the subject's BCE E for a batch of two examples. Example 1 is M (y = 1) with p = 0.9.
+      Example 2 is B (y = 0) with p = 0.2, where p is the probability of M. Give 3 decimals.
+    answer: 0.164
+    explanation: >-
+      Example 1: -ln(0.9) = 0.1054. Example 2: -ln(1 - 0.2) = -ln(0.8) = 0.2231.
+      Mean: (0.1054 + 0.2231) / 2 = 0.1643.
+  - id: T10-Q03
+    kind: mcq
+    prompt: A network outputs p_M = 0.5 for every example. What is its cross-entropy loss?
+    choices: ["ln 2, about 0.693", "0.5", "0", "1"]
+    answer: "ln 2, about 0.693"
+    explanation: >-
+      -ln(0.5) = ln 2 = 0.693 for every example, whatever its label. The subject's first epoch loss
+      of 0.6882 is close to this baseline.
+  - id: T10-Q04
+    kind: mcq
+    prompt: Your output layer is a 2-neuron softmax (M, B). In the subject's BCE formula, what are p_n and y_n?
+    choices:
+      - "p_n is the softmax output for M, y_n is 1 if the example is M and 0 if B"
+      - "p_n is the larger of the two softmax outputs, y_n is always 1"
+      - "p_n is the raw logit of M, y_n is 1 for M"
+      - "p_n is the sum of the two outputs, y_n is the label"
+    answer: "p_n is the softmax output for M, y_n is 1 if the example is M and 0 if B"
+    explanation: >-
+      The formula needs the probability of the positive class. The B output is then 1 - p_n,
+      which is the (1 - p_n) term.
+  - id: T10-Q05
+    kind: free-text
+    prompt: Show that with 2 softmax outputs, categorical cross-entropy equals the subject's binary cross-entropy.
+    answer: >-
+      For one example, categorical CE is -(y_M log p_M + y_B log p_B). One-hot labels give
+      y_B = 1 - y_M, and softmax gives p_B = 1 - p_M. Substituting y_n = y_M and p_n = p_M gives
+      -(y_n log p_n + (1 - y_n) log(1 - p_n)), the term inside the subject's sum. Averaging over N
+      examples gives E.
+    explanation: Two substitutions, both coming from the outputs and labels summing to 1.
+  - id: T10-Q06
+    kind: mcq
+    prompt: A malignant example gets p_M = 0 exactly (in floating point). What happens to the loss, and what is the fix?
+    choices:
+      - "-log(0) is infinite, so the loss becomes inf or nan; clip p to [eps, 1 - eps] before the log"
+      - "The loss is 0 because the network is confident"
+      - "The loss is 1, its maximum"
+      - "Nothing; numpy treats log(0) as 0"
+    answer: "-log(0) is infinite, so the loss becomes inf or nan; clip p to [eps, 1 - eps] before the log"
+    explanation: >-
+      numpy returns -inf for log(0) with a warning, and 0 * -inf gives nan. Clipping keeps the loss
+      finite.
+  - id: T10-Q07
+    kind: numeric
+    prompt: A benign example (y = 0) gets p_M = 0.3. What is its BCE term? Give 3 decimals.
+    answer: 0.357
+    explanation: With y = 0 only the second term remains, -ln(1 - 0.3) = -ln(0.7) = 0.3567.
+  - id: T10-Q08
+    kind: free-text
+    prompt: Why use cross-entropy rather than mean squared error with a softmax output?
+    answer: >-
+      Cross-entropy is the negative log-likelihood of the labels under the predicted distribution,
+      so minimising it is maximum likelihood. With softmax its gradient with respect to the logits is
+      p - y: large when the prediction is badly wrong. With MSE the gradient also contains the
+      softmax derivative, which goes to 0 when the outputs saturate, so a confidently wrong network
+      gets almost no signal. Cross-entropy also punishes confident mistakes much more (-ln 0.01 = 4.6).
+    explanation: Expect this as a follow-up to "which loss do you use".
+mock_defense:
+  - id: T10-M01
+    prompt: Which loss do you train with, and what does the BCE number printed by your prediction program actually mean?
+    model_answer: >-
+      I train with categorical cross-entropy: for each example, minus the log of the probability the
+      softmax gave to the true class, averaged over the batch. The prediction program reports the
+      subject's BCE, E = -1/N sum [y log p + (1 - y) log(1 - p)], with p the softmax output for M and
+      y = 1 for M. It is the average surprise of the model on that set: 0 is perfect, ln 2 = 0.693 is
+      what a coin-flip model scores, and lower is better. Unlike accuracy it also measures how
+      confident the correct predictions are. I clip p to avoid log(0).
+    rubric:
+      - "Names the training loss and gives its formula"
+      - "Identifies p_n as the M softmax output and y_n = 1 for M"
+      - "Interprets the value: 0 is perfect, about 0.693 is chance, lower is better"
+      - "Mentions clipping to avoid log(0)"
+  - id: T10-M02
+    prompt: >-
+      You train with categoricalCrossentropy but the subject evaluates with binary cross-entropy.
+      Are you measuring two different things? Prove your answer.
+    model_answer: >-
+      No, for a 2-output softmax they are identical. Categorical CE per example is
+      -(y_M log p_M + y_B log p_B). One-hot labels give y_B = 1 - y_M; softmax outputs sum to 1, so
+      p_B = 1 - p_M. Substituting gives -(y log p + (1 - y) log(1 - p)) with y = y_M and p = p_M,
+      which is the subject's term. Averaging over N gives E. For example a B example with p_M = 0.3
+      costs -ln 0.7 = 0.357 under both.
+    rubric:
+      - "Writes the categorical CE for two classes"
+      - "Uses y_B = 1 - y_M and p_B = 1 - p_M with the reason for each"
+      - "Arrives at the BCE term and the 1/N average"
+      - "Checks with a numeric example or states the values match"
+th: null

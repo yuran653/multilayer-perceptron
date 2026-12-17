@@ -1,0 +1,161 @@
+id: T09
+title: Softmax output, 2-neuron binary output, numerical stability
+prereqs: [T04, T08]
+depth: 3
+subject_ref: [I.2, IV.3]
+widget: forward-pass
+lesson:
+  - type: text
+    body: >-
+      The subject says an output of 2 neurons is perfect for binary classification and that you
+      must implement softmax on the output layer to get a probability distribution. The output
+      layer first computes raw scores z (logits), one per class, here z = (z_M, z_B). Softmax turns
+      them into probabilities: every value is positive and they sum to 1.
+  - type: formula
+    body: |-
+      \mathrm{softmax}(z)_i = \frac{e^{z_i}}{\sum_{j} e^{z_j}}
+  - type: text
+    body: >-
+      Worked example: z = (2, 0). e^2 = 7.389 and e^0 = 1, the sum is 8.389, so p = (0.881, 0.119).
+      The network says "malignant with probability 0.881". To predict a class, take the larger
+      probability (argmax); with two classes that is p_M > 0.5.
+  - type: text
+    body: >-
+      Numerical stability. In float64, e^z overflows to inf once z is above about 709.8, and
+      inf / inf gives nan. The fix uses one property: subtracting the same constant c from every logit
+      does not change softmax, because e^{-c} multiplies numerator and denominator and cancels.
+      So subtract the largest logit first. Every exponent is then at most 0, the largest term is
+      exactly 1, and nothing overflows.
+  - type: formula
+    body: |-
+      \mathrm{softmax}(z)_i = \frac{e^{z_i - \max_k z_k}}{\sum_{j} e^{z_j - \max_k z_k}}
+  - type: text
+    body: >-
+      Example: z = (1002, 1000) overflows if computed naively. After subtracting 1002 it becomes
+      (0, -2) and gives p = (0.881, 0.119), the same as z = (2, 0): only differences between logits
+      matter.
+  - type: text
+    body: >-
+      Two-class softmax is a sigmoid in disguise. Divide numerator and denominator by e^{z_M}:
+  - type: formula
+    body: |-
+      p_M = \frac{e^{z_M}}{e^{z_M} + e^{z_B}} = \frac{1}{1 + e^{-(z_M - z_B)}} = \sigma(z_M - z_B)
+  - type: text
+    body: >-
+      In a batched forward pass the output is a matrix of shape (N, 2), one row per example. Apply
+      softmax row by row: take the max and the sum along each row (numpy: axis=1, keepdims=True),
+      never over the whole matrix.
+  - type: widget
+    body: forward-pass
+quiz:
+  - id: T09-Q01
+    kind: mcq
+    prompt: Why does the subject require softmax on the output layer?
+    choices:
+      - "To get outputs that form a probability distribution: positive and summing to 1"
+      - "To make the network non-linear"
+      - "To speed up gradient descent"
+      - "To prevent overfitting"
+    answer: "To get outputs that form a probability distribution: positive and summing to 1"
+    explanation: >-
+      Subject IV.3: softmax on the output layer gives the output as a probabilistic distribution.
+      Non-linearity comes from the hidden activations, not from softmax.
+  - id: T09-Q02
+    kind: numeric
+    prompt: The output logits are z = (2, 0). What is the softmax probability of the first class? Give 3 decimals.
+    answer: 0.881
+    explanation: >-
+      e^2 = 7.389, e^0 = 1. p_1 = 7.389 / (7.389 + 1) = 7.389 / 8.389 = 0.881.
+  - id: T09-Q03
+    kind: numeric
+    prompt: The output logits are z = (1002, 1000). What is the softmax probability of the first class? Give 3 decimals.
+    answer: 0.881
+    explanation: >-
+      Subtract the max (1002): z becomes (0, -2), which has the same differences as (2, 0).
+      p_1 = 1 / (1 + e^{-2}) = 1 / 1.1353 = 0.881. A naive implementation returns nan here.
+  - id: T09-Q04
+    kind: mcq
+    prompt: In float64, what does a naive softmax return for z = (1000, 999)?
+    choices:
+      - "nan, because e^1000 overflows to inf and inf / inf is undefined"
+      - "(0.731, 0.269), the correct answer"
+      - "(0.5, 0.5)"
+      - "(1, 0)"
+    answer: "nan, because e^1000 overflows to inf and inf / inf is undefined"
+    explanation: >-
+      e^z overflows float64 above about z = 709.8. The stable version subtracts the max and returns
+      the correct (0.731, 0.269), which is sigmoid(1) and sigmoid(-1).
+  - id: T09-Q05
+    kind: mcq
+    prompt: With exactly two output neurons, softmax probability p_M equals which expression?
+    choices:
+      - "sigmoid(z_M - z_B)"
+      - "sigmoid(z_M)"
+      - "z_M / (z_M + z_B)"
+      - "sigmoid(z_M) * sigmoid(-z_B)"
+    answer: "sigmoid(z_M - z_B)"
+    explanation: >-
+      Divide numerator and denominator of e^{z_M} / (e^{z_M} + e^{z_B}) by e^{z_M} to get
+      1 / (1 + e^{-(z_M - z_B)}).
+  - id: T09-Q06
+    kind: free-text
+    prompt: Why does subtracting max(z) from every logit not change the softmax output?
+    answer: >-
+      softmax(z - c)_i = e^{z_i - c} / sum_j e^{z_j - c} = (e^{-c} e^{z_i}) / (e^{-c} sum_j e^{z_j}).
+      The common factor e^{-c} cancels, so any constant c gives the same result. Choosing c = max(z)
+      makes every exponent at most 0, so no overflow, and the largest term equals 1, so the
+      denominator is at least 1 and never 0.
+    explanation: Shift invariance is the whole justification of the stable softmax.
+  - id: T09-Q07
+    kind: mcq
+    prompt: Your output layer gives a logits matrix Z of shape (N, 2) for a batch of N examples. How do you compute softmax?
+    choices:
+      - "Per row: subtract each row's max and divide by each row's sum (axis=1, keepdims=True)"
+      - "Per column: subtract each column's max and divide by each column's sum (axis=0)"
+      - "Over the whole matrix: one max and one sum for all N x 2 values"
+      - "Only on the first row, then copy it to the others"
+    answer: "Per row: subtract each row's max and divide by each row's sum (axis=1, keepdims=True)"
+    explanation: >-
+      Each row is one example and must be its own distribution over the 2 classes. A global sum
+      would make all N x 2 values sum to 1 instead of each row.
+  - id: T09-Q08
+    kind: free-text
+    prompt: Why use 2 output neurons with softmax instead of 1 neuron with sigmoid for a binary task?
+    answer: >-
+      Both are mathematically equivalent: 2-class softmax equals sigmoid(z_M - z_B). The subject
+      states that 2 output neurons are perfect for binary classification and requires softmax on the
+      output, so 2 neurons follow the subject directly. The output reads as (P(M), P(B)), pairs with
+      one-hot labels and categorical cross-entropy (the loss named in the subject's example), and the
+      same code works for any number of classes. The cost is one extra, redundant set of output
+      weights.
+    explanation: A corrector may ask this to check you understand that the two choices are equivalent.
+mock_defense:
+  - id: T09-M01
+    prompt: Why do you put softmax on the output, and what exactly does it return? Show me with numbers.
+    model_answer: >-
+      The output layer computes one logit per class. Softmax exponentiates them and divides by their
+      sum, so the outputs are positive and sum to 1: a probability distribution over M and B, which
+      the subject requires. For z = (2, 0): e^2 = 7.389, e^0 = 1, the sum is 8.389, so the output is
+      (0.881, 0.119), meaning 88.1 percent malignant. The prediction is the argmax, here M. With two
+      classes this equals sigmoid(z_M - z_B), so only the difference of the logits matters.
+    rubric:
+      - "States the formula e^{z_i} / sum_j e^{z_j}"
+      - "Says outputs are positive and sum to 1 per example (probability distribution), as required by the subject"
+      - "Computes a correct numeric example"
+      - "Explains how the class is chosen from the probabilities (argmax / p_M > 0.5)"
+      - "Bonus: notes 2-class softmax equals sigmoid of the logit difference"
+  - id: T09-M02
+    prompt: Suppose your logits get very large, say 1000. What happens in your softmax, and how does your code protect against it?
+    model_answer: >-
+      Naively e^1000 overflows float64 (the limit is about e^709.8) to inf, and inf / inf gives nan,
+      which then poisons the loss and every gradient. My softmax subtracts the row maximum before
+      exponentiating. That is allowed because e^{-c} appears in numerator and denominator and
+      cancels, so the output is unchanged. After the shift every exponent is at most 0, the largest
+      term is 1, so there is no overflow and the denominator is at least 1. In a batch I take the
+      max per row with axis=1 and keepdims=True.
+    rubric:
+      - "Identifies overflow of exp leading to inf and nan"
+      - "Gives the max-subtraction fix"
+      - "Proves the fix does not change the result (common factor cancels)"
+      - "Applies the max per row in the batched version"
+th: null

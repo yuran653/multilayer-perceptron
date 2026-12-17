@@ -1,0 +1,61 @@
+id: T25
+title: "Model persistence: topology and weights saved, then loaded"
+prereqs: [T07]
+depth: 2
+subject_ref: [IV.4]
+widget: null
+lesson:
+  - type: text
+    body: >-
+      The training program "will save the model (network topology and weights) at
+      the end of its execution", and the prediction program "will load the weights
+      learned in the previous phase" (IV.4). The subject's output ends with
+      `> saving model './saved_model.npy' to disk...`.
+  - type: text
+    body: |-
+      What the file needs so prediction can rebuild the exact same network:
+      - Topology: the size of every layer and each layer's activation (softmax on the output).
+      - Weights: one weight matrix and one bias vector per dense layer.
+      - Preprocessing: the training-set statistics used to normalise features, so new data is scaled the same way. The subject does not name this, but prediction is wrong without it.
+  - type: text
+    body: >-
+      Shapes follow the topology: a network 30-24-24-2 has three weight matrices,
+      of shapes (30, 24), (24, 24) and (24, 2), and three bias vectors of lengths
+      24, 24 and 2.
+  - type: text
+    body: >-
+      With numpy, one way is to put everything in a dictionary and call `np.save`.
+      A dictionary is stored as a pickled object, so loading needs
+      `np.load(path, allow_pickle=True).item()`. Only load model files you created
+      yourself: unpickling an untrusted file can run code.
+  - type: text
+    body: >-
+      Check: predictions from the loaded model must equal the predictions the
+      trained model made in memory on the same rows.
+quiz:
+  - id: T25-Q01
+    kind: mcq
+    prompt: "According to the subject, what must the training program save?"
+    choices: ["The network topology and weights", "Only the final loss value", "The learning curves as images", "The validation set"]
+    answer: "The network topology and weights"
+    explanation: "IV.4: save the model (network topology and weights) at the end of execution."
+  - id: T25-Q02
+    kind: numeric
+    prompt: "How many weight matrices (not counting bias vectors) does a 30-24-24-2 network store?"
+    answer: 3
+    explanation: "One matrix between each pair of consecutive layers: (30, 24), (24, 24), (24, 2)."
+  - id: T25-Q03
+    kind: free-text
+    prompt: "Why save the topology and not only the weight arrays?"
+    answer: "The prediction program must rebuild the same network: number of layers, their sizes and activations, including the softmax output. Weight arrays alone do not say which activation each layer uses, and a modular program may train different topologies."
+    explanation: "Topology plus weights fully define the forward pass."
+mock_defense:
+  - id: T25-M01
+    prompt: "Your prediction program is a separate process. How does it know the network shape and how to preprocess the data?"
+    model_answer: "Everything it needs is in the saved model file: the layer sizes and activations, the weight matrix and bias vector of each layer, and the mean and standard deviation computed on the training set. Prediction loads the file, rebuilds the layers from the topology, assigns the weights, normalises the new data with the saved statistics and runs the forward pass."
+    rubric:
+      - "Topology saved: layer sizes and activations"
+      - "Weights and biases saved per layer"
+      - "Training preprocessing statistics saved and reused"
+      - "Prediction rebuilds the network from the file, no retraining"
+th: null

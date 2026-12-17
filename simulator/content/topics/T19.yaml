@@ -1,0 +1,113 @@
+id: T19
+title: "Learning curves: loss and accuracy, train vs validation per epoch"
+prereqs: [T10, T13, T18]
+depth: 2
+subject_ref: [IV.3, IV.4]
+widget: null
+lesson:
+  - type: text
+    body: >-
+      An epoch is one full pass over the training set. After each epoch the training
+      program measures the loss on the training set and on the validation set and
+      prints both, as in the subject's example line
+      `epoch 40/70 - loss: 0.0749 - val_loss: 0.0404`. Both numbers are the mean
+      cross-entropy over their set. The validation set is only measured, never used
+      to update the weights.
+  - type: text
+    body: >-
+      At the end of training the subject requires two learning-curve graphs: loss
+      and accuracy. Each graph has the epoch on the x-axis and two lines, training
+      and validation. Keep one list per metric, append one value per epoch, and plot
+      the lists at the end (any library is allowed for the plots).
+  - type: formula
+    body: |-
+      \text{accuracy} = \frac{\text{correct predictions}}{\text{total predictions}}
+  - type: text
+    body: >-
+      The predicted class is the softmax output with the higher probability. Worked
+      example: 85 validation rows, 81 predicted correctly, accuracy = 81 / 85 = 0.953.
+  - type: text
+    body: |-
+      How to read the curves:
+      - Both losses fall and stay close: the model learns and generalises.
+      - Training loss keeps falling while validation loss rises: overfitting (T20).
+      - Both losses stay high: underfitting.
+  - type: text
+    body: >-
+      Loss is smoother than accuracy. Loss reacts to every change in probability;
+      accuracy only changes when a prediction crosses the 0.5 boundary. So accuracy
+      can stay flat while loss improves: the right class goes from 0.6 to 0.9 and no
+      prediction changes. A first-epoch loss near 0.693 (the subject shows 0.6882)
+      means the untrained network outputs about 0.5 for each class, because
+      -ln(0.5) = 0.693.
+  - type: text
+    body: >-
+      Validation loss below training loss, as at epoch 40 in the subject, is not by
+      itself a bug. The validation set may be easier by chance, and if training loss
+      is averaged over the mini-batches of the epoch, it includes batches seen with
+      older, worse weights, while val_loss uses the weights at the end of the epoch.
+quiz:
+  - id: T19-Q01
+    kind: mcq
+    prompt: "Which two learning-curve graphs does the subject require at the end of training?"
+    choices: ["Loss and accuracy", "Loss and learning rate", "Precision and recall", "Accuracy and F1 score"]
+    answer: "Loss and accuracy"
+    explanation: "IV.3: 'The two curves are the loss and the accuracy.' Each shows training and validation per epoch."
+  - id: T19-Q02
+    kind: numeric
+    prompt: "A validation set has 85 rows and the model classifies 81 correctly. What is the accuracy? Round to 3 decimals."
+    answer: 0.953
+    explanation: "81 / 85 = 0.95294..., rounded 0.953."
+  - id: T19-Q03
+    kind: mcq
+    prompt: "How is val_loss computed at the end of an epoch?"
+    choices:
+      - "Forward pass on the validation set with the current weights, no weight update"
+      - "Forward and backward pass on the validation set, then a weight update"
+      - "Training loss multiplied by the validation ratio"
+      - "Forward pass on the training set with dropout off"
+    answer: "Forward pass on the validation set with the current weights, no weight update"
+    explanation: "The validation set only measures the model. Updating on it would turn it into training data and make val_loss meaningless as an estimate on unseen data."
+  - id: T19-Q04
+    kind: numeric
+    prompt: "An untrained network outputs 0.5 for the true class of every sample. What is its mean cross-entropy loss? Use natural log, round to 3 decimals."
+    answer: 0.693
+    explanation: "-ln(0.5) = ln 2 = 0.6931. This is why the subject's epoch 01 loss is 0.6882."
+  - id: T19-Q05
+    kind: numeric
+    prompt: "The training set has 342 rows and batch_size is 8; a last, smaller batch is still used. How many points per epoch would a per-batch loss curve have?"
+    answer: 43
+    explanation: "342 / 8 = 42.75, so 42 full batches plus 1 batch of 6 rows: 43. The mandatory curves have one point per epoch, not per batch."
+  - id: T19-Q06
+    kind: free-text
+    prompt: "Over five epochs the validation loss drops from 0.30 to 0.20 but validation accuracy stays at 0.953. How is that possible?"
+    answer: "Accuracy only counts which class has the higher probability. The model became more confident on samples it already classified correctly (for example 0.6 to 0.9 on the true class), which lowers cross-entropy, but no prediction crossed the 0.5 boundary, so accuracy did not change."
+    explanation: "Loss measures confidence; accuracy measures only the decision."
+  - id: T19-Q07
+    kind: mcq
+    prompt: "Which curve pattern signals overfitting?"
+    choices:
+      - "Training loss falls, validation loss falls, both stay close"
+      - "Training loss keeps falling while validation loss rises"
+      - "Both losses stay high and flat"
+      - "Validation loss is slightly below training loss"
+    answer: "Training loss keeps falling while validation loss rises"
+    explanation: "The model keeps fitting the training set but gets worse on unseen data. Both high is underfitting; close and falling is healthy."
+mock_defense:
+  - id: T19-M01
+    prompt: "Show me your two learning curves. What do they tell you about this training run?"
+    model_answer: "The loss graph has training and validation loss per epoch; the accuracy graph has training and validation accuracy per epoch. Both losses start near 0.69, which is a 50/50 guess, fall fast in the first epochs and then flatten. Validation loss stays close to training loss, so the model generalises; if validation loss turned upward while training loss kept falling, that would be overfitting and I would stop earlier. Accuracy rises in steps because it only changes when a prediction changes class."
+    rubric:
+      - "Names both graphs: loss and accuracy, each with training and validation lines"
+      - "Explains the x-axis is epochs and one value is recorded per epoch"
+      - "Reads the trend: decrease then plateau, and the gap between train and validation"
+      - "Links a rising validation loss to overfitting and high flat losses to underfitting"
+  - id: T19-M02
+    prompt: "How do you compute the validation metrics each epoch, and why must the validation set never change the weights?"
+    model_answer: "After the epoch's weight updates I run only a forward pass on the validation set, take the mean cross-entropy for val_loss and the share of argmax predictions equal to the label for accuracy. No gradient is computed and no weight changes. The validation set stands in for unseen data; if it influenced the weights, its loss would become optimistic and could no longer detect overfitting."
+    rubric:
+      - "Forward pass only, with the current weights"
+      - "Same loss function as training, averaged over the validation rows"
+      - "Accuracy from argmax of softmax compared to the label"
+      - "Validation must stay unseen to estimate generalisation and detect overfitting"
+th: null

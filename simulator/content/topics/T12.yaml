@@ -1,0 +1,143 @@
+id: T12
+title: Gradient descent and learning rate
+prereqs: [T03, T11]
+depth: 3
+subject_ref: [IV.1, IV.4]
+widget: weight-update
+lesson:
+  - type: text
+    body: >-
+      Backpropagation gives the gradient of the loss with respect to every weight and bias. The
+      gradient points in the direction where the loss increases fastest, so gradient descent takes a
+      small step the opposite way. The step size is the learning rate eta (the subject's example uses
+      0.0314).
+  - type: formula
+    body: |-
+      W \leftarrow W - \eta \frac{\partial L}{\partial W}, \qquad
+      b \leftarrow b - \eta \frac{\partial L}{\partial b}
+  - type: text
+    body: >-
+      Worked example on L(w) = w^2, whose gradient is 2w and minimum is w = 0. Start at w = 3.
+      With eta = 0.1: w = 3 - 0.1 x 6 = 2.4, then 1.92, and so on towards 0. Each step multiplies w by
+      (1 - 2 eta) = 0.8.
+  - type: text
+    body: >-
+      The learning rate decides everything here. With eta = 1 the factor is -1: w jumps between 3 and
+      -3 forever. With eta = 1.1 the factor is -1.2: w = 3 - 1.1 x 6 = -3.6, then 4.32, and it
+      diverges. With eta = 0.001 it moves in the right direction but needs thousands of steps. In
+      the network, too large an eta shows as a loss that oscillates, grows or becomes nan; too small
+      shows as a loss curve that falls very slowly.
+  - type: text
+    body: >-
+      One training step: forward pass on a batch, loss, backward pass for all gradients, then update
+      every parameter at once. Which data a step uses gives three variants: batch gradient descent
+      (the whole training set per step), stochastic (one example) and mini-batch (a few examples, the
+      subject's batch_size = 8; see T13). One pass over the training set is an epoch.
+  - type: text
+    body: >-
+      Limits: gradient descent only uses local slope. The loss of a network with hidden layers is not
+      convex, so it reaches a local minimum or a flat region, not a guaranteed global minimum, and the
+      result depends on the initial weights. The subject's training program must use backpropagation
+      and gradient descent; better optimizers (momentum, RMSprop, Adam) are bonus work.
+  - type: widget
+    body: weight-update
+quiz:
+  - id: T12-Q01
+    kind: numeric
+    prompt: A weight is w = 0.5, its gradient is dL/dw = -2, and the learning rate is 0.1. What is w after one update?
+    answer: 0.7
+    explanation: w = 0.5 - 0.1 x (-2) = 0.5 + 0.2 = 0.7. A negative gradient means the loss falls as w grows.
+  - id: T12-Q02
+    kind: numeric
+    prompt: Gradient descent on L(w) = w^2 starts at w = 3 with learning rate 0.1. What is w after one step?
+    answer: 2.4
+    explanation: The gradient is 2w = 6. w = 3 - 0.1 x 6 = 2.4.
+  - id: T12-Q03
+    kind: mcq
+    prompt: Gradient descent on L(w) = w^2 starts at w = 3 with learning rate 1.1. What happens?
+    choices:
+      - "w diverges: 3, -3.6, 4.32, ... with growing size"
+      - "w converges to 0 faster than with 0.1"
+      - "w stays at 3"
+      - "w oscillates between 3 and -3 forever"
+    answer: "w diverges: 3, -3.6, 4.32, ... with growing size"
+    explanation: >-
+      Each step multiplies w by 1 - 2 x 1.1 = -1.2, whose size is above 1. Oscillation between 3 and
+      -3 is what eta = 1 gives.
+  - id: T12-Q04
+    kind: mcq
+    prompt: Why does the update subtract the gradient instead of adding it?
+    choices:
+      - "The gradient points in the direction of steepest increase of the loss, and we want it to decrease"
+      - "Subtraction is cheaper to compute"
+      - "The gradient is always positive"
+      - "To keep the weights small"
+    answer: "The gradient points in the direction of steepest increase of the loss, and we want it to decrease"
+    explanation: For a small enough step, moving against the gradient lowers the loss.
+  - id: T12-Q05
+    kind: mcq
+    prompt: What is the correct order of one training step?
+    choices:
+      - "Forward pass, loss, backward pass, update all parameters"
+      - "Update, forward pass, loss, backward pass"
+      - "Backward pass, forward pass, update, loss"
+      - "Forward pass, update, backward pass, loss"
+    answer: "Forward pass, loss, backward pass, update all parameters"
+    explanation: The gradients depend on the forward values, and the update needs all gradients.
+  - id: T12-Q06
+    kind: free-text
+    prompt: What does the learning rate do, and how would you tell from training that it is badly chosen?
+    answer: >-
+      It scales the step taken against the gradient. Too large: steps overshoot the minimum, so the
+      loss oscillates, increases or becomes nan. Too small: the loss decreases steadily but very
+      slowly and may still be falling at the last epoch. A good value gives a loss that falls fast at
+      first and then flattens. I tune it by trying a few values (for example by factors of 10) and
+      comparing the loss curves.
+    explanation: Reading the loss curve is the practical diagnostic a corrector expects.
+  - id: T12-Q07
+    kind: mcq
+    prompt: What does gradient descent guarantee for a multilayer perceptron?
+    choices:
+      - "For a small enough learning rate, the loss decreases locally; it can stop in a local minimum, not necessarily the global one"
+      - "It always finds the global minimum of the loss"
+      - "It reaches zero training loss"
+      - "It finds the same weights from any initialization"
+    answer: "For a small enough learning rate, the loss decreases locally; it can stop in a local minimum, not necessarily the global one"
+    explanation: The loss of a network with hidden layers is not convex, so the end point depends on the start.
+  - id: T12-Q08
+    kind: numeric
+    prompt: A bias is b = 0.1, its gradient is 0.5, and the learning rate is 0.0314. What is b after one update? Give 4 decimals.
+    answer: 0.0843
+    explanation: b = 0.1 - 0.0314 x 0.5 = 0.1 - 0.0157 = 0.0843. Biases are updated with the same rule as weights.
+mock_defense:
+  - id: T12-M01
+    prompt: Explain gradient descent in your training, and what your learning rate does.
+    model_answer: >-
+      After backpropagation I have dL/dW and dL/db for every layer. The gradient points where the loss
+      grows fastest, so I move each parameter a small step the other way: W = W - eta dL/dW, and the
+      same for b. eta is the learning rate. I do this once per mini-batch: forward, loss, backward,
+      update; one pass over the training data is an epoch. For L = w^2 from w = 3 with eta = 0.1 the
+      weight goes to 2.4, then 1.92, towards 0; with eta = 1.1 it diverges. In my network a too large
+      eta makes the loss jump or go to nan, a too small one makes the curve fall slowly. It only
+      finds a local minimum because the loss is not convex.
+    rubric:
+      - "Gives the update rule with the minus sign and explains why"
+      - "Places the update in the training loop (per batch, after backprop)"
+      - "Explains the effect of too large and too small learning rates"
+      - "Supports it with a numeric example or the loss curve"
+      - "Mentions local minimum / non-convex loss"
+  - id: T12-M02
+    prompt: During training your loss suddenly jumps up and then prints nan. What are the likely causes, and what do you change?
+    model_answer: >-
+      Most likely the learning rate is too large: updates overshoot, the weights and logits grow, and
+      eventually exp overflows or a probability hits exactly 0 so log(0) gives inf and then nan. I
+      would lower the learning rate first, for example by a factor of 10. I would also check that the
+      softmax subtracts the row max, that probabilities are clipped before the log, that the update
+      uses minus the gradient, and that the gradient is averaged over the batch rather than summed,
+      since a sum makes the effective step batch_size times larger.
+    rubric:
+      - "Names a too large learning rate as the first suspect and explains the mechanism"
+      - "Mentions numerical causes: softmax overflow, log(0)"
+      - "Proposes lowering the learning rate"
+      - "Mentions at least one code check (sign of update, mean vs sum over batch, stable softmax, clipping)"
+th: null

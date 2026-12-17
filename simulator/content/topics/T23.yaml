@@ -1,0 +1,114 @@
+id: T23
+title: "Prediction phase and BCE evaluation (log(0) clipping)"
+prereqs: [T09, T10]
+depth: 3
+subject_ref: [IV.4]
+widget: null
+lesson:
+  - type: text
+    body: >-
+      The prediction program loads the weights learned in training, loads a dataset,
+      predicts on it, then evaluates the result with the binary cross-entropy error
+      function (IV.4). In practice: load the model, apply the same preprocessing as
+      in training (with the statistics computed on the training set), run a forward
+      pass, read the softmax outputs, compute E.
+  - type: formula
+    body: |-
+      E = -\frac{1}{N} \sum_{n=1}^{N} \left[ y_n \log p_n + (1 - y_n) \log(1 - p_n) \right]
+  - type: text
+    body: >-
+      y_n = 1 if sample n is M and 0 if it is B. p_n is the probability the network
+      gives to M: the softmax output of the M neuron. With two softmax outputs,
+      p(B) = 1 - p(M), so each sample contributes -log of the probability given to
+      its true class. log is the natural logarithm.
+  - type: text
+    body: >-
+      Worked example, N = 3: y = (1, 0, 1), p = (0.9, 0.2, 0.6). Terms:
+      -ln 0.9 = 0.105, -ln(1 - 0.2) = -ln 0.8 = 0.223, -ln 0.6 = 0.511.
+      Sum 0.839, E = 0.839 / 3 = 0.280.
+  - type: text
+    body: >-
+      Reading E: 0 is perfect, 0.693 is a model that always outputs 0.5, and one
+      confident mistake is expensive: p = 0.01 for a true M costs -ln 0.01 = 4.605
+      on its own. Lower is better, there is no upper bound.
+  - type: text
+    body: >-
+      Clipping: if p_n is exactly 0 or 1 for the wrong class, log(0) is minus
+      infinity and E becomes inf or nan. Clip p to [eps, 1 - eps] before the log,
+      with a small eps such as 1e-15 or 1e-7. The result changes only for extreme
+      predictions.
+  - type: formula
+    body: |-
+      p_n \leftarrow \min(\max(p_n, \varepsilon), 1 - \varepsilon)
+  - type: text
+    body: >-
+      This E is the same number as categorical cross-entropy over the two softmax
+      outputs, so the training loss and the prediction score can be compared.
+quiz:
+  - id: T23-Q01
+    kind: numeric
+    prompt: "Compute E for two samples: y = (1, 0), p(M) = (0.8, 0.3). Natural log, round to 3 decimals."
+    answer: 0.290
+    explanation: "-ln 0.8 = 0.2231; -ln(1 - 0.3) = -ln 0.7 = 0.3567; sum 0.5798; / 2 = 0.2899."
+  - id: T23-Q02
+    kind: numeric
+    prompt: "One sample, true class M, the network gives p(M) = 0.01. What is its BCE term? Round to 3 decimals."
+    answer: 4.605
+    explanation: "-ln 0.01 = 4.6052. A single confident mistake costs more than many good predictions earn."
+  - id: T23-Q03
+    kind: numeric
+    prompt: "A model outputs p(M) = 0.5 for every sample. What is E? Round to 3 decimals."
+    answer: 0.693
+    explanation: "Every term is -ln 0.5 = 0.6931, whatever the label."
+  - id: T23-Q04
+    kind: mcq
+    prompt: "The softmax outputs are (M neuron: 0.7, B neuron: 0.3) and the true label is B. Which value is p_n, and what is the sample's term?"
+    choices:
+      - "p_n = 0.7, term = -ln(1 - 0.7) = 1.204"
+      - "p_n = 0.3, term = -ln 0.3 = 1.204"
+      - "p_n = 0.7, term = -ln 0.7 = 0.357"
+      - "p_n = 0.3, term = -ln(1 - 0.3) = 0.357"
+    answer: "p_n = 0.7, term = -ln(1 - 0.7) = 1.204"
+    explanation: "p_n is always the M probability. y_n = 0, so the term is -ln(1 - p_n) = -ln 0.3 = 1.204."
+  - id: T23-Q05
+    kind: mcq
+    prompt: "Why clip p_n before taking the log?"
+    choices:
+      - "log(0) is minus infinity, which turns E into inf or nan"
+      - "To make E always below 1"
+      - "To speed up the logarithm"
+      - "Because softmax outputs can be negative"
+    answer: "log(0) is minus infinity, which turns E into inf or nan"
+    explanation: "Softmax can round to exactly 0 or 1 in floating point; clipping to [eps, 1 - eps] keeps E finite."
+  - id: T23-Q06
+    kind: mcq
+    prompt: "Which normalisation statistics should the prediction program use?"
+    choices:
+      - "The ones computed on the training set and saved with the model"
+      - "New ones computed on the prediction set"
+      - "None, raw values are fine at prediction time"
+      - "The ones computed on the whole original dataset"
+    answer: "The ones computed on the training set and saved with the model"
+    explanation: "The weights were learned on data scaled with training statistics; new data must be scaled the same way."
+  - id: T23-Q07
+    kind: free-text
+    prompt: "List, in order, what your prediction program does from start to the printed result."
+    answer: "Load the saved model (topology and weights, plus preprocessing statistics); load the dataset to predict; drop the non-feature columns and encode the labels (M = 1, B = 0); normalise features with the training statistics; forward pass through all layers to the softmax; take p(M) per row and the predicted class by argmax; clip p and compute the BCE E; print E (and optionally accuracy)."
+    explanation: "Each step mirrors training, without backpropagation or weight updates."
+mock_defense:
+  - id: T23-M01
+    prompt: "Run your prediction program and explain the number it prints."
+    model_answer: "It prints the binary cross-entropy from the subject: the mean over the samples of minus the log of the probability my network gave to the true class. p_n is the softmax output of the M neuron and y_n is 1 for M, 0 for B. A value like 0.08 means the true class typically gets high probability; 0.693 would mean no better than a 50/50 guess, and confident mistakes push it up strongly because -log grows fast near 0."
+    rubric:
+      - "Writes or states the BCE formula from IV.4"
+      - "Says p_n is the M softmax output and y_n is 1 for M, 0 for B"
+      - "Interprets the value: 0 perfect, 0.693 chance level, lower is better"
+      - "Notes that confident wrong predictions dominate the error"
+  - id: T23-M02
+    prompt: "What happens in your code if the network outputs exactly 0 for the true class?"
+    model_answer: "Without protection, log(0) is minus infinity and E becomes inf, or nan if 0 * log(0) appears. I clip p to [eps, 1 - eps] with a small eps before the log, so the term is large but finite, about -ln(1e-15) = 34.5 for eps 1e-15."
+    rubric:
+      - "Identifies log(0) as minus infinity, E becomes inf or nan"
+      - "Clips p to [eps, 1 - eps] before the log"
+      - "Shows where the clipping is in the code"
+th: null

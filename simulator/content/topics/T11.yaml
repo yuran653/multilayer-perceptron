@@ -1,0 +1,174 @@
+id: T11
+title: Backpropagation (deltas per layer; softmax + cross-entropy gives p - y)
+prereqs: [T03, T08, T10]
+depth: 3
+subject_ref: [IV.1, IV.4]
+widget: backward-pass
+lesson:
+  - type: text
+    body: >-
+      Backpropagation computes the gradient of the loss with respect to every weight, using the
+      chain rule from the output back to the input. Notation for a batch of N rows: layer l computes
+      z^l = a^{l-1} W^l + b^l and a^l = f(z^l), with W^l of shape (n_{l-1}, n_l), like the subject's
+      (3, 4) matrix between 3 and 4 neurons. The output is p = softmax(z^L). The delta of a layer is
+      the gradient of the loss with respect to its pre-activation: delta^l = dL/dz^l.
+  - type: text
+    body: "Step 1, output delta. For one example L = -sum_k y_k log p_k, so:"
+  - type: formula
+    body: |-
+      \frac{\partial L}{\partial p_k} = -\frac{y_k}{p_k}, \qquad
+      \frac{\partial p_k}{\partial z_j} = p_k(\mathbb{1}[k=j] - p_j)
+  - type: formula
+    body: |-
+      \frac{\partial L}{\partial z_j} = \sum_k \left(-\frac{y_k}{p_k}\right) p_k(\mathbb{1}[k=j] - p_j)
+      = -y_j + p_j \sum_k y_k = p_j - y_j
+  - type: text
+    body: >-
+      The last step uses sum_k y_k = 1 (one-hot). So delta^L = p - y: the error is simply prediction
+      minus truth, and code never needs the softmax Jacobian.
+  - type: text
+    body: "Step 2, gradients of layer l, averaged over the batch (rows):"
+  - type: formula
+    body: |-
+      \frac{\partial L}{\partial W^l} = \frac{1}{N} (a^{l-1})^\top \delta^l, \qquad
+      \frac{\partial L}{\partial b^l} = \frac{1}{N} \sum_{\text{rows}} \delta^l
+  - type: text
+    body: >-
+      Shapes check: (n_{l-1}, N) times (N, n_l) gives (n_{l-1}, n_l), the shape of W^l.
+  - type: text
+    body: "Step 3, pass the delta back one layer. This is the chain rule: through W, then through f."
+  - type: formula
+    body: |-
+      \delta^{l-1} = \left(\delta^l (W^l)^\top\right) \odot f'(z^{l-1}), \qquad
+      \sigma'(z) = a(1 - a)
+  - type: text
+    body: >-
+      Repeat step 2 and 3 down to the first hidden layer. Going backwards reuses each delta, so the
+      whole gradient costs about as much as one forward pass. The forward pass must cache every a^l
+      (and z^l). Compute all deltas with the current weights before updating any of them.
+  - type: text
+    body: >-
+      Worked example. p = (0.7, 0.3), y = (1, 0), so delta^L = (-0.3, 0.3). A sigmoid hidden neuron
+      with a = 0.5 has weights (0.4, -0.2) to the two outputs. Weight gradient to output 1:
+      0.5 x -0.3 = -0.15. Its delta: (-0.3 x 0.4 + 0.3 x -0.2) x 0.5 x 0.5 = -0.18 x 0.25 = -0.045.
+  - type: widget
+    body: backward-pass
+quiz:
+  - id: T11-Q01
+    kind: numeric
+    prompt: >-
+      Softmax output p = (0.7, 0.3) over classes (M, B), the example is M, and the loss is
+      categorical cross-entropy. What is the delta (dL/dz) of the M output neuron?
+    answer: -0.3
+    explanation: delta = p - y = 0.7 - 1 = -0.3. The B neuron gets 0.3 - 0 = 0.3.
+  - id: T11-Q02
+    kind: numeric
+    prompt: >-
+      A hidden neuron outputs a = 0.6 for one example. The output neuron it feeds has delta -0.3.
+      What is dL/dw for the weight connecting them (batch of 1)?
+    answer: -0.18
+    explanation: dL/dw = a x delta = 0.6 x -0.3 = -0.18.
+  - id: T11-Q03
+    kind: numeric
+    prompt: >-
+      Output deltas are (-0.3, 0.3). A sigmoid hidden neuron has activation a = 0.5 and weights
+      0.4 and -0.2 to the two outputs. What is this hidden neuron's delta? Give 3 decimals.
+    answer: -0.045
+    explanation: >-
+      Weighted sum of deltas: -0.3 x 0.4 + 0.3 x -0.2 = -0.12 - 0.06 = -0.18.
+      Sigmoid derivative: 0.5 x (1 - 0.5) = 0.25. Delta: -0.18 x 0.25 = -0.045.
+  - id: T11-Q04
+    kind: mcq
+    prompt: W connects a 24-neuron layer to a 2-neuron output, shape (24, 2), and the batch size is 8. What is the shape of dL/dW?
+    choices: ["(24, 2)", "(8, 2)", "(8, 24)", "(2, 24)"]
+    answer: "(24, 2)"
+    explanation: >-
+      A gradient always has the shape of the parameter. (a^{l-1})^T is (24, 8), delta is (8, 2), and
+      their product is (24, 2): the batch dimension is summed out.
+  - id: T11-Q05
+    kind: mcq
+    prompt: In delta^{l-1} = (delta^l W^T) * f'(z^{l-1}), where does the chain rule appear?
+    choices:
+      - "Each factor is one link: dz^l/da^{l-1} = W and da^{l-1}/dz^{l-1} = f'(z^{l-1}), multiplied onto the incoming dL/dz^l"
+      - "Only in f'(z^{l-1}); the W^T term is a normalisation"
+      - "It does not; backpropagation replaces the chain rule"
+      - "Only at the output layer, in p - y"
+    answer: "Each factor is one link: dz^l/da^{l-1} = W and da^{l-1}/dz^{l-1} = f'(z^{l-1}), multiplied onto the incoming dL/dz^l"
+    explanation: >-
+      dL/dz^{l-1} = dL/dz^l * dz^l/da^{l-1} * da^{l-1}/dz^{l-1}. Backprop is this product evaluated
+      layer by layer from the output.
+  - id: T11-Q06
+    kind: free-text
+    prompt: Derive why the output delta is p - y for softmax with categorical cross-entropy.
+    answer: >-
+      L = -sum_k y_k log p_k, so dL/dp_k = -y_k / p_k. The softmax Jacobian is
+      dp_k/dz_j = p_k(1[k=j] - p_j): p_j(1 - p_j) on the diagonal, -p_k p_j off it. Chain rule:
+      dL/dz_j = sum_k (-y_k / p_k) p_k (1[k=j] - p_j) = sum_k -y_k (1[k=j] - p_j) = -y_j + p_j sum_k y_k.
+      With one-hot labels sum_k y_k = 1, so dL/dz_j = p_j - y_j.
+    explanation: The off-diagonal Jacobian terms are what make the p_j sum_k y_k term appear; skipping them gives a wrong result.
+  - id: T11-Q07
+    kind: mcq
+    prompt: What must the forward pass keep in memory so backpropagation can run?
+    choices:
+      - "The activations a^l (and pre-activations z^l) of every layer"
+      - "Only the final loss value"
+      - "Only the output probabilities p"
+      - "The gradients from the previous batch"
+    answer: "The activations a^l (and pre-activations z^l) of every layer"
+    explanation: >-
+      dL/dW^l needs a^{l-1}, and f'(z^{l-1}) needs z^{l-1} (for sigmoid, a^{l-1} is enough since
+      the derivative is a(1 - a)).
+  - id: T11-Q08
+    kind: mcq
+    prompt: You update W^l right after computing its gradient, then use the new W^l to compute delta^{l-1}. What is wrong?
+    choices:
+      - "delta^{l-1} must use the weights that produced the forward pass; with the updated W^l the gradient is no longer the gradient of this loss"
+      - "Nothing; the order does not matter"
+      - "The shapes no longer match"
+      - "The bias gradient becomes zero"
+    answer: "delta^{l-1} must use the weights that produced the forward pass; with the updated W^l the gradient is no longer the gradient of this loss"
+    explanation: >-
+      The chain rule is evaluated at the current point. Compute all gradients first (or compute
+      delta^{l-1} before overwriting W^l), then update.
+mock_defense:
+  - id: T11-M01
+    prompt: >-
+      Derive on the board why the error at your output layer is p - y. Start from the loss, do not
+      skip the softmax derivative, and tell me what assumption you use at the end.
+    model_answer: >-
+      For one example L = -sum_k y_k log p_k, with p = softmax(z). First dL/dp_k = -y_k / p_k. Each
+      p_k depends on every logit z_j, so I need the full softmax Jacobian:
+      dp_k/dz_j = p_k(1 - p_j) if k = j and -p_k p_j otherwise, written p_k(1[k=j] - p_j). By the
+      chain rule, dL/dz_j = sum_k (-y_k / p_k) p_k (1[k=j] - p_j) = -y_j + p_j sum_k y_k. The
+      assumption is that the label is a distribution summing to 1 (one-hot), so the result is
+      p_j - y_j. Meaning: the error is prediction minus truth, bounded in [-1, 1], and large when the
+      network is confidently wrong. In code I therefore never compute the Jacobian; the output delta
+      is p - y, and with a batch mean I divide the weight gradients by N.
+    rubric:
+      - "Writes the loss and dL/dp_k = -y_k / p_k"
+      - "Gives the full softmax Jacobian, including the off-diagonal -p_k p_j terms"
+      - "Applies the chain rule as a sum over k, not only the diagonal term"
+      - "Uses sum_k y_k = 1 and states it as the assumption"
+      - "Interprets p - y and says the code uses it directly"
+  - id: T11-M02
+    prompt: >-
+      Walk me through one full backward pass of your network on a mini-batch: which quantities, which
+      shapes, in which order. Where is the chain rule? And what happens if you forget the activation
+      derivative?
+    model_answer: >-
+      The forward pass caches a^0 = X (N, 30) and every z^l and a^l. At the output delta^L = p - y,
+      shape (N, 2). For each layer from the last to the first: dW^l = (a^{l-1})^T delta^l / N, shape
+      (n_{l-1}, n_l) like W^l; db^l = mean of delta^l over rows, shape (n_l,). Then, if l is not the
+      first layer, delta^{l-1} = (delta^l (W^l)^T) * f'(z^{l-1}), elementwise; for sigmoid
+      f' = a(1 - a). That line is the chain rule: dz^l/da^{l-1} = W^l and da^{l-1}/dz^{l-1} = f'.
+      I use the weights from the forward pass and update only after all gradients are computed.
+      Forgetting f' computes the gradient of a different, linear network, so the updates do not
+      decrease the real loss reliably and training stalls or diverges. A numeric gradient check,
+      (L(w + e) - L(w - e)) / 2e, would catch it.
+    rubric:
+      - "Starts from cached forward values and delta^L = p - y with shape (N, 2)"
+      - "Gives dW = a^T delta / N and db as the row mean, with shapes matching the parameters"
+      - "Gives the delta recursion with W^T and f'(z), naming it as the chain rule"
+      - "Updates only after gradients are computed with the forward-pass weights"
+      - "Explains the effect of a missing f' (wrong gradient) and how to detect it (gradient check)"
+th: null

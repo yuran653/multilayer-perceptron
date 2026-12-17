@@ -1,0 +1,71 @@
+id: T26
+title: "From-scratch rule: which libraries are allowed"
+prereqs: []
+depth: 1
+subject_ref: [III]
+widget: null
+lesson:
+  - type: text
+    body: >-
+      Chapter III of the subject sets the rule: "No libraries handling the
+      implementation of artificial neural networks or the underlying algorithms are
+      allowed; you must code everything from scratch. You can, however, use
+      libraries to handle linear algebra and to display the learning curves."
+  - type: text
+    body: |-
+      So:
+      - Allowed: a library for linear algebra (vectors, matrices, matrix products) and a library to display the learning curves.
+      - Not allowed: any library that implements a neural network or the algorithms under it, such as feedforward, backpropagation or gradient descent. You write those yourself.
+  - type: text
+    body: >-
+      The rest of chapter III: the project is evaluated only by humans; you may
+      organise and name files as you like within these rules; any language is
+      allowed; a compiled language needs a Makefile with the usual rules that
+      recompiles and relinks only as necessary and installs dependencies; the norm
+      does not apply, but the code must be clear and structured.
+quiz:
+  - id: T26-Q01
+    kind: mcq
+    prompt: "For what may you use external libraries in this project?"
+    choices:
+      - "Linear algebra and displaying the learning curves"
+      - "Anything except plotting"
+      - "Backpropagation, if you explain it"
+      - "Nothing at all, not even linear algebra"
+    answer: "Linear algebra and displaying the learning curves"
+    explanation: "Chapter III allows libraries for linear algebra and for displaying the learning curves only."
+  - id: T26-Q02
+    kind: mcq
+    prompt: "A library computes the gradients of your loss for you. Is it allowed?"
+    choices:
+      - "No: it implements an underlying algorithm of the network"
+      - "Yes: it is only linear algebra"
+      - "Yes, if it is used only for the bonus"
+      - "Yes, if the language is compiled"
+    answer: "No: it implements an underlying algorithm of the network"
+    explanation: "Computing gradients is backpropagation, one of the underlying algorithms you must code from scratch."
+  - id: T26-Q03
+    kind: mcq
+    prompt: "You write the project in a compiled language. What must you also submit?"
+    choices:
+      - "A Makefile that compiles the project with the usual rules and installs dependencies as needed"
+      - "Nothing extra"
+      - "A compiled binary only"
+      - "A Dockerfile"
+    answer: "A Makefile that compiles the project with the usual rules and installs dependencies as needed"
+    explanation: "Chapter III: compiled language means a Makefile that compiles, relinks only as necessary and installs dependencies."
+  - id: T26-Q04
+    kind: free-text
+    prompt: "State the from-scratch rule of chapter III in your own words."
+    answer: "No library that implements neural networks or their underlying algorithms may be used; everything is coded from scratch. Libraries are allowed only to handle linear algebra and to display the learning curves."
+    explanation: "This is the whole library rule of chapter III."
+mock_defense:
+  - id: T26-M01
+    prompt: "Which libraries do you use, and what does each one do for you? Show me that backpropagation is your own code."
+    model_answer: "I use a linear-algebra library for arrays and matrix products and a plotting library for the learning curves, which chapter III allows. Every network algorithm is mine: the forward pass, softmax, the loss, backpropagation and the weight update. Here is the backward function: it computes the output delta, propagates it through each layer with the transposed weights and the activation derivative, and returns the gradients I use for the update."
+    rubric:
+      - "Names each library and its role: linear algebra or plotting only"
+      - "Quotes or paraphrases the chapter III rule"
+      - "Shows the hand-written backpropagation and update code"
+      - "Confirms no library implements the network or its training"
+th: null

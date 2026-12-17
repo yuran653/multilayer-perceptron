@@ -1,0 +1,87 @@
+id: T16
+title: Dataset understanding and exploration (32 columns, M/B label)
+prereqs: []
+depth: 2
+subject_ref: [IV.2]
+widget: null
+lesson:
+  - type: text
+    body: >-
+      The dataset is a CSV file of breast cancer diagnoses from Wisconsin. Each row is one example.
+      It has 32 columns. One is the diagnosis, the label to predict: M (malignant) or B (benign). The
+      features describe characteristics of a cell nucleus of a breast mass, sampled by fine-needle
+      aspiration.
+  - type: text
+    body: >-
+      Not every other column is a feature. The subject's example prints x_train shape (342, 30):
+      30 features per example. 32 columns minus the label minus one identifier column leaves 30. The
+      ID only names the example; it says nothing about the nucleus, so feeding it to the network
+      would at best add noise and at worst let it learn a meaningless pattern.
+  - type: formula
+    body: |-
+      32 \text{ columns} - 1 \text{ (diagnosis label)} - 1 \text{ (ID)} = 30 \text{ input features}
+  - type: text
+    body: >-
+      The subject calls data understanding an important phase and recommends exploring the dataset
+      first: display it with graphs, visualize and manipulate the features. Questions worth answering
+      before training:
+  - type: text
+    body: >-
+      1. How many M and B rows are there? An unbalanced label changes what a good accuracy is.
+      2. What range does each feature have? Very different scales mean the data needs normalizing,
+      which the subject hints at: the data is raw and should be preprocessed.
+      3. Which features separate M from B? Plot each feature's histogram per class.
+      4. Are features strongly correlated with each other? A pair plot or correlation matrix shows it.
+      5. Are there missing or malformed values?
+  - type: text
+    body: >-
+      Use the answers in the defense: they justify your preprocessing and help you judge your
+      learning curves and final accuracy.
+quiz:
+  - id: T16-Q01
+    kind: numeric
+    prompt: The CSV has 32 columns, including the diagnosis and an ID. How many neurons does the input layer need?
+    answer: 30
+    explanation: 32 - 1 label - 1 ID = 30 features, matching x_train shape (342, 30) in the subject.
+  - id: T16-Q02
+    kind: mcq
+    prompt: What are the possible values of the diagnosis label?
+    choices: ["M or B", "0 or 1", "A value between 0 and 1", "1 to 30"]
+    answer: "M or B"
+    explanation: Subject IV.2, M for malignant and B for benign. Encoding them as numbers is a preprocessing step (T17).
+  - id: T16-Q03
+    kind: mcq
+    prompt: Why drop the ID column instead of using it as a feature?
+    choices:
+      - "It identifies the example but describes nothing about the cell nucleus, so it carries no real signal"
+      - "Because it is the label"
+      - "Because the network can only take 30 inputs"
+      - "Because it is always 0"
+    answer: "It identifies the example but describes nothing about the cell nucleus, so it carries no real signal"
+    explanation: Any pattern the network found in an ID would be accidental and would not generalize.
+  - id: T16-Q04
+    kind: free-text
+    prompt: Before training, what would you look at in the dataset, and why?
+    answer: >-
+      The class balance of M and B, because it sets the baseline accuracy of always predicting the
+      majority class. The range and distribution of each feature, because different scales call for
+      normalization. Histograms of each feature split by class, to see which features separate M
+      from B. Correlations between features. Missing or malformed values. Each check guides the
+      preprocessing or the reading of the results.
+    explanation: The subject explicitly recommends exploring and graphing the data first.
+mock_defense:
+  - id: T16-M01
+    prompt: Describe your dataset. What is a row, what are the columns, what do you predict, and what did exploring it tell you?
+    model_answer: >-
+      Each row is one breast mass sample. The CSV has 32 columns: an ID, the diagnosis (M malignant or
+      B benign), which is my label, and 30 features describing the cell nucleus, measured on a
+      sample taken by fine-needle aspiration. I drop the ID and use the 30 features as inputs. Then
+      the student states their own findings, for example: the M/B counts and so the baseline accuracy,
+      that the features have very different ranges so I normalize them, and which features separate the
+      two classes best in per-class histograms.
+    rubric:
+      - "Row = one example, label = diagnosis M/B"
+      - "32 columns, ID dropped, 30 features as input"
+      - "Says what the features describe (cell nucleus, fine-needle aspiration)"
+      - "Reports at least two concrete exploration results and links them to a decision (normalization, baseline)"
+th: null
