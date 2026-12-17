@@ -31,7 +31,7 @@ Local preflight before every push (part of each gate task): `sh scripts/sdd-chec
 | M1 | gemini-4-neon, high | the M1 diff and `tasks.md` only | approved | 2026-12-17 | ba08125 |
 | M2 | gemini-4-neon, high | the M2 diff and `tasks.md` only | approved | 2026-12-17 | 59bf1fb |
 | M3 | gemini-4-neon, high | the M3 diff and `tasks.md` only | approved | 2026-12-17 | 3bbe92c |
-| M4 | gemini-4-neon, high | the M4 diff and `tasks.md` only | pending | | |
+| M4 | gemini-4-neon, high | the M4 diff and `tasks.md` only | approved | 2026-12-17 | ee10562 |
 | M5 | gemini-4-hydrogen (else claude-sonnet-5-5, same effort, fresh context, English source + Thai output only) | Thai content | pending | | |
 | Final merge to `main` | delegated reviewer (claude-opus-5-5, extra-high) | archived change, all checks | pending | | |
 
@@ -139,6 +139,6 @@ Then check:
 
 ## Handoff
 
-- **Current step:** M4 tasks 26-31 done on `sim-m4-llm`; task 25 ticked (M3 gate approved on 3bbe92c). Task 30: `server/mock` (session state derived from attempts with `mock_session_id`, no migration; one follow-up from the first missed rubric point; mock answers never schedule reviews or count toward topics), `/api/mock/*` in `server/httpapi/mock.go`, full-width `web/src/mock/MockDefense.tsx` (unverified-scale notice, optional stopwatch, self-grade fallback, override as in Practice). Task 31: `server/cmd/llm-eval` with 12 answers in `server/llm/testdata/eval_answers.yaml`, one run per pinned tag through the new `llm.Client.Order`; not run in CI, not yet run live. Carry-forwards done: placement loads no topic and shows no widget panel; review-queue screen at `#/review` (sidebar due count) links to each topic's Practice tab (`#/T02/practice`); ADR-0007 amended (empty `ignore`, endpoint-list price). Next: task 32 (M4 gate). Carry-forward: user menu does not close on outside click; JS bundle over 500 kB; Origin check accepts only https://localhost on the configured port; `server/store/store.go` is not gofmt-clean (pre-existing).
+- **Current step:** M4 gate approved by Neon on ee10562 (no blocking issues). Next: merge PR 9 into `simulator-dev`, then M5 on `sim-m5-thai` (tick task 32 there). Carry-forward from Neon: mock defense must serve Thai (mock.go caches English-only questions, hardcoded English follow-up prompt); mock FollowUp rubric index concurrency vs Grade; finished_at after overriding last question; tick task 16; gofmt store.go; M4 live checks (usage.cost, llm-eval across three endpoints); user menu outside-click close; JS bundle over 500 kB; Origin check only https://localhost on the configured port; literal backticks around at-sign and star in T01 lesson text.
 - **Last passing check:** go vet, go test, go test -race ./server/llm/... ./server/mock/..., tsc, npm test, build.sh, llm-eval without key, sdd-check, gitleaks (2026-12-17, M4 tasks 30-31).
 - **Blockers / gotchas:** milestone code must not merge into `main` before archive (see Branching). Simulator commands in `AGENTS.md` work from task 1 on. A content line starting with `skip` (today `simulator/content/topics/T11.yaml:137`, in T11-M01's prompt) trips the C-06 skip detector of `sdd-check.sh --diff` on any PR that changes it; task 7 rewraps it.
