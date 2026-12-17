@@ -6,7 +6,12 @@ How multilayer-perceptron is divided and which parts may depend on which. Read t
 
 | Module | Path | Responsibility | May depend on |
 |---|---|---|---|
-| [TODO-CLARIFY: initial modules] | | | |
+| mlp | mlp/ (not yet created; backtick when it exists) | The subject's MLP: split, train, predict (ADR-0001) | - |
+| simulator-content | `simulator/content` | Static versioned lesson, quiz and route YAML, embedded as a Go package | - |
+| simulator-server | simulator/server (created in M1 task 1; backtick then) | Go backend: content loading, widget math, grading, storage, auth, LLM | simulator-content, simulator-web |
+| simulator-web | simulator/web (created in M1 task 1; backtick then) | React frontend, embedded build; reads content files only in its formula test | simulator-content |
+
+`mlp` and the `simulator-*` modules never depend on each other (ADR-0002). `simulator/go.mod` and `simulator/build.sh` sit at `simulator/`, outside the modules, because `go:embed` cannot reach parent folders. The C-04 check is case-sensitive, so "MLP" in lesson text does not count as naming `mlp`.
 
 ## Dependency rules
 
@@ -19,7 +24,7 @@ How multilayer-perceptron is divided and which parts may depend on which. Read t
 
 `scripts/sdd-check.sh` fails when a module's files name the path of a module outside its "May depend on" list, as `src/billing` or `src.billing`. Write module paths in backticks and dependencies as module names, comma-separated, or `-` for none. A deliberate exception carries `sdd:allow-dep` on the same line.
 
-The check cannot see relative imports (`../billing`). For full coverage add a stack tool: [TODO-CLARIFY: dependency-boundary tool, e.g. `import-linter` for Python, `dependency-cruiser` for JS/TS, `ArchUnit` for JVM].
+The check cannot see relative imports (`../billing`). For full coverage add a stack tool: [TODO-CLARIFY: dependency-boundary tool, e.g. `import-linter` for Python, `dependency-cruiser` for JS/TS, `ArchUnit` for JVM]. Go imports are full module paths, so the check sees them in `simulator/server`.
 
 ## Changing this file
 

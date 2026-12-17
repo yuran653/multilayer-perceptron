@@ -26,7 +26,7 @@ Several users share the simulator, each with their own placement, pace, route po
 
 ## Consequences
 
-One database file holds all user state; it must be gitignored and backed up by the user. Google OAuth client credentials become secrets held like the LLM key. [TODO-CLARIFY: Secure cookie flag on plain-http localhost.]
+One database file holds all user state; it must be gitignored and backed up by the user. Google OAuth client credentials become secrets held like the LLM key. The app is served over HTTPS with a mkcert certificate, so the cookie is `Secure` (ADR-0007).
 
 ## Do not
 

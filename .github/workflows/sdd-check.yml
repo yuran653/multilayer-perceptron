@@ -36,7 +36,7 @@ jobs:
       # One line per command in AGENTS.md; add each here when it stops being "not set".
       - name: Build, lint, type-check, and test
         run: |
-          echo "Project checks"
+          echo "Simulator build, lint, type-check and test run in simulator.yml (paths: simulator/**)."
 
       # Each criterion this PR newly marks [verified] must fail with the PR's code reverted.
       # Runs after the toolchain step so the test command works. Skipped while SDD_TEST_CMD is empty.
