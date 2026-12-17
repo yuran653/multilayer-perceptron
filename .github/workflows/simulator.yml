@@ -1,0 +1,48 @@
+name: Simulator
+
+# Runs only when simulator/ changes (from M1 task 1, which creates go.mod); the SDD check on main and the secret scan stay in sdd-check.yml.
+on:
+  pull_request:
+    paths: ['simulator/**']
+  push:
+    branches: [main]
+    paths: ['simulator/**']
+
+jobs:
+  simulator:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: simulator/go.mod
+          cache-dependency-path: simulator/go.sum
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: simulator/web/package-lock.json
+
+      # The exact commands from AGENTS.md. Build first: go:embed needs simulator/web/dist.
+      - name: Build
+        run: sh simulator/build.sh
+      - name: Lint
+        run: (cd simulator && go vet ./...)
+      - name: Type-check
+        run: (cd simulator/web && npx tsc --noEmit)
+      - name: Test
+        run: (cd simulator && go test ./...) && (cd simulator/web && npm test)
+
+      # Milestone PRs target simulator-dev, where sdd-check.yml does not run; keep the spec links checked.
+      - name: SDD integrity check
+        run: sh scripts/sdd-check.sh
+
+      # C-01 on milestone PRs too, not only at the final merge into main.
+      - name: Secret scan (gitleaks)
+        run: >
+          docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/repo"
+          ghcr.io/gitleaks/gitleaks:v8.18.4 detect --source=/repo --redact --no-banner

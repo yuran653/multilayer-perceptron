@@ -18,7 +18,7 @@ Rules multilayer-perceptron does not trade off. Each rule names what enforces it
 | C-05 | When an implemented approach is replaced, the reason is recorded as a decision with a "Do not" line in `docs/decisions/INDEX.md`. | `scripts/sdd-check.sh`: ADR "Do not" lines reach the index, superseded ADRs are marked + review | enforced (record keeping); review (whether a record was needed) |
 | C-06 | Tests are not weakened or deleted to make them pass. A test changes only when the spec it verifies changed. | `scripts/sdd-check.sh --diff` in CI (blocking on pull requests) + review | enforced |
 | C-07 | Outside OpenCode, sub-agents run on the model `.agents/skills/model-routing/SKILL.md` picks, never on a family close to its quota; a limit hit mid-task stops the flow. | `scripts/sdd-check.sh`: tier table structure and model families; delegation itself by discipline | enforced (structure); discipline-only (delegation) |
-| C-08 | Only the standard library, numpy and matplotlib are imported. Feedforward, backpropagation, gradient descent, softmax, losses, initializers, normalization, metrics and the train/validation split are written in this repository (ADR-0001). | [TODO-CLARIFY: import-allowlist test, once the first test exists] | discipline-only |
+| C-08 | In the MLP module (`mlp/`), only the standard library, numpy and matplotlib are imported. Feedforward, backpropagation, gradient descent, softmax, losses, initializers, normalization, metrics and the train/validation split are written in this repository (ADR-0001). `simulator/` is outside this rule (ADR-0002, human-approved 2026-12-17). | [TODO-CLARIFY: import-allowlist test, once the first test exists] | discipline-only |
 
 Add project-specific rules below C-08. IDs are never reused.
 

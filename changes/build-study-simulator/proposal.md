@@ -6,14 +6,14 @@ The defense is oral: the corrector scores how clearly the student explains feedf
 
 ## What changes
 
-A new, separate app in `simulator/` (one Go binary with an embedded React frontend, served on localhost only, dark theme only):
+A new, separate app in `simulator/` (one Go binary with an embedded React frontend, served over HTTPS on 127.0.0.1 only, dark theme only, desktop first, keyboard accessible; ADR-0006, ADR-0007):
 
 - Route: short lessons over the 28 topics of `topic-map.md`, unlocked by prerequisites. A placement quiz lets a user skip T01-T04.
-- Live widgets: on a tiny fixed network the user steps through the forward pass, the backward pass and the weight update. Every number is computed by the Go backend. Widgets serve the 8 topics marked Y in `topic-map.md` (T05-T12); other topics use static figures.
-- Quizzes with spaced repetition, and a mock-defense mode that asks corrector-style questions. The LLM evaluator persona only asks the stored mock-defense questions, with at most one follow-up drawn from the stored rubric; it never invents curriculum questions.
+- Live widgets: on a tiny fixed network the user steps through the forward pass, the backward pass and the weight update. Every number is computed by the Go backend. Widgets serve the 8 topics marked Y in `topic-map.md` (T05-T12): one fixed 2-3-2 network, `forward-pass` (T05-T10), `backward-pass` (T11), `weight-update` (T12). Four static figures: activations (T06), gradient-descent bowl with a learning-rate slider (T12), under/over-fit curves (T20), confusion matrix with metrics (T21).
+- Quizzes graded on the server (MCQ shuffled and graded by answer text; numeric within half a unit of the answer's last decimal), with spaced repetition, and a mock-defense mode that asks corrector-style questions. The LLM evaluator persona only asks the stored mock-defense questions, with at most one follow-up drawn from the stored rubric; it never invents curriculum questions.
 - Free-text answers are graded by an LLM (ADR-0004). Without the LLM, the user grades themselves against a reference answer. The LLM never writes lessons or questions.
 - Content is static and versioned (YAML/JSON), English first, then Thai; technical terms stay English.
-- Multi-user: Google sign-in against a whitelist, session cookie, per-user state (placement, pace, route position, review schedule, history, grader feedback, language) in SQLite (ADR-0005).
+- Without sign-in (M1, auth mode `local`) the app runs as one local profile. Multi-user: Google sign-in against a whitelist, session cookie, per-user state (placement, pace, route position, review schedule, history, grader feedback, language) in SQLite (ADR-0005).
 
 The MLP (Python) does not change and never depends on `simulator/` (ADR-0002).
 
@@ -30,23 +30,25 @@ New capability: `sim-route` - lessons, prerequisites, placement, content languag
 
 ## Stages and gates
 
-1. Stage 1 (this folder): `topic-map.md`, this proposal, ADR-0002 to ADR-0005 (proposed).
-2. Stage 2: route and knowledge base (lesson and question content) for the topics, English only, per the content contract below.
-3. Later: `design.md`, `tasks.md` and the four delta specs, then the app.
+1. Stage 1: `topic-map.md`, this proposal, ADR-0002 to ADR-0005.
+2. Stage 2: route and knowledge base (lesson and question content), English only, per the content contract below.
+3. Stage 3: `design.md`, `tasks.md`, the four delta specs, ADR-0006, ADR-0007 and the repo amendments below.
+4. Build, all in scope: M1 content loader, widgets, figures, inline math, self-graded quiz (no login); M2 SQLite, Google sign-in, per-user progress; M3 spaced repetition, placement; M4 LLM grading, mock defense; M5 Thai. Tasks in `tasks.md`.
 
-Each stage and the final merge are gated by Gemini 4 Neon approval alone (ADR-0003).
+Gates per ADR-0003 (amended): Neon for Stage 3 and M1-M4, the Thai gate for M5, the delegated reviewer model wherever the process asks for human approval. Results go in the Gates table of `tasks.md`.
 
-## Amendments needed (not made here)
+## Amendments (made in Stage 3)
 
 - `docs/constitution.md` C-08: scope it to the MLP module; the simulator follows ADR-0002. The user gave the explicit human approval the constitution requires (recorded in ADR-0002).
 - `docs/decisions/ADR-0001-stack.md` and its "Do not" line in `docs/decisions/INDEX.md`: scope "import only stdlib, numpy, matplotlib" to the MLP; point to ADR-0002.
-- `docs/architecture.md` Modules: add a row for the MLP (path [TODO-CLARIFY: MLP source path, not yet created]) with "May depend on: -", and a row `simulator` | `simulator/` | study simulator | `-`. The MLP must not list `simulator`.
+- `docs/architecture.md` Modules: rows `mlp` (`mlp/`), `simulator-content`, `simulator-server`, `simulator-web` with their dependency rules. The MLP must not list a simulator module.
 - `AGENTS.md`: Stack line (add Go, React for `simulator/`), Commands (Go test/vet, frontend build), and a pointer to ADR-0003 next to "Wait for explicit approval".
-- `.gitignore` (none exists): add the simulator env/config file, the SQLite database file and frontend build output.
+- `.gitignore`: simulator local config, database, certificates and keys, env files, build output, `node_modules` (M1 task 1, before any of them exists).
+- `.github/workflows/simulator.yml`: build, lint, type-check, test on `simulator/**` changes.
 
 ## Content contract for Stage 2
 
-Stage 2 writes one YAML file per topic, `simulator/content/topics/<id>.yaml`, English only; Thai is a later pass. Locked schema:
+Stage 2 wrote one YAML file per topic, `simulator/content/topics/<id>.yaml`, English only; Thai is a later pass. Locked schema:
 
 ```yaml
 id: T11                      # from topic-map.md
@@ -57,13 +59,16 @@ subject_ref: [IV.1, IV.4]
 widget: backward-pass        # widget ref, or null
 lesson:                      # ordered blocks
   - type: text               # text | formula | figure | widget
-    body: "..."
+    body: "..."            # text may hold inline math $...$ (literal dollar: \$)
+  - type: figure
+    body: gd-bowl            # activations | gd-bowl | fit-curves | confusion-matrix
 quiz:
   - id: T11-Q01
     kind: mcq                # mcq | numeric | free-text
     prompt: "..."
     choices: ["...", "..."]  # mcq only
-    answer: "..."            # choice, number or model answer
+    answer: "..."            # mcq: exact choice text; numeric: number, tolerance half a unit of its last decimal; free-text: model answer
+    rubric: ["point 1"]       # free-text only, required, 2-5 points
     explanation: "..."
 mock_defense:
   - id: T11-M01
@@ -72,6 +77,8 @@ mock_defense:
     rubric: ["point 1", "point 2"]   # what a full answer must cover
 th: null                     # translations placeholder
 ```
+
+Stage 3 additions (applied in M1 tasks 6-8): `figure` blocks in T06, T12, T20, T21; plain-text math in lesson text rewritten as inline `$...$`; no content line starts with the word `skip` (it trips the C-06 skip detector of `sdd-check.sh`); a `rubric` of 2-5 points on each of the 31 free-text quiz items. Free-text answers are capped at 4000 characters. The `th` block shape is in `design.md`.
 
 Size cap per topic: lesson <= 400 words, up to 8 quiz items, up to 2 mock-defense items (0 allowed) (topic-map counts are upper estimates and are trimmed to this cap).
 
@@ -82,15 +89,19 @@ Dataset fact for content: `SUBJECT.md` IV.2 gives 32 columns with the diagnosis 
 - Any change to the MLP code or its behavior.
 - LLM-generated lessons, questions or hints.
 - Hosting beyond localhost, light theme, languages other than English and Thai.
-- `design.md`, `tasks.md` and delta specs: written in a later stage.
 
 ## Decisions checked
 
-- "Do not import anything but the standard library, numpy and matplotlib ... (ADR-0001)": read literally it forbids Go and React anywhere in the repo. ADR-0002 proposes scoping it to the MLP; see "Amendments needed".
+- ADR-0001: now scoped to `mlp/` (ADR-0002, C-08 amended).
+- ADR-0002: no imports between `mlp/` and `simulator/`; bind localhost only (ADR-0007 narrows it to 127.0.0.1).
+- ADR-0004: the LLM never writes questions; mock-defense follow-ups come from the stored rubric.
+- ADR-0005: no ORM, no cgo SQLite, no committed identities or secrets.
+- ADR-0006, ADR-0007: new in Stage 3.
 
 ## Open questions
 
-- [TODO-CLARIFY: is the official 42 evaluation scale available, to replace the estimated corrector questions in `topic-map.md`?]
-- [TODO-CLARIFY: per-user and global daily spend caps for the LLM, in USD.]
-- [TODO-CLARIFY: exact OpenRouter provider slugs for ModelRun, Pearl Research and Together.]
-- [TODO-CLARIFY: source of the Thai translation and who reviews it.]
+- Official 42 evaluation scale: unavailable; mock-defense questions are marked unverified in the UI (R-sim-practice-07.c) and do not block.
+- Spend caps: $1 per user, $3 global per UTC day (ADR-0007). Resolved.
+- Provider tags: `modelrun/fp4`, `pearl-research/fp4`, `together/spot`; confirmed by the M4 spike (task 26). Resolved.
+- Thai: claude-sonnet-5-5 translates, gemini-4-hydrogen approves (ADR-0003). Resolved.
+- Real secrets (Google OAuth client, OpenRouter key) come from the user later; see "Live verification" in `tasks.md`.

@@ -11,7 +11,7 @@ The subject (`SUBJECT.md`, ch. III) forbids libraries that implement neural netw
 
 ## Decision
 
-Python. Only the standard library, `numpy` (linear algebra) and `matplotlib` (learning curves) may be imported. Data goes in as CSV and the model is saved as `.npy`. Feedforward, backpropagation, gradient descent, softmax, losses, weight initializers, normalization, metrics and the train/validation split are written in this repository.
+Python, for the MLP module (`mlp/`; scope amended by ADR-0002). Only the standard library, `numpy` (linear algebra) and `matplotlib` (learning curves) may be imported. Data goes in as CSV and the model is saved as `.npy`. Feedforward, backpropagation, gradient descent, softmax, losses, weight initializers, normalization, metrics and the train/validation split are written in this repository.
 
 ## Rejected alternatives
 
@@ -28,4 +28,4 @@ Everything is written by hand, which costs more code and makes the learning phas
 
 ## Do not
 
-- Do not import anything but the standard library, numpy and matplotlib, or use numerical-gradient or autodiff shortcuts for backpropagation: the subject forbids ML and algorithm libraries. (ADR-0001)
+- Do not import anything but the standard library, numpy and matplotlib in `mlp/`, or use numerical-gradient or autodiff shortcuts for backpropagation: the subject forbids ML and algorithm libraries. (ADR-0001)
