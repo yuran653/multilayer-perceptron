@@ -41,13 +41,13 @@ SDD trial (Stage 3, 2026-12-17): in a throwaway copy, a `[verified]` criterion l
 
 - [x] 1. Scaffold: `.gitignore` entries first (`simulator/local/`, `*.db`, `*.db-journal`, `*.db-wal`, `*.db-shm`, `*.sqlite`, `*.pem`, `*.key`, `.env`, `.env.*`, `*.env`, `simulator/bin/`, `simulator/web/dist/*` with `!simulator/web/dist/.gitkeep`, `node_modules/`); `simulator/go.mod` (module `github.com/yuran653/multilayer-perceptron/simulator`), `simulator/build.sh` (web build, then `go build`), `simulator/content/embed.go`, `simulator/web/{package.json,package-lock.json,tsconfig.json,vite.config.ts,embed.go,dist/.gitkeep}`, Vitest with jsdom; backtick `simulator/server`, `simulator/web` in `docs/architecture.md`.
   Check: `git check-ignore simulator/local/x simulator/web/dist/x node_modules/x a.db a.pem .env` lists all six; `sh simulator/build.sh` exits 0; AGENTS commands exit 0; `sh scripts/sdd-check.sh --strict` passes.
-- [ ] 2. Fonts: bundle woff2 of Share Tech Mono, IBM Plex Sans, Noto Sans Thai from their upstream repositories under `simulator/web/src/assets/fonts/<family>/`; confirm each is SIL OFL 1.1 and commit its `OFL.txt`. (criteria: R-sim-route-07.e)
+- [x] 2. Fonts: bundle woff2 of Share Tech Mono, IBM Plex Sans, Noto Sans Thai from their upstream repositories under `simulator/web/src/assets/fonts/<family>/`; confirm each is SIL OFL 1.1 and commit its `OFL.txt`. (criteria: R-sim-route-07.e)
   Check: `grep -l "SIL OPEN FONT LICENSE Version 1.1" simulator/web/src/assets/fonts/*/OFL.txt` lists 3 files; `fonts.test.ts` passes.
 - [x] 3. Server config and startup: config file `simulator/local/config.yaml` (bind, port 8443, auth mode `local|google`, paths), permission and bind checks, mkcert message, HTTPS, security headers, Origin middleware on every method but GET/HEAD, local mode. (files: `server/config/`, `server/httpapi/`, `server/cmd/simulator/`; criteria: R-sim-accounts-01.a, .b, .c, R-sim-accounts-05.a, R-sim-accounts-02.a)
   Check: `(cd simulator && go test ./server/config/... ./server/httpapi/...)` passes.
 - [x] 4. Catalog loader and content test: schema, unique ids, prereqs exist and acyclic, MCQ answer in choices, numeric answers kept as text and parsed, a rubric of 2-5 points on every free-text quiz item, no line starting with `skip`, known figure and widget ids, size caps, balanced `$`, route order. (files: `server/catalog/`; criteria: R-sim-route-01.a, .b, .c, R-sim-widgets-03.c)
   Check: `(cd simulator && go test ./server/catalog/...)` passes on fixtures, with a fixture per rule failing as expected. `TestContentValid` on the shipped content is expected to fail on the 31 missing rubrics until task 8.
-- [ ] 5. KaTeX check: Vitest renders every formula block and inline `$...$` span of `simulator/content/topics/*.yaml` with `throwOnError: true`. (files: `web/src/content/katex.test.ts`; criteria: R-sim-route-01.d)
+- [x] 5. KaTeX check: Vitest renders every formula block and inline `$...$` span of `simulator/content/topics/*.yaml` with `throwOnError: true`. (files: `web/src/content/katex.test.ts`; criteria: R-sim-route-01.d)
   Check: `(cd simulator/web && npm test -- katex)` passes.
 - [ ] 6. Content: add `{type: figure, body: <id>}` blocks: `activations` in T06, `gd-bowl` in T12, `fit-curves` in T20, `confusion-matrix` in T21. (files: those four topic files)
   Check: task 5 test passes; `grep -l "type: figure" simulator/content/topics/*.yaml` lists exactly T06, T12, T20, T21.
@@ -59,13 +59,13 @@ SDD trial (Stage 3, 2026-12-17): in a throwaway copy, a `[verified]` criterion l
   Check: `(cd simulator && go test ./server/widgets/...)` passes.
 - [x] 10. API: route, topics (shuffled, no answers), quiz answer with `attempt_id` and the 4000-character free-text cap, self-grade by rubric points, points-to-result rule, numeric tolerance with `big.Rat`, widget step and default with validation. (files: `server/httpapi/`, `server/grading/`; criteria: R-sim-route-02.a, R-sim-practice-01.a, .b, R-sim-practice-02.a, .b, R-sim-practice-03.a, .b, .c, R-sim-widgets-02.a)
   Check: `(cd simulator && go test ./...)` passes.
-- [ ] 11. Theme: `theme.css` with the tokens of `design.md`, contrast test over every used pair, status lamp with glyph + word, motion setting. (criteria: R-sim-route-07.a, .b, .c)
+- [x] 11. Theme: `theme.css` with the tokens of `design.md`, contrast test over every used pair, status lamp with glyph + word, motion setting. (criteria: R-sim-route-07.a, .b, .c)
   Check: `(cd simulator/web && npm test)` passes.
 - [ ] 12. Shell and lessons: header status bar, LCARS elbow, route sidebar, lesson renderer with inline math, Practice tab, right widget panel (collapses below 1200 px), footer ticker, boot sequence, corner ticks, readout count, meter sweep / ring pulse / orange flicker with label, grid drift paused when the tab is hidden. (criteria: R-sim-route-03.a, R-sim-route-07.d)
   Check: `(cd simulator/web && npx tsc --noEmit && npm test)` passes.
-- [ ] 13. Figures: `activations`, `gd-bowl` (learning-rate slider), `fit-curves`, `confusion-matrix`, hand-rolled SVG. (criteria: R-sim-route-04.a, .b, .c)
+- [x] 13. Figures: `activations`, `gd-bowl` (learning-rate slider), `fit-curves`, `confusion-matrix`, hand-rolled SVG. (criteria: R-sim-route-04.a, .b, .c)
   Check: `(cd simulator/web && npm test -- figures)` passes.
-- [ ] 14. Widget UI: network diagram, editable values, weight sign color + line style, forward and backward data-flow pulses. (criteria: R-sim-widgets-03.a, .b)
+- [x] 14. Widget UI: network diagram, editable values, weight sign color + line style, forward and backward data-flow pulses. (criteria: R-sim-widgets-03.a, .b)
   Check: `(cd simulator/web && npm test -- widgets)` passes.
 - [ ] 15. Manual layout check at 900 px and 1440 px. (criteria: R-sim-route-07.f)
   Check: result written in the Handoff with date.
