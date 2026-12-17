@@ -30,7 +30,7 @@ Local preflight before every push (part of each gate task): `sh scripts/sdd-chec
 | Stage 3 | gemini-4-neon, high | this folder's diff and `tasks.md` | approved | 2026-12-17 | eb1afff |
 | M1 | gemini-4-neon, high | the M1 diff and `tasks.md` only | approved | 2026-12-17 | ba08125 |
 | M2 | gemini-4-neon, high | the M2 diff and `tasks.md` only | approved | 2026-12-17 | 59bf1fb |
-| M3 | gemini-4-neon, high | the M3 diff and `tasks.md` only | pending | | |
+| M3 | gemini-4-neon, high | the M3 diff and `tasks.md` only | approved | 2026-12-17 | 3bbe92c |
 | M4 | gemini-4-neon, high | the M4 diff and `tasks.md` only | pending | | |
 | M5 | gemini-4-hydrogen (else claude-sonnet-5-5, same effort, fresh context, English source + Thai output only) | Thai content | pending | | |
 | Final merge to `main` | delegated reviewer (claude-opus-5-5, extra-high) | archived change, all checks | pending | | |
@@ -139,6 +139,6 @@ Then check:
 
 ## Handoff
 
-- **Current step:** M3 tasks 23-24 done on `sim-m3-srs` (Leitner schedule on an injected clock, review list, due badges, placement); also done from the M2 gate: clock injected into httpapi, central 401 handler in the web client, `store.Tx` (BEGIN IMMEDIATE), whitelist lookup DB error reports failed, admin view loads no topic or widget panel, `POST /api/admin/whitelist/remove` ends that user's sessions. Next: task 25 (M3 gate). M4 must handle: UTC-day spend rollover on the injected clock; spend reservation through `store.Tx`; R-sim-practice-04.c (`TestScheduleUsesUserGrade`) when the LLM grade lands, via `srs.Record` with the user's override; the 401 sign-in switch for mock defense comes free through `api/widgets.ts` call. Carry-forward: user menu does not close on outside click; JS bundle over 500 kB; Origin check accepts only https://localhost on the configured port.
+- **Current step:** M3 approved by Neon on 3bbe92c (PR #8); merge into `simulator-dev`, then M4 on `sim-m4-llm` (tick task 25 there). M4 must handle: `Store.Tx` needs a deferred rollback so a panic cannot leave an open BEGIN IMMEDIATE on the single connection; attempt persistence, `srs.Record` and `MarkTopic` should run in one transaction; the placement view must not fetch a topic or render the widget panel; there is no review-queue screen yet (only sidebar due counts), so M4 or M5 adds one; add an incremental 0001 to 0002 migration test on a populated database; R-sim-practice-04.c and the UTC-day spend rollover and reservation through `store.Tx` belong to M4. Carry-forward: user menu does not close on outside click; JS bundle over 500 kB; Origin check accepts only https://localhost on the configured port.
 - **Last passing check:** go vet, go test, tsc, npm test, build.sh, sdd-check, gitleaks (2026-12-17, M3 tasks 23-24).
 - **Blockers / gotchas:** milestone code must not merge into `main` before archive (see Branching). Simulator commands in `AGENTS.md` work from task 1 on. A content line starting with `skip` (today `simulator/content/topics/T11.yaml:137`, in T11-M01's prompt) trips the C-06 skip detector of `sdd-check.sh --diff` on any PR that changes it; task 7 rewraps it.
