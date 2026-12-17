@@ -184,3 +184,6 @@ a.route-link:hover { background: var(--bg-2); }
 .side-links { list-style: none; margin: 0 0 var(--space-3); padding: 0; display: grid; gap: var(--space-1); font-family: var(--font-mono); font-size: 0.85rem; }
 .side-links a { color: var(--cyan); }
 @media (max-width: 899px) { .mock-grid { grid-template-columns: minmax(0, 1fr); } }
+
+/* Inline code from backtick spans in content text (Lesson.tsx MathText). */
+.main code { font-family: var(--font-mono); }

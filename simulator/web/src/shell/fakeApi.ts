@@ -27,6 +27,14 @@ export const TOPICS: Record<string, Topic> = {
   },
 };
 
+// Thai text where the server has it (T01 only): T02 asked in Thai comes back in English, lang "en".
+export const TOPICS_TH: Record<string, Topic> = {
+  T01: {
+    id: "T01", title: "เวกเตอร์", lang: "th", widget: null, lesson: [{ type: "text", body: "เวกเตอร์ $v$ ใน numpy `@` คือผลคูณเมทริกซ์" }],
+    quiz: [{ id: "T01-Q01", kind: "mcq", prompt: "เลือก (2, 5)", choices: ["(2, 5)", "ไม่มีนิยาม"] }],
+  },
+};
+
 const DEFAULT: Step = {
   net: { x: [0.5, -1.0], W1: [[0.1, -0.2, 0.3], [0.4, 0.5, -0.6]], b1: [0.0, 0.1, -0.1], W2: [[0.2, -0.3], [-0.4, 0.5], [0.6, 0.1]], b2: [0.0, 0.0] },
   label: "M",
@@ -48,7 +56,7 @@ export function fakeApi(opts: { me?: Me | null; route?: RouteTopic[]; locked?: s
   let caps = { per_user_usd: 1, global_usd: 3 };
   const fn = vi.fn(async (url: string, init?: RequestInit) => {
     const body = init?.body ? JSON.parse(String(init.body)) : null;
-    const topic = url.match(/^\/api\/topics\/(\w+)\?lang=en$/);
+    const topic = url.match(/^\/api\/topics\/(\w+)\?lang=(en|th)$/);
     if (url === "/auth/logout") { me = null; return new Response(null, { status: 204 }); }
     if ((url.startsWith("/api/") && !me) || opts.expired?.includes(url)) return json({ error: "sign in required", login: "/auth/login" }, 401);
     if (url === "/api/me") return json(me);
@@ -77,7 +85,10 @@ export function fakeApi(opts: { me?: Me | null; route?: RouteTopic[]; locked?: s
     if (url === "/api/route") return json({ topics: opts.route ?? ROUTE });
     if (url === "/api/review/due") return json({ items: opts.due ?? [] });
     if (topic && opts.locked?.includes(topic[1])) return json({ error: "topic locked" }, 403);
+    if (topic && topic[2] === "th" && TOPICS_TH[topic[1]]) return json(TOPICS_TH[topic[1]]);
     if (topic && TOPICS[topic[1]]) return json(TOPICS[topic[1]]);
+    if (url === "/api/quiz/T01-Q01/answer?lang=th")
+      return json({ attempt_id: ++attempt, correct: body.answer === "(2, 5)", expected: "(2, 5)", explanation: "ขนาดด้านในตรงกัน" });
     if (url === "/api/widgets/default") return json(DEFAULT);
     if (url === "/api/widgets/step") return json(golden as Trace);
     if (url === "/api/quiz/T02-Q01/answer")

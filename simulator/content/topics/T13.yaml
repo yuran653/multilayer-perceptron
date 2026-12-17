@@ -87,4 +87,75 @@ mock_defense:
       - "Computes the number of updates per epoch or in total"
       - "Explains the noise / speed trade-off of the batch size"
       - "Relates batch size to the learning rate (mean vs sum, step count)"
-th: null
+th:
+  title: Mini-batch, epoch, batch_size
+  lesson:
+    - body: >-
+        ตัวอย่างของโจทย์ train ด้วย --batch_size 8 --epochs 84 batch size คือจำนวนตัวอย่าง train ที่ใช้
+        ในหนึ่งก้าว gradient: forward และ backward ทำงานบน matrix ขนาด (batch_size, 30)
+        และ gradient คือค่าเฉลี่ยบนแถวเหล่านั้น epoch คือการผ่าน training set ครบหนึ่งรอบ สลับลำดับ
+        (shuffle) training set ที่จุดเริ่มต้นของทุก epoch เพื่อให้ batch ต่างกัน
+    - body: >-
+        ตัวอย่างการคำนวณด้วยตัวเลขของโจทย์: x_train มี 342 แถว $342 / 8 = 42.75$ ดังนั้นหนึ่ง epoch คือ
+        batch เต็ม 42 ชุดบวก batch สุดท้ายอีก 6 ตัวอย่าง รวมเป็น 43 ก้าว 84 epoch ให้ $84 \times 43 = 3612$ การอัปเดต
+        weight การเฉลี่ย gradient ทำให้ batch สุดท้ายที่เล็กกว่ามีสเกลเดียวกับ batch อื่น
+    - body: >-
+        batch size คือการแลกเปลี่ยน (trade-off) batch_size $= N_{\text{train}}$ คือ full-batch gradient
+        descent: gradient แม่นยำ แต่อัปเดตเพียงครั้งเดียวต่อ epoch batch_size = 1 คือ stochastic gradient
+        descent: อัปเดตจำนวนมากที่ราคาถูกแต่มี noise mini-batch อยู่ตรงกลาง: noise ปานกลาง
+        numpy คำนวณทั้ง batch ด้วยการคูณ matrix ครั้งเดียว และมีการอัปเดตหลายครั้งต่อ epoch batch ที่เล็กกว่า
+        ให้เส้นโค้ง loss ที่มี noise มากกว่า; batch ที่ใหญ่กว่ามักต้องใช้ epoch มากขึ้นหรือ learning rate ที่ใหญ่ขึ้น
+    - body: >-
+        โจทย์พิมพ์ loss และ val_loss หนึ่งครั้งต่อ epoch: loss บน training set และบน
+        validation set validation set ถูกประเมินเท่านั้น ไม่เคยใช้อัปเดต
+  quiz:
+    - id: T13-Q01
+      prompt: training set มี 342 แถวและ batch_size คือ 8 หนึ่ง epoch มีกี่ก้าว gradient (เก็บ batch สุดท้ายที่เล็กกว่าไว้)?
+      answer: 43
+      explanation: 342 / 8 = 42.75 ดังนั้นมี batch เต็ม 42 ชุดและ batch ขนาด 6 หนึ่งชุด รวมเป็น 43 ก้าว
+    - id: T13-Q02
+      prompt: เมื่อ training มี 342 แถว batch_size 8 และ 84 epoch มีการอัปเดต weight ทั้งหมดกี่ครั้ง?
+      answer: 3612
+      explanation: 43 ก้าวต่อ epoch x 84 epoch = 3612
+    - id: T13-Q03
+      prompt: batch size ใดที่เปลี่ยน mini-batch gradient descent ให้เป็น full-batch gradient descent (แบบคลาสสิก)?
+      choices: ["ขนาดเท่ากับทั้ง training set", "1", "8", "2 หนึ่งตัวต่อ class"]
+      answer: "ขนาดเท่ากับทั้ง training set"
+      explanation: เมื่อ batch_size เท่ากับขนาด training set แต่ละก้าวใช้ทุกตัวอย่าง; batch_size 1 คือ stochastic gradient descent
+    - id: T13-Q04
+      prompt: ทำไมจึงสลับลำดับ (shuffle) ข้อมูล train ที่จุดเริ่มต้นของทุก epoch?
+      choices:
+        - "เพื่อให้ batch เปลี่ยนในแต่ละ epoch และไม่เรียงตามลำดับตายตัว ซึ่งทำให้แต่ละก้าว gradient เป็นตัวแทนที่ดี"
+        - "เพื่อเปลี่ยน validation set"
+        - "จำเป็นสำหรับ softmax"
+        - "เพื่อให้ loss เล็กลงโดยนิยาม"
+      answer: "เพื่อให้ batch เปลี่ยนในแต่ละ epoch และไม่เรียงตามลำดับตายตัว ซึ่งทำให้แต่ละก้าว gradient เป็นตัวแทนที่ดี"
+      explanation: ลำดับตายตัวอาจทำให้ network ทำตามรูปแบบการอัปเดตที่ซ้ำกัน; การ shuffle แตะเฉพาะ training set
+    - id: T13-Q05
+      prompt: ทำไมจึงเฉลี่ย gradient บน batch แทนที่จะรวม?
+      answer: >-
+        ถ้ารวม gradient จะโตตาม batch size ดังนั้นก้าวที่มีผลจริงคือ learning_rate x
+        batch_size และ learning rate ที่ปรับสำหรับ batch size หนึ่งจะใช้ไม่ได้กับอีกขนาดหนึ่ง ค่าเฉลี่ยทำให้
+        สเกลของก้าวไม่ขึ้นกับ batch size และปฏิบัติต่อ batch สุดท้ายที่เล็กกว่าเหมือนกับ
+        batch อื่น มันยังสอดคล้องกับ loss ซึ่งเป็นค่าเฉลี่ยบน batch
+      rubric:
+        - "ถ้ารวม gradient จะโตตาม batch size ดังนั้นก้าวที่มีผลจริงคือ learning_rate x batch_size"
+        - "ค่าเฉลี่ยทำให้สเกลของก้าวไม่ขึ้นกับ batch size ดังนั้น learning rate ที่ปรับสำหรับ batch size หนึ่งยังใช้ได้กับอีกขนาดหนึ่ง"
+        - "batch สุดท้ายที่เล็กกว่าถูกปฏิบัติเหมือนกับ batch อื่น"
+        - "สอดคล้องกับ loss ซึ่งเป็นค่าเฉลี่ยบน batch"
+      explanation: ค่าเฉลี่ยทำให้ learning rate และ batch size เป็น hyperparameter ที่แยกกันและตีความได้
+  mock_defense:
+    - id: T13-M01
+      prompt: ในคำสั่ง train ของคุณ --epochs และ --batch_size หมายถึงอะไร และมันเกี่ยวข้องกับ learning rate อย่างไร?
+      model_answer: >-
+        epoch คือการผ่าน training set ทั้งหมดหนึ่งรอบ; batch_size คือจำนวนตัวอย่างที่ใช้ในหนึ่งก้าว
+        gradient ซึ่ง gradient คือค่าเฉลี่ยของ batch เมื่อมี training 342 แถวและ batch_size 8 หนึ่ง epoch
+        คือการอัปเดต 43 ครั้ง ดังนั้น 84 epoch คือการอัปเดต 3612 ครั้ง batch เล็กให้การอัปเดตมากขึ้นและมี
+        noise มากกว่า; batch ใหญ่ให้การอัปเดตน้อยลงแต่ราบรื่นกว่า และมักต้องใช้ epoch มากขึ้นหรือ learning rate
+        ที่ใหญ่ขึ้น เพราะผมเฉลี่ยบน batch learning rate จึงไม่ต้องปรับตาม batch
+        size ผม shuffle ข้อมูล train ทุก epoch และพิมพ์ loss และ val_loss หนึ่งครั้งต่อ epoch
+      rubric:
+        - "นิยาม epoch และ batch size ได้ถูกต้อง"
+        - "คำนวณจำนวนการอัปเดตต่อ epoch หรือรวมทั้งหมด"
+        - "อธิบาย trade-off เรื่อง noise / ความเร็วของ batch size"
+        - "เชื่อม batch size กับ learning rate (mean เทียบกับ sum, จำนวนก้าว)"

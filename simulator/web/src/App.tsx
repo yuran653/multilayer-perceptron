@@ -7,6 +7,7 @@ import { getDue, type DueItem } from "./api/review";
 import { getRoute, type RouteTopic } from "./api/route";
 import { getTopic, type Topic } from "./api/topic";
 import { ApiError, onSignInRequired } from "./api/widgets";
+import { LangContext, STRINGS, useT } from "./i18n";
 import { Lesson } from "./lesson/Lesson";
 import { MockDefense } from "./mock/MockDefense";
 import { Placement } from "./placement/Placement";
@@ -23,6 +24,7 @@ type Prefs = { language?: Language; pace?: Pace };
 const LINK = { wait: "◌ LINK …", up: "● LINK UP", down: "✕ LINK DOWN" };
 const hashId = () => decodeURIComponent(location.hash.replace(/^#\/?/, ""));
 const isDone = (t: RouteTopic) => t.state === "done" || t.state === "placed_out";
+const LANG_KEY = "language"; // local mode keeps the language in the browser; google mode on the server
 
 // Google mode without a session: every /api call answers 401 with the sign-in path.
 function SignIn({ login }: { login: string }) {
@@ -44,13 +46,23 @@ function SignIn({ login }: { login: string }) {
   );
 }
 
-function Header({ link, done, total, me, onPrefs, onLogout }: {
-  link: Link; done: number; total: number; me: Me | null; onPrefs: (p: Prefs) => void; onLogout: () => void;
+function Header({ link, done, total, me, lang, onLang, onPrefs, onLogout }: {
+  link: Link; done: number; total: number; me: Me | null; lang: Language; onLang: (l: Language) => void;
+  onPrefs: (p: Prefs) => void; onLogout: () => void;
 }) {
   const clock = useClock();
+  const tr = useT();
   const { motion, setMotion } = useMotion();
   const [open, setOpen] = useState(false);
   const toggle = useRef<HTMLButtonElement>(null);
+  const controls = useRef<HTMLSpanElement>(null);
+  // The open menu closes on a press anywhere outside the profile button and the menu.
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: Event) => { if (!controls.current?.contains(e.target as Node)) setOpen(false); };
+    document.addEventListener("mousedown", close);
+    return () => document.removeEventListener("mousedown", close);
+  }, [open]);
   const profile = !me ? "◌ …" : me.mode === "local" ? "◉ LOCAL" : `◉ ${me.email ?? ""}`;
   const onKey = (e: KeyboardEvent) => {
     if (e.key !== "Escape" || !open) return;
@@ -63,16 +75,16 @@ function Header({ link, done, total, me, onPrefs, onLogout }: {
       <span className="stat"><span className="label">Time</span> <time>{clock}</time></span>
       <span className="stat" data-link={link}><span className="label">Link</span> {LINK[link]}</span>
       <span className="stat"><span className="label">Done</span> <Readout value={done} /> / {total}</span>
-      <span className="controls" onKeyDown={onKey}>
+      <span className="controls" ref={controls} onKeyDown={onKey}>
+        <span role="group" aria-label={tr.language} className="lang">
+          <button type="button" aria-pressed={lang === "en"} onClick={() => onLang("en")}>EN</button>
+          <button type="button" aria-pressed={lang === "th"} onClick={() => onLang("th")}>TH</button>
+        </span>
         <span className="label">Profile</span>
         <button type="button" ref={toggle} className="profile" aria-expanded={open} aria-controls="user-menu" onClick={() => setOpen(!open)}>
           {profile} <span aria-hidden="true">▾</span>
         </button>
         <div id="user-menu" className="user-menu panel" hidden={!open}>
-          <span role="group" aria-label="Language" className="lang">
-            <button type="button" aria-pressed={me?.language !== "th"} disabled={!me} onClick={() => onPrefs({ language: "en" })}>EN</button>
-            <button type="button" aria-pressed={me?.language === "th"} disabled title="Thai arrives in a later release">TH · SOON</button>
-          </span>
           <label>
             <span className="label">Pace</span>{" "}
             <select value={me?.pace ?? "normal"} disabled={!me} onChange={(e) => onPrefs({ pace: e.target.value as Pace })}>
@@ -99,13 +111,14 @@ function Header({ link, done, total, me, onPrefs, onLogout }: {
 
 function Sidebar({ route, current }: { route: RouteTopic[]; current: string }) {
   const due = route.reduce((n, t) => n + t.due, 0);
+  const tr = useT();
   return (
     <nav className="sidebar panel" data-anim="ticks" aria-label="Study route">
       <ul className="side-links">
-        <li><a href="#/review"><StatusLamp status="due" /> {due} · review queue</a></li>
-        <li><a href="#/mock">▸ Mock defense</a></li>
+        <li><a href="#/review"><StatusLamp status="due" /> {due} · {tr.reviewQueue}</a></li>
+        <li><a href="#/mock">▸ {tr.mockDefense}</a></li>
       </ul>
-      <h2 className="label">Route <span className="serial">// {route.length} TOPICS</span></h2>
+      <h2 className="label">{tr.route} <span className="serial">// {route.length} {tr.topics}</span></h2>
       <ol>
         {route.map((t) => {
           const body = (
@@ -134,11 +147,12 @@ function Sidebar({ route, current }: { route: RouteTopic[]; current: string }) {
   );
 }
 
-function TopicView({ topic, initialTab, onResult, onShowWidget, notice }: {
-  topic: Topic; initialTab: "lesson" | "practice"; onResult: (topicId: string, itemId: string, r: Result) => void; onShowWidget: () => void;
+function TopicView({ topic, asked, initialTab, onResult, onShowWidget, notice }: {
+  topic: Topic; asked: Language; initialTab: "lesson" | "practice"; onResult: (topicId: string, itemId: string, r: Result) => void; onShowWidget: () => void;
   notice?: { onAck: () => Promise<void> };
 }) {
   const [tab, setTab] = useState(initialTab);
+  const tr = useT();
   // Roving focus: only the selected tab is a tab stop; ArrowLeft/ArrowRight select and focus the other one.
   const onKey = (e: KeyboardEvent) => {
     if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
@@ -156,15 +170,16 @@ function TopicView({ topic, initialTab, onResult, onShowWidget, notice }: {
   return (
     <>
       <h1 className="label">{topic.title} <span className="serial">// {topic.id}</span></h1>
+      {asked === "th" && topic.lang === "en" && <p role="note" className="lang-note"><StatusLamp status="warning" /> {tr.englishOnly}</p>}
       <div role="tablist" aria-label="Topic view" className="tabs" onKeyDown={onKey}>
-        {tabBtn("lesson", "Lesson")}
-        {tabBtn("practice", `Practice (${topic.quiz.length})`)}
+        {tabBtn("lesson", tr.lesson)}
+        {tabBtn("practice", `${tr.practice} (${topic.quiz.length})`)}
       </div>
       <div role="tabpanel" id="tabpanel" aria-labelledby={`tab-${tab}`}>
         {tab === "lesson" ? (
           <Lesson blocks={topic.lesson} panelWidget={topic.widget} onShowWidget={onShowWidget} />
         ) : (
-          <Practice items={topic.quiz} onResult={(id, r) => onResult(topic.id, id, r)} notice={notice} />
+          <Practice items={topic.quiz} lang={topic.lang} onResult={(id, r) => onResult(topic.id, id, r)} notice={notice} />
         )}
       </div>
     </>
@@ -196,6 +211,7 @@ function ReviewQueue({ route }: { route: RouteTopic[] }) {
 
 export function App() {
   const [me, setMe] = useState<Me | null>(null);
+  const [lang, setLang] = useState<Language>(() => (localStorage.getItem(LANG_KEY) === "th" ? "th" : "en"));
   const [login, setLogin] = useState<string | null>(null);
   const [lockedId, setLockedId] = useState<string | null>(null);
   const [route, setRoute] = useState<RouteTopic[]>([]);
@@ -237,7 +253,7 @@ export function App() {
     const onHash = () => { setHash(hashId()); setLockedId(null); };
     window.addEventListener("hashchange", onHash);
     onSignInRequired(setLogin);
-    getMe().then(setMe, failed("PROFILE"));
+    getMe().then((m) => { setMe(m); if (m.mode === "google") setLang(m.language); }, failed("PROFILE"));
     loadRoute().then((r) => log(`ROUTE LOADED: ${r.topics.length} TOPICS`), failed("ROUTE"));
     getPlacement().then((p) => setPlacement(!p.taken && p.items.length ? p.items : null),
       (e: Error) => { setPlacement(null); failed("PLACEMENT")(e); });
@@ -248,7 +264,7 @@ export function App() {
     if (!current) return;
     let live = true;
     setTopic(null);
-    getTopic(current)
+    getTopic(current, lang)
       .then((t) => { if (live) { setTopic(t); setError(null); setLink("up"); log(`OPEN ${t.id}`); } })
       .catch((e: Error) => {
         if (!live) return;
@@ -259,7 +275,9 @@ export function App() {
         loadRoute().catch(failed("ROUTE"));
       });
     return () => { live = false; };
-  }, [current]);
+  }, [current, lang]);
+
+  useEffect(() => { document.documentElement.lang = lang; }, [lang]);
 
   useEffect(() => { log(`MOTION ${motion.toUpperCase()}`); }, [motion]);
 
@@ -280,6 +298,12 @@ export function App() {
 
   const onPrefs = (p: Prefs) =>
     savePreferences(p).then((r) => { setMe((m) => m && { ...m, ...r }); log(`PACE ${r.pace.toUpperCase()} · LANG ${r.language.toUpperCase()}`); }, failed("SAVE PREFERENCES"));
+  // Signed in: the language is a saved preference; local mode keeps it in localStorage.
+  const onLang = (l: Language) => {
+    setLang(l);
+    if (me?.mode === "google") onPrefs({ language: l });
+    else { localStorage.setItem(LANG_KEY, l); log(`LANG ${l.toUpperCase()}`); }
+  };
   const onLogout = () => logout().then(() => setLogin("/auth/login"), failed("LOG OUT"));
 
   const showWidget = () => {
@@ -293,17 +317,18 @@ export function App() {
 
   if (login) return <SignIn login={login} />;
   return (
+    <LangContext.Provider value={lang}>
     <div className="shell" data-layout={mockView ? "full" : undefined}>
       <a className="skip" href="#main" onClick={skip}>Skip to lesson</a>
       <GridDrift />
       <Boot />
       <div className="elbow" aria-hidden="true" />
-      <Header link={link} done={route.filter(isDone).length} total={route.length} me={me} onPrefs={onPrefs} onLogout={onLogout} />
+      <Header link={link} done={route.filter(isDone).length} total={route.length} me={me} lang={lang} onLang={onLang} onPrefs={onPrefs} onLogout={onLogout} />
       {!mockView && <Sidebar route={route} current={current} />}
-      <main id="main" ref={main} tabIndex={-1} className="main panel" data-anim="ticks">
+      <main id="main" ref={main} tabIndex={-1} className="main panel" data-anim="ticks" lang={!noTopic && topic ? topic.lang : lang}>
         {!noTopic && (
           <button type="button" className="panel-toggle" aria-expanded={panelOpen} aria-controls="widget-panel" onClick={() => setPanelOpen(!panelOpen)}>
-            {panelOpen ? "Hide widget panel" : "Show widget panel"}
+            {panelOpen ? STRINGS[lang].hideWidget : STRINGS[lang].showWidget}
           </button>
         )}
         {error && <p role="alert" className="err">✕ ERROR: {error}</p>}
@@ -311,22 +336,22 @@ export function App() {
         {adminView ? (
           me && <Admin />
         ) : mockView ? (
-          <MockDefense notice={me?.llm && !me.llm_notice_ack ? { onAck: ackNotice } : undefined} />
+          <MockDefense key={lang} notice={me?.llm && !me.llm_notice_ack ? { onAck: ackNotice } : undefined} />
         ) : reviewView ? (
           <ReviewQueue route={route} />
         ) : placement ? (
           <Placement items={placement} onDone={onPlaced} />
         ) : topic ? (
-          <TopicView key={`${topic.id}/${hashTab ?? ""}`} topic={topic} initialTab={hashTab === "practice" ? "practice" : "lesson"} onResult={onResult} onShowWidget={showWidget}
+          <TopicView key={`${topic.id}/${topic.lang}/${hashTab ?? ""}`} topic={topic} asked={lang} initialTab={hashTab === "practice" ? "practice" : "lesson"} onResult={onResult} onShowWidget={showWidget}
             notice={me?.llm && !me.llm_notice_ack ? { onAck: ackNotice } : undefined} />
         ) : (
-          !error && !lockedId && <p>Loading…</p>
+          !error && !lockedId && <p>{STRINGS[lang].loading}</p>
         )}
       </main>
       {!noTopic && (
         <aside id="widget-panel" ref={panel} tabIndex={-1} className="widget-panel panel" data-anim="ticks" data-open={panelOpen} aria-label="Widget panel">
           <h2 className="label">Widget <span className="serial">// {topic?.widget ?? "NONE"}</span></h2>
-          {topic?.widget ? <Widget key={topic.widget} id={topic.widget} /> : <p>No live widget for this topic.</p>}
+          {topic?.widget ? <Widget key={topic.widget} id={topic.widget} /> : <p>{STRINGS[lang].noWidget}</p>}
         </aside>
       )}
       <footer className="ticker">
@@ -336,5 +361,6 @@ export function App() {
         </div>
       </footer>
     </div>
+    </LangContext.Provider>
   );
 }

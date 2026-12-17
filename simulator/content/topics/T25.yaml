@@ -62,4 +62,54 @@ mock_defense:
       - "Weights and biases saved per layer"
       - "Training preprocessing statistics saved and reused"
       - "Prediction rebuilds the network from the file, no retraining"
-th: null
+th:
+  title: "การเก็บโมเดล: บันทึก topology และ weights แล้วโหลดกลับมา"
+  lesson:
+    - body: >-
+        โปรแกรม training "จะบันทึกโมเดล (network topology และ weights) เมื่อจบการทำงาน"
+        และโปรแกรม prediction "จะโหลด weights ที่เรียนรู้ในขั้นก่อนหน้า" (IV.4)
+        output ของโจทย์ปิดท้ายด้วย `> saving model './saved_model.npy' to disk...`
+    - body: |-
+        สิ่งที่ไฟล์ต้องมีเพื่อให้ prediction สร้าง network ตัวเดิมขึ้นมาใหม่ได้เหมือนเดิม:
+        - Topology: ขนาดของทุก layer และ activation ของแต่ละ layer (softmax ที่เอาต์พุต)
+        - Weights: weight matrix หนึ่งตัวและ bias vector หนึ่งตัวต่อ dense layer หนึ่งชั้น
+        - Preprocessing: ค่าสถิติของ training set ที่ใช้ normalise features เพื่อให้ข้อมูลใหม่ถูก scale แบบเดียวกัน โจทย์ไม่ได้ระบุเรื่องนี้ แต่ถ้าไม่มี prediction จะผิด
+    - body: >-
+        รูปร่างตามมาจาก topology: network 30-24-24-2 มี weight matrix สามตัว
+        รูปร่าง (30, 24), (24, 24) และ (24, 2) และ bias vector สามตัวที่มีความยาว
+        24, 24 และ 2
+    - body: >-
+        เมื่อใช้ numpy วิธีหนึ่งคือใส่ทุกอย่างลงใน dictionary แล้วเรียก `np.save`
+        dictionary จะถูกเก็บเป็น pickled object ดังนั้นการโหลดต้องใช้
+        `np.load(path, allow_pickle=True).item()` ให้โหลดเฉพาะไฟล์โมเดลที่คุณสร้างเอง:
+        การ unpickle ไฟล์ที่ไม่น่าเชื่อถืออาจรันโค้ดได้
+    - body: >-
+        ตรวจสอบ: การทำนายจากโมเดลที่โหลดมาต้องเท่ากับการทำนายที่โมเดลซึ่ง train แล้ว
+        ทำในหน่วยความจำบนแถวเดียวกัน
+  quiz:
+    - id: T25-Q01
+      prompt: "ตามโจทย์ โปรแกรม training ต้องบันทึกอะไร?"
+      choices: ["network topology และ weights", "เฉพาะค่า loss สุดท้าย", "เส้นโค้งการเรียนรู้เป็นรูปภาพ", "validation set"]
+      answer: "network topology และ weights"
+      explanation: "IV.4: บันทึกโมเดล (network topology และ weights) เมื่อจบการทำงาน"
+    - id: T25-Q02
+      prompt: "network 30-24-24-2 เก็บ weight matrix กี่ตัว (ไม่นับ bias vectors)?"
+      answer: 3
+      explanation: "หนึ่ง matrix ระหว่างแต่ละคู่ของ layer ที่ติดกัน: (30, 24), (24, 24), (24, 2)"
+    - id: T25-Q03
+      prompt: "ทำไมจึงบันทึก topology ด้วย ไม่ใช่แค่ weight arrays?"
+      answer: "โปรแกรม prediction ต้องสร้าง network ตัวเดิมขึ้นมาใหม่: จำนวน layer, ขนาดของมัน และ activation รวมถึงเอาต์พุต softmax weight arrays เพียงอย่างเดียวไม่ได้บอกว่าแต่ละ layer ใช้ activation อะไร และโปรแกรมแบบ modular อาจ train topology ที่ต่างกัน"
+      rubric:
+        - "โปรแกรม prediction ต้องสร้าง network ตัวเดิมขึ้นมาใหม่: จำนวน layer, ขนาดของมัน และ activation รวมถึงเอาต์พุต softmax"
+        - "weight arrays เพียงอย่างเดียวไม่ได้บอกว่าแต่ละ layer ใช้ activation อะไร"
+        - "โปรแกรมแบบ modular อาจ train topology ที่ต่างกัน"
+      explanation: "topology รวมกับ weights กำหนด forward pass ได้ครบถ้วน"
+  mock_defense:
+    - id: T25-M01
+      prompt: "โปรแกรม prediction ของคุณเป็น process แยกต่างหาก มันรู้รูปร่างของ network และวิธี preprocess ข้อมูลได้อย่างไร?"
+      model_answer: "ทุกอย่างที่มันต้องการอยู่ในไฟล์โมเดลที่บันทึกไว้: ขนาดและ activation ของ layer, weight matrix และ bias vector ของแต่ละ layer, และค่า mean กับ standard deviation ที่คำนวณจาก training set Prediction โหลดไฟล์ สร้าง layers ขึ้นใหม่จาก topology กำหนด weights, normalise ข้อมูลใหม่ด้วยค่าสถิติที่บันทึกไว้ แล้วรัน forward pass"
+      rubric:
+        - "บันทึก topology: ขนาดและ activation ของ layer"
+        - "บันทึก weights และ biases ต่อ layer"
+        - "บันทึกและนำค่าสถิติ preprocessing ของ training กลับมาใช้"
+        - "Prediction สร้าง network ใหม่จากไฟล์ ไม่ต้อง train ซ้ำ"

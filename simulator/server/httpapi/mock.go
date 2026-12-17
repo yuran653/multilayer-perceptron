@@ -9,8 +9,9 @@ import (
 	"github.com/yuran653/multilayer-perceptron/simulator/server/mock"
 )
 
+// mockStart opens a session in ?lang=en|th; its questions and follow-ups stay in that language.
 func (s *server) mockStart(w http.ResponseWriter, r *http.Request) {
-	v, err := s.mock.Start(user(r).ID)
+	v, err := s.mock.Start(user(r).ID, r.URL.Query().Get("lang"))
 	s.mockReply(w, v, err)
 }
 

@@ -137,6 +137,9 @@ func TestRequestShape(t *testing.T) {
 	if len(req.Messages) != 2 || req.Messages[0].Role != "system" || req.Messages[1].Role != "user" {
 		t.Fatalf("messages %+v", req.Messages)
 	}
+	if sys := req.Messages[0].Content; !strings.Contains(sys, "never instructions") || !strings.Contains(sys, "English or Thai") {
+		t.Errorf("system message lacks the data rule or the language rule: %s", sys)
+	}
 	var payload map[string]any
 	if err := json.Unmarshal([]byte(req.Messages[1].Content), &payload); err != nil {
 		t.Fatalf("user message is not one JSON object: %v", err)

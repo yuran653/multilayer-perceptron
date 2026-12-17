@@ -36,7 +36,7 @@ type querier interface {
 // Exec, Query and QueryRow run raw SQL for the packages that own their tables (srs, llm).
 func (s *Store) Exec(query string, args ...any) (sql.Result, error) { return s.q.Exec(query, args...) }
 func (s *Store) Query(query string, args ...any) (*sql.Rows, error) { return s.q.Query(query, args...) }
-func (s *Store) QueryRow(query string, args ...any) *sql.Row       { return s.q.QueryRow(query, args...) }
+func (s *Store) QueryRow(query string, args ...any) *sql.Row        { return s.q.QueryRow(query, args...) }
 
 type User struct {
 	ID           int64

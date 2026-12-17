@@ -22,6 +22,17 @@ describe("R-sim-route-07.e bundled fonts", () => {
     }
   });
 
+  it("Thai text falls back to the bundled Noto Sans Thai in both font stacks", () => {
+    for (const v of ["--font-ui", "--font-mono"]) {
+      expect(new RegExp(`${v}:\\s*"[^"]+",\\s*"Noto Sans Thai"`).test(css)).toBe(true);
+    }
+    const thai = (css.match(/@font-face\s*{[^}]*}/g) ?? []).find((f) => f.includes('"Noto Sans Thai"'))!;
+    expect(thai).toMatch(/unicode-range:[^;]*U\+0E01-0E5B/); // the Thai block
+    for (const f of (css.match(/@font-face\s*{[^}]*}/g) ?? []).filter((f) => f.includes('"IBM Plex Sans"'))) {
+      expect(f).not.toMatch(/0E[0-5]/); // Plex is Latin only, so Thai glyphs come from Noto
+    }
+  });
+
   it("every bundled family ships its SIL OFL 1.1 license", () => {
     const dirs = new Set(fontFiles.map((p) => p.split("/")[3]));
     expect(dirs.size).toBe(3);

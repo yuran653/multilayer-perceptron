@@ -35,4 +35,16 @@ describe("R-sim-route-03.a lesson blocks", () => {
     expect(onShow).toHaveBeenCalledOnce();
     expect(kids[4].textContent).toBe("Plain closing text.");
   });
+
+  it("renders backtick spans as inline code without the backticks", () => {
+    const { container } = render(
+      <Lesson blocks={[{ type: "text", body: "In numpy, `@` is the matrix product and `*` is element-wise; $a*b$ stays math; a lone ` stays." }]}
+        panelWidget={null} onShowWidget={() => {}} />,
+    );
+    const p = container.querySelector(".lesson p")!;
+    expect([...p.querySelectorAll("code")].map((c) => c.textContent)).toEqual(["@", "*"]);
+    expect(p.textContent).toMatch(/^In numpy, @ is the matrix product and \* is element-wise; /);
+    expect(p.querySelector(".katex")).not.toBeNull();
+    expect(p.textContent?.match(/`/g)).toHaveLength(1); // the unmatched one is kept as text
+  });
 });

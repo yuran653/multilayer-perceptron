@@ -72,4 +72,65 @@ mock_defense:
       - "Quotes or paraphrases the chapter III rule"
       - "Shows the hand-written backpropagation and update code"
       - "Confirms no library implements the network or its training"
-th: null
+th:
+  title: "กฎ from-scratch: ไลบรารีใดที่อนุญาต"
+  lesson:
+    - body: >-
+        บทที่ III ของโจทย์กำหนดกฎว่า: "ห้ามใช้ไลบรารีที่จัดการการ implement
+        artificial neural networks หรืออัลกอริทึมที่อยู่เบื้องหลัง คุณต้องเขียนทุกอย่างเองตั้งแต่ต้น
+        อย่างไรก็ตาม คุณใช้ไลบรารีเพื่อจัดการ linear algebra และเพื่อแสดงเส้นโค้งการเรียนรู้ได้"
+    - body: |-
+        ดังนั้น:
+        - อนุญาต: ไลบรารีสำหรับ linear algebra (vectors, matrices, matrix products) และไลบรารีสำหรับแสดงเส้นโค้งการเรียนรู้
+        - ไม่อนุญาต: ไลบรารีใดที่ implement neural network หรืออัลกอริทึมเบื้องหลัง เช่น feedforward, backpropagation หรือ gradient descent คุณต้องเขียนสิ่งเหล่านี้เอง
+    - body: >-
+        ส่วนที่เหลือของบทที่ III: โปรเจกต์ถูกประเมินโดยมนุษย์เท่านั้น;
+        คุณจัดโครงสร้างและตั้งชื่อไฟล์ได้ตามต้องการภายใต้กฎเหล่านี้; ใช้ภาษาใดก็ได้;
+        ภาษาที่ต้อง compile ต้องมี Makefile ที่มี rules ตามปกติ ซึ่ง
+        compile และ relink เท่าที่จำเป็นเท่านั้น และติดตั้ง dependencies;
+        norm ไม่บังคับใช้ แต่โค้ดต้องชัดเจนและมีโครงสร้าง
+  quiz:
+    - id: T26-Q01
+      prompt: "ในโปรเจกต์นี้ คุณใช้ไลบรารีภายนอกเพื่ออะไรได้บ้าง?"
+      choices:
+        - "Linear algebra และการแสดงเส้นโค้งการเรียนรู้"
+        - "ทุกอย่างยกเว้นการ plot"
+        - "Backpropagation ถ้าคุณอธิบายได้"
+        - "ไม่ได้เลย แม้แต่ linear algebra"
+      answer: "Linear algebra และการแสดงเส้นโค้งการเรียนรู้"
+      explanation: "บทที่ III อนุญาตไลบรารีเฉพาะสำหรับ linear algebra และการแสดงเส้นโค้งการเรียนรู้เท่านั้น"
+    - id: T26-Q02
+      prompt: "ไลบรารีตัวหนึ่งคำนวณ gradients ของ loss ให้คุณ อนุญาตหรือไม่?"
+      choices:
+        - "ไม่: มัน implement อัลกอริทึมเบื้องหลังของ network"
+        - "อนุญาต: มันเป็นแค่ linear algebra"
+        - "อนุญาต ถ้าใช้เฉพาะส่วน bonus"
+        - "อนุญาต ถ้าภาษาเป็นแบบ compile"
+      answer: "ไม่: มัน implement อัลกอริทึมเบื้องหลังของ network"
+      explanation: "การคำนวณ gradients คือ backpropagation ซึ่งเป็นหนึ่งในอัลกอริทึมเบื้องหลังที่คุณต้องเขียนเองตั้งแต่ต้น"
+    - id: T26-Q03
+      prompt: "คุณเขียนโปรเจกต์ด้วยภาษาที่ต้อง compile นอกจากนี้ต้องส่งอะไรอีก?"
+      choices:
+        - "Makefile ที่ compile โปรเจกต์ด้วย rules ตามปกติและติดตั้ง dependencies ตามที่จำเป็น"
+        - "ไม่ต้องส่งอะไรเพิ่ม"
+        - "เฉพาะ binary ที่ compile แล้ว"
+        - "Dockerfile"
+      answer: "Makefile ที่ compile โปรเจกต์ด้วย rules ตามปกติและติดตั้ง dependencies ตามที่จำเป็น"
+      explanation: "บทที่ III: ภาษาที่ต้อง compile หมายถึงต้องมี Makefile ที่ compile, relink เท่าที่จำเป็น และติดตั้ง dependencies"
+    - id: T26-Q04
+      prompt: "จงอธิบายกฎ from-scratch ของบทที่ III ด้วยคำพูดของคุณเอง"
+      answer: "ห้ามใช้ไลบรารีที่ implement neural networks หรืออัลกอริทึมเบื้องหลัง ทุกอย่างต้องเขียนเองตั้งแต่ต้น ไลบรารีอนุญาตเฉพาะเพื่อจัดการ linear algebra และแสดงเส้นโค้งการเรียนรู้"
+      rubric:
+        - "ห้ามใช้ไลบรารีที่ implement neural networks หรืออัลกอริทึมเบื้องหลัง"
+        - "ทุกอย่างต้องเขียนเองตั้งแต่ต้น"
+        - "ไลบรารีอนุญาตเฉพาะเพื่อจัดการ linear algebra และแสดงเส้นโค้งการเรียนรู้"
+      explanation: "นี่คือกฎเรื่องไลบรารีทั้งหมดของบทที่ III"
+  mock_defense:
+    - id: T26-M01
+      prompt: "คุณใช้ไลบรารีอะไรบ้าง และแต่ละตัวทำอะไรให้คุณ? แสดงให้ดูว่า backpropagation เป็นโค้ดของคุณเอง"
+      model_answer: "ผมใช้ไลบรารี linear algebra สำหรับ arrays และ matrix products และไลบรารี plotting สำหรับเส้นโค้งการเรียนรู้ ซึ่งบทที่ III อนุญาต อัลกอริทึมของ network ทุกตัวเป็นของผมเอง: forward pass, softmax, loss, backpropagation และการอัปเดต weights นี่คือฟังก์ชัน backward: มันคำนวณ delta ของ output, ส่งมันย้อนผ่านแต่ละ layer ด้วย weights ที่ transpose และอนุพันธ์ของ activation แล้วคืนค่า gradients ที่ผมใช้อัปเดต"
+      rubric:
+        - "ระบุแต่ละไลบรารีและบทบาท: linear algebra หรือ plotting เท่านั้น"
+        - "อ้างหรืออธิบายความกฎของบทที่ III"
+        - "แสดงโค้ด backpropagation และการอัปเดตที่เขียนเอง"
+        - "ยืนยันว่าไม่มีไลบรารีใด implement network หรือการ train ของมัน"

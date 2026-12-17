@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import type { MockView } from "../api/mock";
+import { LangContext } from "../i18n";
 import { MockDefense } from "./MockDefense";
 
 afterEach(() => {
@@ -12,7 +13,7 @@ const QUESTIONS = [
   { id: "T01-M01", topic: "T01", prompt: "What does W's shape mean?" },
   { id: "T02-M01", topic: "T02", prompt: "Walk me through it." },
 ];
-const base: MockView = { session: 7, questions: QUESTIONS, results: ["", ""], current: 0, step: "answer" };
+const base: MockView = { session: 7, lang: "en", questions: QUESTIONS, results: ["", ""], current: 0, step: "answer" };
 const rubric = ["Rows are inputs", "Columns are outputs"];
 const followup = { prompt: "Follow-up: your answer did not cover this point: “Columns are outputs”. Explain it in your own words.", rubric_index: 1 };
 
@@ -84,4 +85,17 @@ test("falls back to self-grading with the model answer", async () => {
   await screen.findByText(/^Result:/);
   expect(screen.getByRole("list", { name: "Questions" }).querySelector(".lamp")?.textContent).toBe("✓ CORRECT");
   expect(fn.mock.calls[2]).toEqual(["/api/mock/7/grade", expect.objectContaining({ body: JSON.stringify({ points: [true, true] }) })]);
+});
+
+// R-sim-route-06.a: in Thai the session starts with lang=th (the server serves the Thai questions)
+// and the screen's own labels are Thai.
+test("starts a Thai session with Thai labels", async () => {
+  const fn = stub([{ ...base, lang: "th", questions: [{ id: "T01-M01", topic: "T01", prompt: "shape นี้หมายความว่าอย่างไร" }], results: [""] }]);
+  render(<LangContext.Provider value="th"><MockDefense /></LangContext.Provider>);
+  expect(screen.getByRole("note").textContent).toContain("evaluation scale ทางการของ 42");
+  fireEvent.click(screen.getByRole("button", { name: "เริ่มซ้อม defense" }));
+  expect(await screen.findByText(/shape นี้หมายความว่าอย่างไร/, { selector: ".prompt" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "ส่งคำตอบ" })).toBeTruthy();
+  expect(document.querySelector(".mock-grid")?.getAttribute("lang")).toBe("th");
+  expect(fn.mock.calls[0][0]).toBe("/api/mock/start?lang=th");
 });

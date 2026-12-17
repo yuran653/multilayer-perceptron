@@ -117,4 +117,98 @@ mock_defense:
       - "Identifies log(0) as minus infinity, E becomes inf or nan"
       - "Clips p to [eps, 1 - eps] before the log"
       - "Shows where the clipping is in the code"
-th: null
+th:
+  title: "ขั้น prediction และการประเมินด้วย BCE (การ clip log(0))"
+  lesson:
+    - body: >-
+        โปรแกรม prediction โหลด weights ที่เรียนรู้ในขั้น training โหลด dataset ทำนายผลบน dataset นั้น
+        แล้วประเมินผลด้วย error function แบบ binary cross-entropy (IV.4) ในทางปฏิบัติคือ:
+        โหลดโมเดล, ทำ preprocessing แบบเดียวกับตอน training (ด้วยค่าสถิติที่คำนวณจาก
+        training set), รัน forward pass, อ่านผลลัพธ์ softmax, แล้วคำนวณ $E$
+    - body: >-
+        $y_n = 1$ ถ้า sample $n$ เป็น M และ 0 ถ้าเป็น B ส่วน $p_n$ คือความน่าจะเป็นที่ network
+        ให้กับ M: เอาต์พุต softmax ของ neuron M เมื่อมีเอาต์พุต softmax สองตัว
+        $p(B) = 1 - p(M)$ ดังนั้นแต่ละ sample จึงมีส่วนร่วมเท่ากับ $-\log$ ของความน่าจะเป็นที่ให้กับ
+        class จริงของมัน $\log$ คือ natural logarithm
+    - body: >-
+        ตัวอย่างการคำนวณ, $N = 3$: $y = (1, 0, 1)$, $p = (0.9, 0.2, 0.6)$ แต่ละพจน์:
+        $-\ln 0.9 = 0.105$, $-\ln(1 - 0.2) = -\ln 0.8 = 0.223$, $-\ln 0.6 = 0.511$
+        ผลรวม 0.839, $E = 0.839 / 3 = 0.280$
+    - body: >-
+        การอ่านค่า $E$: 0 คือสมบูรณ์แบบ, 0.693 คือโมเดลที่ให้เอาต์พุต 0.5 เสมอ และความผิดพลาดที่มั่นใจเพียงครั้งเดียวก็แพง:
+        $p = 0.01$ สำหรับ M ที่เป็นจริงให้ค่า $-\ln 0.01 = 4.605$
+        เพียงลำพัง ยิ่งต่ำยิ่งดี และไม่มีขอบเขตบน
+    - body: >-
+        Clipping: ถ้า $p_n$ เป็น 0 หรือ 1 พอดีสำหรับ class ที่ผิด, $\log(0)$ คือลบอนันต์ และ $E$
+        จะกลายเป็น inf หรือ nan ให้ clip $p$ ไปที่ $[\varepsilon, 1 - \varepsilon]$ ก่อนทำ log
+        โดยใช้ $\varepsilon$ ค่าเล็ก ๆ เช่น $10^{-15}$ หรือ $10^{-7}$ ผลลัพธ์จะเปลี่ยนเฉพาะกับ
+        การทำนายที่สุดโต่งเท่านั้น
+    - body: >-
+        $E$ นี้เป็นตัวเลขเดียวกับ categorical cross-entropy บนเอาต์พุต softmax สองตัว
+        ดังนั้นจึงเปรียบเทียบ training loss กับคะแนน prediction ได้
+  quiz:
+    - id: T23-Q01
+      prompt: "คำนวณ E สำหรับสอง sample: y = (1, 0), p(M) = (0.8, 0.3) ใช้ natural log ปัดเศษเป็นทศนิยม 3 ตำแหน่ง"
+      answer: 0.290
+      explanation: "-ln 0.8 = 0.2231; -ln(1 - 0.3) = -ln 0.7 = 0.3567; ผลรวม 0.5798; / 2 = 0.2899"
+    - id: T23-Q02
+      prompt: "หนึ่ง sample, class จริงคือ M, network ให้ p(M) = 0.01 พจน์ BCE ของมันคือเท่าไร? ปัดเศษเป็นทศนิยม 3 ตำแหน่ง"
+      answer: 4.605
+      explanation: "-ln 0.01 = 4.6052 ความผิดพลาดที่มั่นใจเพียงครั้งเดียวมีต้นทุนมากกว่าที่การทำนายดี ๆ หลายครั้งได้กลับมา"
+    - id: T23-Q03
+      prompt: "โมเดลให้เอาต์พุต p(M) = 0.5 กับทุก sample E เป็นเท่าไร? ปัดเศษเป็นทศนิยม 3 ตำแหน่ง"
+      answer: 0.693
+      explanation: "ทุกพจน์คือ -ln 0.5 = 0.6931 ไม่ว่า label จะเป็นอะไร"
+    - id: T23-Q04
+      prompt: "เอาต์พุต softmax คือ (neuron M: 0.7, neuron B: 0.3) และ label จริงคือ B ค่าใดคือ p_n และพจน์ของ sample นี้คือเท่าไร?"
+      choices:
+        - "p_n = 0.7, พจน์ = -ln(1 - 0.7) = 1.204"
+        - "p_n = 0.3, พจน์ = -ln 0.3 = 1.204"
+        - "p_n = 0.7, พจน์ = -ln 0.7 = 0.357"
+        - "p_n = 0.3, พจน์ = -ln(1 - 0.3) = 0.357"
+      answer: "p_n = 0.7, พจน์ = -ln(1 - 0.7) = 1.204"
+      explanation: "p_n คือความน่าจะเป็นของ M เสมอ y_n = 0 ดังนั้นพจน์คือ -ln(1 - p_n) = -ln 0.3 = 1.204"
+    - id: T23-Q05
+      prompt: "ทำไมต้อง clip p_n ก่อนทำ log?"
+      choices:
+        - "log(0) เป็นลบอนันต์ ซึ่งทำให้ E กลายเป็น inf หรือ nan"
+        - "เพื่อให้ E ต่ำกว่า 1 เสมอ"
+        - "เพื่อให้การคำนวณ logarithm เร็วขึ้น"
+        - "เพราะเอาต์พุต softmax อาจเป็นค่าลบได้"
+      answer: "log(0) เป็นลบอนันต์ ซึ่งทำให้ E กลายเป็น inf หรือ nan"
+      explanation: "softmax อาจถูกปัดเป็น 0 หรือ 1 พอดีใน floating point; การ clip ไปที่ [eps, 1 - eps] ทำให้ E ยังเป็นค่าจำกัด"
+    - id: T23-Q06
+      prompt: "โปรแกรม prediction ควรใช้ค่าสถิติสำหรับ normalisation ชุดใด?"
+      choices:
+        - "ชุดที่คำนวณจาก training set และบันทึกไว้พร้อมโมเดล"
+        - "ชุดใหม่ที่คำนวณจาก prediction set"
+        - "ไม่ต้องใช้ ค่าดิบใช้ได้ในขั้น prediction"
+        - "ชุดที่คำนวณจาก dataset ดั้งเดิมทั้งหมด"
+      answer: "ชุดที่คำนวณจาก training set และบันทึกไว้พร้อมโมเดล"
+      explanation: "weights ถูกเรียนรู้จากข้อมูลที่ scale ด้วยค่าสถิติของ training; ข้อมูลใหม่ต้อง scale แบบเดียวกัน"
+    - id: T23-Q07
+      prompt: "ระบุตามลำดับว่าโปรแกรม prediction ของคุณทำอะไรบ้างตั้งแต่เริ่มจนถึงผลลัพธ์ที่พิมพ์ออกมา"
+      answer: "โหลดโมเดลที่บันทึกไว้ (topology และ weights รวมถึงค่าสถิติสำหรับ preprocessing); โหลด dataset ที่จะทำนาย; ตัดคอลัมน์ที่ไม่ใช่ feature ออกและเข้ารหัส label (M = 1, B = 0); normalise features ด้วยค่าสถิติของ training; forward pass ผ่านทุก layer จนถึง softmax; เอา p(M) ต่อแถวและ class ที่ทำนายด้วย argmax; clip p แล้วคำนวณ BCE E; พิมพ์ E (และ accuracy ถ้าต้องการ)"
+      rubric:
+        - "โหลดโมเดลที่บันทึกไว้ (topology, weights, ค่าสถิติสำหรับ preprocessing) และ dataset ที่จะทำนาย"
+        - "ตัดคอลัมน์ที่ไม่ใช่ feature ออก เข้ารหัส label (M = 1, B = 0) และ normalise features ด้วยค่าสถิติของ training"
+        - "รัน forward pass ผ่านทุก layer จนถึง softmax"
+        - "เอา p(M) ต่อแถวและ class ที่ทำนายด้วย argmax"
+        - "Clip p, คำนวณ BCE E แล้วพิมพ์ออกมา"
+      explanation: "ทุกขั้นตอนเหมือนกับตอน training เพียงแต่ไม่มี backpropagation หรือการอัปเดต weights"
+  mock_defense:
+    - id: T23-M01
+      prompt: "รันโปรแกรม prediction ของคุณและอธิบายตัวเลขที่มันพิมพ์ออกมา"
+      model_answer: "มันพิมพ์ binary cross-entropy ตามโจทย์: ค่าเฉลี่ยบน samples ของลบ log ของความน่าจะเป็นที่ network ของผมให้กับ class จริง p_n คือเอาต์พุต softmax ของ neuron M และ y_n เป็น 1 สำหรับ M, 0 สำหรับ B ค่าอย่าง 0.08 หมายความว่า class จริงมักได้ความน่าจะเป็นสูง; 0.693 หมายถึงไม่ดีไปกว่าการเดา 50/50 และความผิดพลาดที่มั่นใจจะดันค่าขึ้นอย่างแรงเพราะ -log โตเร็วเมื่อเข้าใกล้ 0"
+      rubric:
+        - "เขียนหรือกล่าวสูตร BCE จาก IV.4"
+        - "บอกว่า p_n คือเอาต์พุต softmax ของ M และ y_n เป็น 1 สำหรับ M, 0 สำหรับ B"
+        - "ตีความค่า: 0 สมบูรณ์แบบ, 0.693 คือระดับเดา, ยิ่งต่ำยิ่งดี"
+        - "ระบุว่าการทำนายผิดอย่างมั่นใจครอบงำค่า error"
+    - id: T23-M02
+      prompt: "จะเกิดอะไรขึ้นในโค้ดของคุณถ้า network ให้เอาต์พุตเป็น 0 พอดีสำหรับ class จริง?"
+      model_answer: "ถ้าไม่มีการป้องกัน log(0) คือลบอนันต์ และ E จะกลายเป็น inf หรือ nan ถ้ามี 0 * log(0) ผม clip p ไปที่ [eps, 1 - eps] ด้วย eps ค่าเล็ก ๆ ก่อนทำ log พจน์จึงใหญ่แต่เป็นค่าจำกัด ประมาณ -ln(1e-15) = 34.5 สำหรับ eps 1e-15"
+      rubric:
+        - "ระบุว่า log(0) เป็นลบอนันต์ E กลายเป็น inf หรือ nan"
+        - "Clip p ไปที่ [eps, 1 - eps] ก่อนทำ log"
+        - "ชี้ได้ว่าการ clip อยู่ตรงไหนในโค้ด"

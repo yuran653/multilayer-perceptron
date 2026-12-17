@@ -23,9 +23,11 @@ test("shell shows header states, the route with lock lamps, and logs events", as
   expect(screen.getByText("● LINK UP")).toBeTruthy();
   const profile = screen.getByRole("button", { name: "◉ LOCAL" });
   expect(profile.getAttribute("aria-expanded")).toBe("false");
-  fireEvent.click(profile);
+  const langs = screen.getByRole("group", { name: "Language" });
+  expect(langs.closest("#user-menu")).toBeNull(); // in the header, not the user menu
   expect(screen.getByRole("button", { name: "EN" }).getAttribute("aria-pressed")).toBe("true");
-  expect((screen.getByRole("button", { name: /TH/ }) as HTMLButtonElement).disabled).toBe(true);
+  expect((screen.getByRole("button", { name: "TH" }) as HTMLButtonElement).disabled).toBe(false);
+  fireEvent.click(profile);
 
   const nav = screen.getByRole("navigation", { name: "Study route" });
   expect([...nav.querySelectorAll(".route-link .serial")].map((s) => s.textContent?.replace("▸ ", ""))).toEqual(["T01", "T02", "T03"]);
@@ -189,4 +191,62 @@ test("mock defense opens full width from the sidebar", async () => {
   expect(screen.queryByRole("navigation", { name: "Study route" })).toBeNull();
   expect(screen.queryByRole("complementary", { name: "Widget panel" })).toBeNull();
   expect(fn.mock.calls.filter(([u]) => u.startsWith("/api/topics/"))).toEqual([]);
+});
+
+// R-sim-route-06.a: the header EN/TH toggle refetches the topic in Thai (lang="th" on the content),
+// switches the UI labels, grades in Thai, labels a topic without Thai "English only", and in local
+// mode keeps the choice in localStorage, not on the server.
+test("EN/TH toggle serves Thai and keeps the choice in local mode", async () => {
+  const fn = fakeApi();
+  render(<MotionProvider><App /></MotionProvider>);
+  await screen.findByRole("heading", { name: /Vectors/ });
+  fireEvent.click(screen.getByRole("button", { name: "TH" }));
+  const h = await screen.findByRole("heading", { name: /เวกเตอร์/ });
+  expect(h.closest("main")?.getAttribute("lang")).toBe("th");
+  expect(document.documentElement.lang).toBe("th");
+  expect(screen.getByRole("group", { name: "ภาษา" })).toBeTruthy();
+  expect(screen.getByText("@", { selector: "code" })).toBeTruthy(); // backtick spans render as code
+  expect(screen.queryByRole("note")).toBeNull();
+
+  fireEvent.click(screen.getByRole("tab", { name: /แบบฝึกหัด/ }));
+  fireEvent.click(screen.getByLabelText("(2, 5)"));
+  fireEvent.click(screen.getByRole("button", { name: "ส่งคำตอบ" }));
+  expect(await screen.findByText(/ขนาดด้านในตรงกัน/)).toBeTruthy();
+  expect(bodiesFor(fn, "/api/quiz/T01-Q01/answer?lang=th")).toEqual([{ answer: "(2, 5)" }]);
+
+  location.hash = "#/T02";
+  const en = await screen.findByRole("heading", { name: /Derivatives/ });
+  expect(en.closest("main")?.getAttribute("lang")).toBe("en");
+  expect(screen.getByRole("note").textContent).toContain("English only");
+  expect(localStorage.getItem("language")).toBe("th");
+  expect(bodiesFor(fn, "/api/me/preferences")).toEqual([]);
+  cleanup();
+
+  location.hash = "";
+  fakeApi();
+  render(<MotionProvider><App /></MotionProvider>);
+  expect(await screen.findByRole("heading", { name: /เวกเตอร์/ })).toBeTruthy(); // kept across reloads
+});
+
+// R-sim-accounts-07.c: signed in, the language comes from and is saved to the profile.
+test("signed in, the language follows the saved preference", async () => {
+  const fn = fakeApi({ me: { ...LOCAL_ME, mode: "google", email: "ann@example.com", language: "th" } });
+  render(<MotionProvider><App /></MotionProvider>);
+  await screen.findByRole("heading", { name: /เวกเตอร์/ });
+  fireEvent.click(screen.getByRole("button", { name: "EN" }));
+  await screen.findByRole("heading", { name: /Vectors/ });
+  await waitFor(() => expect(bodiesFor(fn, "/api/me/preferences")).toEqual([{ language: "en" }]));
+  expect(localStorage.getItem("language")).toBeNull();
+});
+
+test("user menu closes on a click outside it", async () => {
+  fakeApi();
+  render(<MotionProvider><App /></MotionProvider>);
+  await screen.findByRole("heading", { name: /Vectors/ });
+  const profile = screen.getByRole("button", { name: "◉ LOCAL" });
+  fireEvent.click(profile);
+  fireEvent.mouseDown(screen.getByLabelText(/Motion/)); // inside the menu: stays open
+  expect(profile.getAttribute("aria-expanded")).toBe("true");
+  fireEvent.mouseDown(screen.getByRole("heading", { name: /Vectors/ }));
+  expect(profile.getAttribute("aria-expanded")).toBe("false");
 });

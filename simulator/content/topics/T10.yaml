@@ -159,4 +159,137 @@ mock_defense:
       - "Uses y_B = 1 - y_M and p_B = 1 - p_M with the reason for each"
       - "Arrives at the BCE term and the 1/N average"
       - "Checks with a numeric example or states the values match"
-th: null
+th:
+  title: Cross-entropy loss (categorical เทียบกับ binary)
+  lesson:
+    - body: >-
+        loss คือตัวเลขเดียวที่บอกว่า probability ที่ทำนายผิดมากเพียงใด การ train คือการทำให้มันลดลง
+        สำหรับ classification เราใช้ cross-entropy ซึ่งใช้ log ธรรมชาติ label เป็นแบบ one-hot:
+        $y = (1, 0)$ สำหรับ M และ $(0, 1)$ สำหรับ B สำหรับหนึ่งตัวอย่าง categorical cross-entropy
+        คือค่าลบของ log ของ probability ที่ให้กับ class จริง สำหรับ batch ที่มี $N$ ตัวอย่างให้หาค่าเฉลี่ย
+    - body: >-
+        ตัวอย่างการคำนวณ: class จริงคือ M ถ้า $p_M = 0.8$ loss คือ $-\ln 0.8 = 0.223$ ถ้า $p_M = 0.1$
+        จะเป็น $-\ln 0.1 = 2.303$ คำตอบที่ผิดแต่มั่นใจถูกลงโทษหนัก; $p_M = 1$ ที่สมบูรณ์แบบมีต้นทุน 0
+    - body: >-
+        โปรแกรม prediction ของโจทย์ต้องรายงาน binary cross-entropy:
+    - body: >-
+        เมื่อมี softmax output 2 ตัว ทั้งสองสูตรให้ตัวเลขเดียวกัน ให้ $y_n = 1$ สำหรับ M และ $p_n = p_M$
+        คือ output ของ M จาก softmax จะได้ $y_B = 1 - y_n$ และ $p_B = 1 - p_n$ ดังนั้นผลรวมสองพจน์ของ
+        categorical คือวงเล็บใน $E$ พอดี การ train ด้วย 'categoricalCrossentropy' (ตัวอย่างของโจทย์)
+        และประเมินด้วยสูตร BCE จึงวัดสิ่งเดียวกัน
+    - body: >-
+        ค่าอ้างอิงที่มีประโยชน์: model ที่ output 0.5 ให้ทุกตัวอย่างมี loss $\ln 2 = 0.693$
+        ตัวอย่างของโจทย์เริ่มที่ epoch 01 ด้วย loss 0.6882 ใกล้เคียงค่านี้: network
+        ที่ยังไม่ได้ train ก็เหมือนโยนเหรียญ
+    - body: >-
+        $\log(0)$ คือลบอนันต์ ถ้า probability ของ class จริงเป็น 0 พอดี loss จะกลายเป็น inf หรือ nan
+        ให้ clip probability ไว้ที่ $[\varepsilon, 1 - \varepsilon]$ เช่น $\varepsilon = 10^{-15}$ ก่อน
+        คำนวณ log
+    - body: >-
+        ทำไมไม่ใช้ mean squared error? Cross-entropy คือค่าลบของ log-likelihood ของ label และเมื่อ
+        ใช้ร่วมกับ softmax gradient เทียบกับ logit คือ $p - y$ อย่างง่าย (ดู T11) ส่วน
+        MSE gradient จะถูกคูณด้วยอนุพันธ์ของ softmax ซึ่งใกล้ 0 เมื่อ output อิ่มตัว (saturate)
+        network ที่ผิดแต่มั่นใจจึงเรียนรู้ช้า
+  quiz:
+    - id: T10-Q01
+      prompt: ตัวอย่างหนึ่งเป็น malignant และ network output p_M = 0.8 cross-entropy loss (log ธรรมชาติ) ของมันคือเท่าใด? ตอบ 3 ตำแหน่งทศนิยม
+      answer: 0.223
+      explanation: -ln(0.8) = 0.2231.
+    - id: T10-Q02
+      prompt: >-
+        คำนวณ BCE E ของโจทย์สำหรับ batch สองตัวอย่าง ตัวอย่างที่ 1 เป็น M (y = 1) ด้วย p = 0.9
+        ตัวอย่างที่ 2 เป็น B (y = 0) ด้วย p = 0.2 โดย p คือ probability ของ M ตอบ 3 ตำแหน่งทศนิยม
+      answer: 0.164
+      explanation: >-
+        ตัวอย่างที่ 1: -ln(0.9) = 0.1054 ตัวอย่างที่ 2: -ln(1 - 0.2) = -ln(0.8) = 0.2231
+        ค่าเฉลี่ย: (0.1054 + 0.2231) / 2 = 0.1643
+    - id: T10-Q03
+      prompt: network output p_M = 0.5 ให้ทุกตัวอย่าง cross-entropy loss ของมันคือเท่าใด?
+      choices: ["ln 2 ประมาณ 0.693", "0.5", "0", "1"]
+      answer: "ln 2 ประมาณ 0.693"
+      explanation: >-
+        -ln(0.5) = ln 2 = 0.693 สำหรับทุกตัวอย่าง ไม่ว่า label จะเป็นอะไร loss ของ epoch แรกในโจทย์
+        คือ 0.6882 ใกล้เคียงค่าฐานนี้
+    - id: T10-Q04
+      prompt: output layer ของคุณเป็น softmax 2 neuron (M, B) ในสูตร BCE ของโจทย์ p_n และ y_n คืออะไร?
+      choices:
+        - "p_n คือ softmax output ของ M, y_n เป็น 1 ถ้าตัวอย่างเป็น M และ 0 ถ้าเป็น B"
+        - "p_n คือค่าที่มากกว่าของ softmax output ทั้งสอง, y_n เป็น 1 เสมอ"
+        - "p_n คือ logit ดิบของ M, y_n เป็น 1 สำหรับ M"
+        - "p_n คือผลรวมของ output ทั้งสอง, y_n คือ label"
+      answer: "p_n คือ softmax output ของ M, y_n เป็น 1 ถ้าตัวอย่างเป็น M และ 0 ถ้าเป็น B"
+      explanation: >-
+        สูตรต้องใช้ probability ของ positive class ส่วน output ของ B คือ 1 - p_n
+        ซึ่งก็คือพจน์ (1 - p_n)
+    - id: T10-Q05
+      prompt: แสดงว่าเมื่อมี softmax output 2 ตัว categorical cross-entropy เท่ากับ binary cross-entropy ของโจทย์
+      answer: >-
+        สำหรับหนึ่งตัวอย่าง categorical CE คือ -(y_M log p_M + y_B log p_B) label แบบ one-hot ให้
+        y_B = 1 - y_M และ softmax ให้ p_B = 1 - p_M แทน y_n = y_M และ p_n = p_M จะได้
+        -(y_n log p_n + (1 - y_n) log(1 - p_n)) ซึ่งเป็นพจน์ภายในผลรวมของโจทย์ การเฉลี่ยบน N
+        ตัวอย่างให้ E
+      rubric:
+        - "เขียน CE แบบ categorical สองคลาส: -(y_M log p_M + y_B log p_B)"
+        - "ใช้ y_B = 1 - y_M (label แบบ one-hot) และ p_B = 1 - p_M (softmax output รวมกันได้ 1)"
+        - "แทน y_n = y_M และ p_n = p_M เพื่อให้ได้ -(y_n log p_n + (1 - y_n) log(1 - p_n))"
+        - "การเฉลี่ยบน N ตัวอย่างให้ E ของโจทย์"
+      explanation: แทนค่าสองครั้ง ซึ่งทั้งสองมาจากการที่ output และ label รวมกันได้ 1
+    - id: T10-Q06
+      prompt: ตัวอย่าง malignant ได้ p_M = 0 พอดี (ใน floating point) loss เกิดอะไรขึ้น และวิธีแก้คืออะไร?
+      choices:
+        - "-log(0) เป็นอนันต์ ดังนั้น loss กลายเป็น inf หรือ nan; clip p ไว้ที่ [eps, 1 - eps] ก่อน log"
+        - "loss เป็น 0 เพราะ network มั่นใจ"
+        - "loss เป็น 1 ซึ่งเป็นค่าสูงสุด"
+        - "ไม่มีอะไร; numpy ถือว่า log(0) เป็น 0"
+      answer: "-log(0) เป็นอนันต์ ดังนั้น loss กลายเป็น inf หรือ nan; clip p ไว้ที่ [eps, 1 - eps] ก่อน log"
+      explanation: >-
+        numpy คืน -inf สำหรับ log(0) พร้อมคำเตือน และ 0 * -inf ให้ nan การ clip ทำให้ loss
+        มีค่าจำกัด
+    - id: T10-Q07
+      prompt: ตัวอย่าง benign (y = 0) ได้ p_M = 0.3 พจน์ BCE ของมันคือเท่าใด? ตอบ 3 ตำแหน่งทศนิยม
+      answer: 0.357
+      explanation: เมื่อ y = 0 เหลือเพียงพจน์ที่สอง -ln(1 - 0.3) = -ln(0.7) = 0.3567
+    - id: T10-Q08
+      prompt: ทำไมจึงใช้ cross-entropy แทน mean squared error กับ softmax output?
+      answer: >-
+        Cross-entropy คือค่าลบของ log-likelihood ของ label ภายใต้การแจกแจงที่ทำนาย ดังนั้นการ
+        minimise มันคือ maximum likelihood เมื่อใช้ร่วมกับ softmax gradient เทียบกับ logit คือ
+        p - y: ใหญ่เมื่อการทำนายผิดมาก ส่วน MSE gradient จะมีอนุพันธ์ของ
+        softmax ด้วย ซึ่งไปสู่ 0 เมื่อ output อิ่มตัว (saturate) network ที่ผิดแต่มั่นใจ
+        จึงแทบไม่ได้รับสัญญาณ Cross-entropy ยังลงโทษความผิดพลาดที่มั่นใจหนักกว่ามาก (-ln 0.01 = 4.6)
+      rubric:
+        - "Cross-entropy คือค่าลบของ log-likelihood ของ label ดังนั้นการ minimise มันคือ maximum likelihood"
+        - "เมื่อใช้ร่วมกับ softmax gradient เทียบกับ logit คือ p - y ซึ่งใหญ่เมื่อการทำนายผิดมาก"
+        - "กับ MSE gradient มีอนุพันธ์ของ softmax ซึ่งไปสู่ 0 เมื่อ output อิ่มตัว (saturate) network ที่ผิดแต่มั่นใจจึงแทบไม่ได้รับสัญญาณ"
+        - "Cross-entropy ลงโทษความผิดพลาดที่มั่นใจหนักกว่ามาก (เช่น -ln 0.01 = 4.6)"
+      explanation: 'คาดว่าจะถูกถามต่อจากคำถาม "คุณใช้ loss ตัวไหน"'
+  mock_defense:
+    - id: T10-M01
+      prompt: คุณ train ด้วย loss ตัวไหน และตัวเลข BCE ที่โปรแกรม prediction ของคุณพิมพ์ออกมาหมายถึงอะไรกันแน่?
+      model_answer: >-
+        ผม train ด้วย categorical cross-entropy: สำหรับแต่ละตัวอย่าง คือค่าลบของ log ของ probability
+        ที่ softmax ให้กับ class จริง เฉลี่ยบน batch โปรแกรม prediction รายงาน BCE ของโจทย์
+        E = -1/N sum [y log p + (1 - y) log(1 - p)] โดย p คือ softmax output ของ M และ
+        y = 1 สำหรับ M มันคือ "ความประหลาดใจ" เฉลี่ยของ model บนชุดข้อมูลนั้น: 0 คือสมบูรณ์แบบ ln 2 = 0.693 คือ
+        คะแนนของ model ที่โยนเหรียญ และยิ่งต่ำยิ่งดี ต่างจาก accuracy ตรงที่มันวัดด้วยว่า
+        การทำนายที่ถูกมั่นใจเพียงใด ผม clip p เพื่อหลีกเลี่ยง log(0)
+      rubric:
+        - "ระบุ loss ที่ใช้ train และให้สูตร"
+        - "ระบุว่า p_n คือ softmax output ของ M และ y_n = 1 สำหรับ M"
+        - "ตีความค่า: 0 คือสมบูรณ์แบบ ประมาณ 0.693 คือระดับสุ่ม ยิ่งต่ำยิ่งดี"
+        - "กล่าวถึงการ clip เพื่อหลีกเลี่ยง log(0)"
+    - id: T10-M02
+      prompt: >-
+        คุณ train ด้วย categoricalCrossentropy แต่โจทย์ประเมินด้วย binary cross-entropy
+        คุณกำลังวัดสองสิ่งที่ต่างกันหรือไม่? พิสูจน์คำตอบของคุณ
+      model_answer: >-
+        ไม่ใช่ สำหรับ softmax 2 output ทั้งสองเหมือนกัน Categorical CE ต่อหนึ่งตัวอย่างคือ
+        -(y_M log p_M + y_B log p_B) label แบบ one-hot ให้ y_B = 1 - y_M; softmax output รวมกันได้ 1 จึงได้
+        p_B = 1 - p_M แทนค่าจะได้ -(y log p + (1 - y) log(1 - p)) โดย y = y_M และ p = p_M
+        ซึ่งเป็นพจน์ของโจทย์ การเฉลี่ยบน N ให้ E ตัวอย่างเช่น ตัวอย่าง B ที่ p_M = 0.3
+        มีต้นทุน -ln 0.7 = 0.357 ทั้งสองแบบ
+      rubric:
+        - "เขียน categorical CE สำหรับสองคลาส"
+        - "ใช้ y_B = 1 - y_M และ p_B = 1 - p_M พร้อมเหตุผลของแต่ละอย่าง"
+        - "ได้พจน์ BCE และค่าเฉลี่ย 1/N"
+        - "ตรวจสอบด้วยตัวอย่างตัวเลขหรือระบุว่าค่าตรงกัน"

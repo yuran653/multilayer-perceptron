@@ -177,4 +177,143 @@ mock_defense:
       - "Gives the delta recursion with W^T and f'(z), naming it as the chain rule"
       - "Updates only after gradients are computed with the forward-pass weights"
       - "Explains the effect of a missing f' (wrong gradient) and how to detect it (gradient check)"
-th: null
+th:
+  title: Backpropagation (delta ต่อ layer; softmax + cross-entropy ให้ p - y)
+  lesson:
+    - body: >-
+        Backpropagation คำนวณ gradient ของ loss เทียบกับ weight ทุกตัว โดยใช้ chain rule จาก output
+        ย้อนกลับไปยัง input สัญลักษณ์สำหรับ batch ขนาด $N$ แถว: layer $l$ คำนวณ
+        $z^l = a^{l-1} W^l + b^l$ และ $a^l = f(z^l)$ โดย $W^l$ มีขนาด $(n_{l-1}, n_l)$ เช่นเดียวกับ
+        matrix (3, 4) ของโจทย์ระหว่าง neuron 3 และ 4 ตัว output คือ $p = \mathrm{softmax}(z^L)$ delta ของ layer
+        คือ gradient ของ loss เทียบกับ pre-activation ของมัน: $\delta^l = \partial L / \partial z^l$
+    - body: >-
+        ขั้นที่ 1, delta ของ output สำหรับหนึ่งตัวอย่าง $L = -\sum_k y_k \log p_k$ ดังนั้น:
+    - body: >-
+        ขั้นสุดท้ายใช้ $\sum_k y_k = 1$ (one-hot) ดังนั้น $\delta^L = p - y$: error คือ prediction
+        ลบค่าจริงอย่างง่าย และโค้ดไม่ต้องคำนวณ Jacobian ของ softmax เลย
+    - body: "ขั้นที่ 2, gradient ของ layer $l$ เฉลี่ยบน batch (แถว):"
+    - body: >-
+        ตรวจสอบขนาด: $(n_{l-1}, N)$ คูณ $(N, n_l)$ ได้ $(n_{l-1}, n_l)$ ซึ่งเป็นขนาดของ $W^l$
+    - body: "ขั้นที่ 3, ส่ง delta ย้อนไปหนึ่ง layer นี่คือ chain rule: ผ่าน $W$ แล้วผ่าน $f$"
+    - body: >-
+        ทำขั้นที่ 2 และ 3 ซ้ำลงไปจนถึง hidden layer แรก การย้อนกลับนำ delta แต่ละตัวมาใช้ซ้ำ
+        ดังนั้น gradient ทั้งหมดมีต้นทุนประมาณหนึ่ง forward pass forward pass ต้อง cache $a^l$
+        ทุกตัว (และ $z^l$) คำนวณ delta ทั้งหมดด้วย weight ปัจจุบันก่อนอัปเดตตัวใดตัวหนึ่ง
+    - body: >-
+        ตัวอย่างการคำนวณ $p = (0.7, 0.3)$, $y = (1, 0)$ ดังนั้น $\delta^L = (-0.3, 0.3)$ hidden neuron แบบ
+        sigmoid ที่มี $a = 0.5$ มี weight $(0.4, -0.2)$ ไปยัง output สองตัว gradient ของ weight ไปยัง output 1:
+        $0.5 \times -0.3 = -0.15$ delta ของมัน: $(-0.3 \times 0.4 + 0.3 \times -0.2) \times 0.5 \times 0.5 = -0.18 \times 0.25 = -0.045$
+  quiz:
+    - id: T11-Q01
+      prompt: >-
+        softmax output p = (0.7, 0.3) บน class (M, B) ตัวอย่างเป็น M และ loss คือ
+        categorical cross-entropy delta (dL/dz) ของ output neuron M คือเท่าใด?
+      answer: -0.3
+      explanation: delta = p - y = 0.7 - 1 = -0.3 neuron B ได้ 0.3 - 0 = 0.3
+    - id: T11-Q02
+      prompt: >-
+        hidden neuron หนึ่งตัวให้ output a = 0.6 สำหรับหนึ่งตัวอย่าง output neuron ที่มันป้อนให้มี delta -0.3
+        dL/dw ของ weight ที่เชื่อมทั้งสองคือเท่าใด (batch ขนาด 1)?
+      answer: -0.18
+      explanation: dL/dw = a x delta = 0.6 x -0.3 = -0.18
+    - id: T11-Q03
+      prompt: >-
+        delta ของ output คือ (-0.3, 0.3) hidden neuron แบบ sigmoid มี activation a = 0.5 และ weight
+        0.4 และ -0.2 ไปยัง output สองตัว delta ของ hidden neuron ตัวนี้คือเท่าใด? ตอบ 3 ตำแหน่งทศนิยม
+      answer: -0.045
+      explanation: >-
+        ผลรวมถ่วงน้ำหนักของ delta: -0.3 x 0.4 + 0.3 x -0.2 = -0.12 - 0.06 = -0.18
+        อนุพันธ์ของ sigmoid: 0.5 x (1 - 0.5) = 0.25 Delta: -0.18 x 0.25 = -0.045
+    - id: T11-Q04
+      prompt: W เชื่อม layer 24 neuron กับ output 2 neuron ขนาด (24, 2) และ batch size คือ 8 ขนาดของ dL/dW คือเท่าใด?
+      choices: ["(24, 2)", "(8, 2)", "(8, 24)", "(2, 24)"]
+      answer: "(24, 2)"
+      explanation: >-
+        gradient มีขนาดเท่ากับ parameter เสมอ (a^{l-1})^T คือ (24, 8), delta คือ (8, 2) และ
+        ผลคูณของมันคือ (24, 2): มิติของ batch ถูกรวมออกไป
+    - id: T11-Q05
+      prompt: ใน delta^{l-1} = (delta^l W^T) * f'(z^{l-1}) chain rule ปรากฏที่ใด?
+      choices:
+        - "แต่ละตัวประกอบคือหนึ่งข้อต่อ: dz^l/da^{l-1} = W และ da^{l-1}/dz^{l-1} = f'(z^{l-1}) คูณเข้ากับ dL/dz^l ที่เข้ามา"
+        - "เฉพาะใน f'(z^{l-1}); พจน์ W^T เป็นการ normalisation"
+        - "ไม่ปรากฏ; backpropagation มาแทนที่ chain rule"
+        - "เฉพาะที่ output layer ใน p - y"
+      answer: "แต่ละตัวประกอบคือหนึ่งข้อต่อ: dz^l/da^{l-1} = W และ da^{l-1}/dz^{l-1} = f'(z^{l-1}) คูณเข้ากับ dL/dz^l ที่เข้ามา"
+      explanation: >-
+        dL/dz^{l-1} = dL/dz^l * dz^l/da^{l-1} * da^{l-1}/dz^{l-1} Backprop คือผลคูณนี้ที่คำนวณ
+        ทีละ layer จาก output
+    - id: T11-Q06
+      prompt: พิสูจน์ว่าทำไม delta ของ output จึงเป็น p - y สำหรับ softmax กับ categorical cross-entropy
+      answer: >-
+        L = -sum_k y_k log p_k ดังนั้น dL/dp_k = -y_k / p_k Jacobian ของ softmax คือ
+        dp_k/dz_j = p_k(1[k=j] - p_j): p_j(1 - p_j) บนเส้นทแยงมุม, -p_k p_j นอกเส้นทแยงมุม Chain rule:
+        dL/dz_j = sum_k (-y_k / p_k) p_k (1[k=j] - p_j) = sum_k -y_k (1[k=j] - p_j) = -y_j + p_j sum_k y_k
+        เมื่อ label เป็น one-hot sum_k y_k = 1 ดังนั้น dL/dz_j = p_j - y_j
+      rubric:
+        - "เริ่มจาก L = -sum_k y_k log p_k และ dL/dp_k = -y_k / p_k"
+        - "ใช้ Jacobian เต็มของ softmax dp_k/dz_j = p_k(1[k=j] - p_j) รวมพจน์ -p_k p_j นอกเส้นทแยงมุม"
+        - "ใช้ chain rule เป็นผลรวมบน k เพื่อให้ได้ -y_j + p_j sum_k y_k"
+        - "ใช้ sum_k y_k = 1 (one-hot) เพื่อสรุปว่า dL/dz_j = p_j - y_j"
+      explanation: พจน์ Jacobian นอกเส้นทแยงมุมคือสิ่งที่ทำให้พจน์ p_j sum_k y_k ปรากฏ; ถ้าข้ามไปจะได้ผลที่ผิด
+    - id: T11-Q07
+      prompt: forward pass ต้องเก็บอะไรไว้ในหน่วยความจำเพื่อให้ backpropagation ทำงานได้?
+      choices:
+        - "activation a^l (และ pre-activation z^l) ของทุก layer"
+        - "เฉพาะค่า loss สุดท้าย"
+        - "เฉพาะ output probability p"
+        - "gradient จาก batch ก่อนหน้า"
+      answer: "activation a^l (และ pre-activation z^l) ของทุก layer"
+      explanation: >-
+        dL/dW^l ต้องใช้ a^{l-1} และ f'(z^{l-1}) ต้องใช้ z^{l-1} (สำหรับ sigmoid a^{l-1} ก็พอ
+        เพราะอนุพันธ์คือ a(1 - a))
+    - id: T11-Q08
+      prompt: คุณอัปเดต W^l ทันทีหลังคำนวณ gradient ของมัน แล้วใช้ W^l ใหม่คำนวณ delta^{l-1} อะไรผิด?
+      choices:
+        - "delta^{l-1} ต้องใช้ weight ที่ก่อให้เกิด forward pass; เมื่อใช้ W^l ที่อัปเดตแล้ว gradient ก็ไม่ใช่ gradient ของ loss นี้อีกต่อไป"
+        - "ไม่มีอะไรผิด; ลำดับไม่สำคัญ"
+        - "ขนาดไม่ตรงกันอีกต่อไป"
+        - "gradient ของ bias กลายเป็นศูนย์"
+      answer: "delta^{l-1} ต้องใช้ weight ที่ก่อให้เกิด forward pass; เมื่อใช้ W^l ที่อัปเดตแล้ว gradient ก็ไม่ใช่ gradient ของ loss นี้อีกต่อไป"
+      explanation: >-
+        chain rule ถูกประเมินที่จุดปัจจุบัน คำนวณ gradient ทั้งหมดก่อน (หรือคำนวณ
+        delta^{l-1} ก่อนเขียนทับ W^l) แล้วจึงอัปเดต
+  mock_defense:
+    - id: T11-M01
+      prompt: >-
+        พิสูจน์บนกระดานว่าทำไม error ที่ output layer ของคุณจึงเป็น p - y เริ่มจาก loss
+        อย่าข้ามอนุพันธ์ของ softmax และบอกว่าคุณใช้สมมติฐานอะไรตอนท้าย
+      model_answer: >-
+        สำหรับหนึ่งตัวอย่าง L = -sum_k y_k log p_k โดย p = softmax(z) ก่อนอื่น dL/dp_k = -y_k / p_k แต่ละ
+        p_k ขึ้นกับทุก logit z_j ดังนั้นผมต้องใช้ Jacobian เต็มของ softmax:
+        dp_k/dz_j = p_k(1 - p_j) ถ้า k = j และ -p_k p_j ในกรณีอื่น เขียนเป็น p_k(1[k=j] - p_j) ด้วย
+        chain rule dL/dz_j = sum_k (-y_k / p_k) p_k (1[k=j] - p_j) = -y_j + p_j sum_k y_k สมมติฐานคือ
+        label เป็นการแจกแจงที่รวมกันได้ 1 (one-hot) ผลจึงเป็น
+        p_j - y_j ความหมาย: error คือ prediction ลบค่าจริง มีขอบเขตใน [-1, 1] และใหญ่เมื่อ
+        network ผิดแต่มั่นใจ ในโค้ดผมจึงไม่คำนวณ Jacobian เลย; delta ของ output
+        คือ p - y และเมื่อใช้ค่าเฉลี่ยของ batch ผมหาร gradient ของ weight ด้วย N
+      rubric:
+        - "เขียน loss และ dL/dp_k = -y_k / p_k"
+        - "ให้ Jacobian เต็มของ softmax รวมพจน์ -p_k p_j นอกเส้นทแยงมุม"
+        - "ใช้ chain rule เป็นผลรวมบน k ไม่ใช่เฉพาะพจน์บนเส้นทแยงมุม"
+        - "ใช้ sum_k y_k = 1 และระบุว่าเป็นสมมติฐาน"
+        - "ตีความ p - y และบอกว่าโค้ดใช้มันโดยตรง"
+    - id: T11-M02
+      prompt: >-
+        พาผมดู backward pass เต็มหนึ่งรอบของ network ของคุณบน mini-batch: ปริมาณอะไร ขนาดเท่าใด
+        ลำดับใด chain rule อยู่ที่ไหน? และจะเกิดอะไรขึ้นถ้าคุณลืมอนุพันธ์ของ activation?
+      model_answer: >-
+        forward pass cache a^0 = X (N, 30) และ z^l กับ a^l ทุกตัว ที่ output delta^L = p - y
+        ขนาด (N, 2) สำหรับแต่ละ layer จากสุดท้ายไปแรก: dW^l = (a^{l-1})^T delta^l / N ขนาด
+        (n_{l-1}, n_l) เหมือน W^l; db^l = ค่าเฉลี่ยของ delta^l บนแถว ขนาด (n_l,) จากนั้น ถ้า l ไม่ใช่
+        layer แรก delta^{l-1} = (delta^l (W^l)^T) * f'(z^{l-1}) แบบ elementwise; สำหรับ sigmoid
+        f' = a(1 - a) บรรทัดนั้นคือ chain rule: dz^l/da^{l-1} = W^l และ da^{l-1}/dz^{l-1} = f'
+        ผมใช้ weight จาก forward pass และอัปเดตหลังจากคำนวณ gradient ทั้งหมดแล้วเท่านั้น
+        การลืม f' คือการคำนวณ gradient ของ network เชิงเส้นอีกตัวหนึ่ง การอัปเดตจึงไม่
+        ลด loss จริงอย่างเชื่อถือได้ และการ train หยุดชะงักหรือ diverge การตรวจสอบ gradient เชิงตัวเลข
+        (L(w + e) - L(w - e)) / 2e จะจับได้
+      rubric:
+        - "เริ่มจากค่าที่ cache จาก forward และ delta^L = p - y ขนาด (N, 2)"
+        - "ให้ dW = a^T delta / N และ db เป็นค่าเฉลี่ยของแถว โดยขนาดตรงกับ parameter"
+        - "ให้การวนซ้ำของ delta ด้วย W^T และ f'(z) และระบุว่าเป็น chain rule"
+        - "อัปเดตหลังคำนวณ gradient ด้วย weight ของ forward pass เท่านั้น"
+        - "อธิบายผลของการขาด f' (gradient ผิด) และวิธีตรวจจับ (gradient check)"

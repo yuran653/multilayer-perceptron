@@ -128,4 +128,74 @@ mock_defense:
       - "Equivalent to a constant-1 neuron with its own weights"
       - "Shifts the threshold / boundary away from the origin"
       - "Learned by gradient descent like the weights"
-th: null
+th:
+  title: Dense layer, shape ของเมทริกซ์ weight, bias ในฐานะ neuron
+  lesson:
+    - body: >-
+        ใน dense layer (fully connected) ทุก neuron ของ layer หนึ่งเชื่อมต่อกับทุก neuron ของ layer ถัดไป subject เก็บ weight จาก layer $l_j$ ไปยัง layer $l_{j+1}$ ไว้ในเมทริกซ์เดียวที่มี shape (จำนวน neuron ใน $l_j$, จำนวน neuron ใน $l_{j+1}$): จาก 3 neuron ไปยัง 4 neuron คือ (3, 4) entry $(i, k)$ คือ weight จาก neuron $i$ ไปยัง neuron $k$
+    - body: >-
+        bias ตามที่ subject กล่าว คือ neuron พิเศษที่ไม่มี input และ output เป็น 1 เสมอ เชื่อมต่อกับทุก neuron ของ layer ถัดไป weight ขาออกของมันก่อให้เกิดเวกเตอร์ $b$ ที่มีหนึ่ง entry ต่อหนึ่ง neuron ของ layer ถัดไป การเก็บ $b$ แยกต่างหาก หรือการต่อค่าคงที่ 1 เข้ากับ input และเพิ่มอีกหนึ่งแถวให้ $W$ เป็นการคำนวณเดียวกัน
+    - body: >-
+        $A$ คือ batch ของ $B$ ตัวอย่าง หนึ่งตัวอย่างต่อหนึ่งแถว $b$ ถูกบวกเข้ากับทุกแถว (numpy broadcasting) layer ที่มี input $n_l$ ตัวและ neuron $n_{l+1}$ ตัว มี weight $n_l \cdot n_{l+1}$ ตัวและ bias $n_{l+1}$ ตัว
+    - body: >-
+        ตัวอย่างที่คำนวณสำหรับโปรเจกต์นี้: 30 input feature, hidden layer สองชั้นชั้นละ 24 (subject กำหนดให้มี hidden layer อย่างน้อยสองชั้นเป็นค่าเริ่มต้น) และ output neuron 2 ตัว ("perfect for binary classification") shape: $W_1$ (30, 24), $W_2$ (24, 24), $W_3$ (24, 2) พารามิเตอร์: $30 \cdot 24 + 24 = 744$, $24 \cdot 24 + 24 = 600$, $24 \cdot 2 + 2 = 50$ รวม 1394 input layer เพียงเก็บ feature ไว้ มันไม่มี weight ของตัวเอง
+    - body: >-
+        โค้ดบางแบบเก็บ $W$ ในรูป transpose คือ $(n_{l+1}, n_l)$ และคำนวณ $W a + b$ สำหรับเวกเตอร์คอลัมน์ $a$ หนึ่งตัว ทั้งสองข้อตกลงถูกต้อง การปะปนกันคือบั๊กเรื่อง shape ที่พบบ่อยที่สุด
+  quiz:
+    - id: T07-Q01
+      prompt: "ตามข้อตกลงของ subject เมทริกซ์ weight จาก layer ที่มี 30 neuron ไปยัง layer ที่มี 24 neuron มี shape อะไร?"
+      choices: ["(30, 24)", "(24, 30)", "(31, 24)", "(30, 30)"]
+      answer: "(30, 24)"
+      explanation: "(จำนวน neuron ของ layer ต้นทาง, จำนวน neuron ของ layer ถัดไป) เหมือน (3, 4) สำหรับ 3 -> 4 ใน subject"
+    - id: T07-Q02
+      prompt: "dense layer จาก 24 neuron ไปยัง 2 neuron มีพารามิเตอร์ (weight บวก bias) กี่ตัว?"
+      answer: 50
+      explanation: "24 * 2 = 48 weight บวก bias 2 ตัว"
+    - id: T07-Q03
+      prompt: "network 30 -> 24 -> 24 -> 2 เป็น dense ทั้งหมดและมี bias มีพารามิเตอร์รวมกี่ตัว?"
+      answer: 1394
+      explanation: "744 + 600 + 50 = 1394"
+    - id: T07-Q04
+      prompt: "subject อธิบาย bias ว่าอย่างไร?"
+      choices:
+        - "neuron พิเศษที่ไม่มี input และ output เป็น 1 เสมอ เชื่อมต่อกับทุก neuron ของ layer ถัดไป"
+        - "neuron ที่ output เป็นค่าเฉลี่ยของ layer ของมัน"
+        - "ค่าคงที่ตายตัวที่บวกเข้าไปใน loss"
+        - "weight ที่ใช้ร่วมกันในทุก layer"
+      answer: "neuron พิเศษที่ไม่มี input และ output เป็น 1 เสมอ เชื่อมต่อกับทุก neuron ของ layer ถัดไป"
+      explanation: "Subject I.2 weight ของ connection เหล่านั้นคือค่า bias ที่เรียนรู้"
+    - id: T07-Q05
+      prompt: "A มี shape (8, 24), W มี shape (24, 24), b มี shape (24,) A W + b มี shape อะไร?"
+      choices: ["(8, 24)", "(24, 24)", "(8, 48)", "Error: b ไม่ตรงกัน"]
+      answer: "(8, 24)"
+      explanation: "A W คือ (8, 24) b ถูก broadcast และบวกเข้ากับแต่ละแถวทั้ง 8 แถว"
+    - id: T07-Q06
+      prompt: "\"dense\" (fully connected) หมายความว่าอย่างไร และ input layer มี weight หรือไม่?"
+      answer: >-
+        ทุก neuron ของ layer หนึ่งได้รับ connection ที่มี weight จากทุก neuron ของ layer ก่อนหน้า (บวก bias) ดังนั้น weight ระหว่างสอง layer จึงเป็นเมทริกซ์เต็มที่ไม่มี entry ที่เป็นศูนย์โดยการออกแบบ input layer ไม่มี weight: มันเพียงนำเสนอค่า feature ให้ hidden layer แรก เมทริกซ์ weight ตัวแรกเป็นของ connection ระหว่าง input -> hidden 1
+      rubric:
+        - "Dense: ทุก neuron ได้รับ connection ที่มี weight จากทุก neuron ของ layer ก่อนหน้า (บวก bias)"
+        - "weight ระหว่างสอง layer ก่อให้เกิดเมทริกซ์เต็ม"
+        - "input layer ไม่มี weight มันเพียงนำเสนอค่า feature"
+        - "เมทริกซ์ weight ตัวแรกเป็นของ connection ระหว่าง input -> hidden layer 1"
+      explanation: "การนับ weight ต่อ connection ระหว่าง layer ช่วยเลี่ยงข้อผิดพลาดแบบ off-by-one จากการให้ input layer มีเมทริกซ์"
+  mock_defense:
+    - id: T07-M01
+      prompt: "จงอธิบาย topology ของ network ของคุณและ shape ของเมทริกซ์ weight แต่ละตัว"
+      model_answer: >-
+        input layer 30 feature, dense hidden layer สองชั้นชั้นละ 24 neuron และ output layer ที่มี softmax neuron 2 ตัว เมทริกซ์ weight คือ (30, 24), (24, 24) และ (24, 2) โดยมีเวกเตอร์ bias ขนาด 24, 24 และ 2 entry รวมพารามิเตอร์ 1394 ตัว แต่ละเมทริกซ์เป็น (จำนวน neuron ใน layer ก่อนหน้า, จำนวน neuron ใน layer ถัดไป) ตามตัวอย่าง (3, 4) ของ subject ดังนั้น batch (B, 30) จะไหลไปเป็น (B, 24), (B, 24) แล้ว (B, 2) ขนาดเหล่านี้มาจากไฟล์ configuration หรืออาร์กิวเมนต์ CLI ของผม
+      rubric:
+        - "ระบุ layer พร้อมขนาด โดยมี hidden layer อย่างน้อยสองชั้น"
+        - "ให้ shape ของเมทริกซ์ weight แต่ละตัวตามข้อตกลงที่สม่ำเสมอ"
+        - "กล่าวถึงเวกเตอร์ bias"
+        - "แสดง shape ของ batch ที่ไหลผ่าน"
+        - "topology ตั้งค่าได้ (ไฟล์หรืออาร์กิวเมนต์)"
+    - id: T07-M02
+      prompt: "subject เรียก bias ว่า neuron ที่ output เป็น 1 คุณ implement มันอย่างไร และมันมีประโยชน์อย่างไร?"
+      model_answer: >-
+        ผมเก็บเวกเตอร์ bias หนึ่งตัวต่อหนึ่ง layer โดยมีหนึ่งค่าต่อ neuron และบวกหลังผลคูณเมทริกซ์: Z = A W + b ซึ่งเท่ากับ neuron ที่ output คงที่เป็น 1 เชื่อมต่อกับทุก neuron ของ layer ถัดไป โดย weight ของ connection เหล่านั้นคือ b bias ทำให้ neuron เลื่อนเกณฑ์ของมันได้: weighted sum ไม่ถูกบังคับให้เป็น 0 เมื่อ input เป็น 0 ดังนั้น decision boundary จึงไม่จำเป็นต้องผ่านจุดกำเนิด มันถูกเรียนรู้ด้วย gradient descent เหมือน weight โดยมี gradient เท่ากับผลรวมของ delta ของ layer เหนือ batch
+      rubric:
+        - "เวกเตอร์ bias ที่มีความยาวเท่ากับจำนวน neuron ของ layer"
+        - "เทียบเท่ากับ neuron ค่าคงที่ 1 ที่มี weight ของตัวเอง"
+        - "เลื่อนเกณฑ์ / ขอบเขตออกจากจุดกำเนิด"
+        - "เรียนรู้ด้วย gradient descent เหมือน weight"

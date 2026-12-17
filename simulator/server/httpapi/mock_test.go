@@ -8,7 +8,7 @@ import (
 
 // R-sim-practice-07.a, R-sim-accounts-05.a: the mock-defense endpoints need a session and a
 // matching Origin, keep sessions per user, cap the answer at 4000 characters and serve only the
-// fixture's stored question.
+// fixture's stored question, in ?lang=th its Thai text.
 func TestMockEndpoints(t *testing.T) {
 	g := newGoogle(t)
 	g.st.AddWhitelist("a@example.com", t0)
@@ -24,6 +24,10 @@ func TestMockEndpoints(t *testing.T) {
 	v := decode(t, body)
 	if code != 200 || v["step"] != "answer" || !strings.Contains(body, `"prompt":"Walk me through it."`) || strings.Contains(body, "Layer by layer") {
 		t.Fatalf("start: %d %s", code, body)
+	}
+	if code, body := call(t, g.h, "POST", "/api/mock/start?lang=th", "", a); code != 200 ||
+		!strings.Contains(body, `"lang":"th"`) || !strings.Contains(body, `"prompt":"อธิบายทีละขั้น"`) {
+		t.Fatalf("start in Thai: %d %s", code, body)
 	}
 	answer := fmt.Sprintf("/api/mock/%v/answer", v["session"])
 	grade := fmt.Sprintf("/api/mock/%v/grade", v["session"])
