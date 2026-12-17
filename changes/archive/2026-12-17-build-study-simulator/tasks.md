@@ -117,11 +117,14 @@ SDD trial (Stage 3, 2026-12-17): in a throwaway copy, a `[verified]` criterion l
 
 - [x] 33. Thai content: claude-sonnet-5-5 writes the `th` block of all 28 topics (technical terms stay English); EN/TH toggle in the header; Noto Sans Thai fallback. (criteria: R-sim-route-06.a, .b)
   Check: `(cd simulator && go test ./server/catalog/...)` and `(cd simulator/web && npm test)` pass.
-- [ ] 34. M5 gate: local preflight; PR `sim-m5-thai` -> `simulator-dev` green; Thai approved as in Gates; Gate and CI rule above.
+- [x] 34. M5 gate: local preflight; PR `sim-m5-thai` -> `simulator-dev` green; Thai approved as in Gates; Gate and CI rule above.
   Check: Gates row M5 approved.
 - [ ] Final: on `sim-final`, run every AGENTS command and the live checklist below; archive (merge the four deltas into `specs/`, set statuses, add `specs/INDEX.md` rows with Code paths, move this folder to `changes/archive/YYYY-MM-DD-build-study-simulator/`). The archive commit message carries `proposal.md`'s `New capability:` line word for word (the move is a rename, so the check would otherwise miss it). `sh scripts/sdd-check.sh --strict --diff origin/main` passes with no error; gitleaks clean; PR into `main`, final-merge gate per the rule above; delete `sim-final` and `simulator-dev`.
+  Status 2026-12-17 on `sim-final`: done: every AGENTS command passes, `gofmt -l` is clean, the four deltas are merged into `specs/` (every criterion `[verified]` except R-sim-route-07.f, `[untested: manual layout check]`), `specs/INDEX.md` has the four rows, this folder is moved, `sdd-check.sh --strict --diff origin/main` has no error, gitleaks is clean. Not done: the PR into `main`, the final-merge gate, the branch deletions, and the whole live checklist below, which needs items only the user can supply. The box stays unticked until those are done.
 
 ## Live verification (needs items only the user can supply)
+
+NOT DONE at archive time (2026-12-17). Every item below still needs the user: the Google OAuth client, the admin and whitelist emails, the OpenRouter key and its credit limit, mkcert, the live sign-in and LLM checks, and one `llm-eval` run per pinned provider. The automated tests cover the same behavior against fakes (fake OIDC server, fake OpenRouter server).
 
 Supplied by the user:
 
@@ -139,6 +142,6 @@ Then check:
 
 ## Handoff
 
-- **Current step:** M5 gate approved by gemini-4-hydrogen on 08793e0 (no blocking issues). Next: merge PR 10 into `simulator-dev`, then `sim-final` (merge main if moved, run all AGENTS commands, archive, PR into main, delegated reviewer gate). Hydrogen non-blocking notes: Thai term drift across topics (subject vs โจทย์, model/network kept English in T01-T14 and transliterated in T15-T21, matrix/vector, shape); T22 training settings reads as default settings; T08 hidden layer wording. Open carry-forward: placement quiz and sidebar titles stay English; JS bundle over 500 kB; Origin check only https://localhost on the configured port; M4 live checks.
-- **Last passing check:** go vet, gofmt -l (clean), go test, go test -race ./server/mock/... ./server/llm/... ./server/httpapi/..., tsc, npm test, build.sh, sdd-check, sdd-check --strict --diff origin/main (only the open-change-folder error) (2026-12-17, M5 task 33).
-- **Blockers / gotchas:** milestone code must not merge into `main` before archive (see Branching). Simulator commands in `AGENTS.md` work from task 1 on. A content line starting with `skip` (today `simulator/content/topics/T11.yaml:137`, in T11-M01's prompt) trips the C-06 skip detector of `sdd-check.sh --diff` on any PR that changes it; task 7 rewraps it.
+- **Current step:** Archived on `sim-final` (2026-12-17). Next: commit with the `New capability:` line of `proposal.md`, PR `sim-final` into `main`, final-merge gate by the delegated reviewer, merge, delete `sim-final` and `simulator-dev`. Then the user does the live verification checklist above. Carry-forward (not blocking): Thai term drift across topics noted by the M5 gate; placement quiz and sidebar titles stay English; JS bundle over 500 kB; Origin check accepts only https://localhost on the configured port.
+- **Last passing check:** build.sh, go vet, gofmt -l (clean), go test, tsc, npm test, sdd-check --strict --diff origin/main (no error), gitleaks (2026-12-17, archive on `sim-final`).
+- **Blockers / gotchas:** live verification needs the user's Google OAuth client, OpenRouter key with a credit limit, mkcert and admin email; none of it is done.
