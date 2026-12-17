@@ -49,11 +49,11 @@ SDD trial (Stage 3, 2026-12-17): in a throwaway copy, a `[verified]` criterion l
   Check: `(cd simulator && go test ./server/catalog/...)` passes on fixtures, with a fixture per rule failing as expected. `TestContentValid` on the shipped content is expected to fail on the 31 missing rubrics until task 8.
 - [x] 5. KaTeX check: Vitest renders every formula block and inline `$...$` span of `simulator/content/topics/*.yaml` with `throwOnError: true`. (files: `web/src/content/katex.test.ts`; criteria: R-sim-route-01.d)
   Check: `(cd simulator/web && npm test -- katex)` passes.
-- [ ] 6. Content: add `{type: figure, body: <id>}` blocks: `activations` in T06, `gd-bowl` in T12, `fit-curves` in T20, `confusion-matrix` in T21. (files: those four topic files)
+- [x] 6. Content: add `{type: figure, body: <id>}` blocks: `activations` in T06, `gd-bowl` in T12, `fit-curves` in T20, `confusion-matrix` in T21. (files: those four topic files)
   Check: task 5 test passes; `grep -l "type: figure" simulator/content/topics/*.yaml` lists exactly T06, T12, T20, T21.
-- [ ] 7. Content: rewrite plain-text math in lesson text blocks of all 28 topics as inline `$...$` (notation only, no wording change). Rewrap T11-M01's folded `prompt: >-` text so no line starts with `skip` (today `T11.yaml:137` trips the C-06 skip detector of `sdd-check.sh --diff`); rule for all content: no line starts with the word `skip`.
+- [x] 7. Content: rewrite plain-text math in lesson text blocks of all 28 topics as inline `$...$` (notation only, no wording change). Rewrap T11-M01's folded `prompt: >-` text so no line starts with `skip` (today `T11.yaml:137` trips the C-06 skip detector of `sdd-check.sh --diff`); rule for all content: no line starts with the word `skip`.
   Check: task 5 test passes; `grep -nE '^[[:space:]]*skip' simulator/content/topics/*.yaml` prints nothing; a reviewer reads the diff for meaning changes.
-- [ ] 8. Content: claude-opus-5-5 writes a `rubric` of 2-5 points, drawn from the item's model answer, for each of the 31 free-text quiz items: T01-Q08, T02-Q08, T03-Q06, T05-Q05, T06-Q08, T07-Q06, T08-Q08, T09-Q06, T09-Q08, T10-Q05, T10-Q08, T11-Q06, T12-Q06, T13-Q05, T14-Q04, T15-Q04, T16-Q04, T17-Q06, T18-Q05, T19-Q06, T20-Q04, T20-Q07, T21-Q08, T22-Q06, T22-Q07, T23-Q07, T24-Q03, T25-Q03, T26-Q04, T27-Q05, T28-Q04.
+- [x] 8. Content: claude-opus-5-5 writes a `rubric` of 2-5 points, drawn from the item's model answer, for each of the 31 free-text quiz items: T01-Q08, T02-Q08, T03-Q06, T05-Q05, T06-Q08, T07-Q06, T08-Q08, T09-Q06, T09-Q08, T10-Q05, T10-Q08, T11-Q06, T12-Q06, T13-Q05, T14-Q04, T15-Q04, T16-Q04, T17-Q06, T18-Q05, T19-Q06, T20-Q04, T20-Q07, T21-Q08, T22-Q06, T22-Q07, T23-Q07, T24-Q03, T25-Q03, T26-Q04, T27-Q05, T28-Q04.
   Check: `(cd simulator && go test ./server/catalog/...)` passes, including `TestContentValid` on the shipped content.
 - [x] 9. Widget math: 2-3-2 trace, gradient check, softmax sums, golden file `server/widgets/testdata/golden_trace.json` (hand-checked once against the formulas in `design.md`). (criteria: R-sim-widgets-01.a, .b, .c, .d)
   Check: `(cd simulator && go test ./server/widgets/...)` passes.
@@ -67,7 +67,7 @@ SDD trial (Stage 3, 2026-12-17): in a throwaway copy, a `[verified]` criterion l
   Check: `(cd simulator/web && npm test -- figures)` passes.
 - [x] 14. Widget UI: network diagram, editable values, weight sign color + line style, forward and backward data-flow pulses. (criteria: R-sim-widgets-03.a, .b)
   Check: `(cd simulator/web && npm test -- widgets)` passes.
-- [ ] 15. Manual layout check at 900 px and 1440 px. (criteria: R-sim-route-07.f)
+- [x] 15. Manual layout check at 900 px and 1440 px. (criteria: R-sim-route-07.f)
   Check: result written in the Handoff with date.
 - [ ] 16. M1 gate: AGENTS commands pass; local preflight (sdd-check `--strict --diff`, gitleaks); PR `sim-m1-content` -> `simulator-dev` with `simulator` green on the head commit; Neon review; Gate and CI rule above.
   Check: Gates row M1 approved, with the reviewed commit.
@@ -139,6 +139,6 @@ Then check:
 
 ## Handoff
 
-- **Current step:** M1 on `sim-m1-content`: tasks 1, 3, 4, 9, 10 done (scaffold, server startup, catalog, widget math, API; `go test ./...`, `npm test`, `sh simulator/build.sh` pass). Next: content tasks 5-8, then UI tasks 2, 11-15. Carry-forward from the gate: move the "Grade rule" paragraph below the API table in `design.md`.
-- **Last passing check:** `sh scripts/sdd-check.sh` and `sh scripts/sdd-check.sh --strict --diff origin/main` passed (2026-12-17).
+- **Current step:** M1 tasks 1-15 done on `sim-m1-content`; task 16 (gate): PR into `simulator-dev`, CI green, Neon review. Task 15 layout check 2026-12-17: 1440 px and 900 px look right (widget panel collapses to a button below 1200 px; header wraps). Carry-forward: move the "Grade rule" paragraph below the API table in `design.md`; Origin check accepts only `https://localhost:<port>` (127.0.0.1 gets 403 on POST); lesson text shows literal backticks around `@` and `*` in T01; JS bundle 510 kB (KaTeX).
+- **Last passing check:** go vet, go test, tsc, npm test, build.sh, sdd-check (2026-12-17).
 - **Blockers / gotchas:** milestone code must not merge into `main` before archive (see Branching). Simulator commands in `AGENTS.md` work from task 1 on. A content line starting with `skip` (today `simulator/content/topics/T11.yaml:137`, in T11-M01's prompt) trips the C-06 skip detector of `sdd-check.sh --diff` on any PR that changes it; task 7 rewraps it.
