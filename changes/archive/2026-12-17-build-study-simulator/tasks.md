@@ -32,8 +32,8 @@ Local preflight before every push (part of each gate task): `sh scripts/sdd-chec
 | M2 | gemini-4-neon, high | the M2 diff and `tasks.md` only | approved | 2026-12-17 | 59bf1fb |
 | M3 | gemini-4-neon, high | the M3 diff and `tasks.md` only | approved | 2026-12-17 | 3bbe92c |
 | M4 | gemini-4-neon, high | the M4 diff and `tasks.md` only | approved | 2026-12-17 | ee10562 |
-| M5 | gemini-4-hydrogen (else claude-sonnet-5-5, same effort, fresh context, English source + Thai output only) | Thai content | approved | 2026-12-17 | 08793e0 |
-| Final merge to `main` | delegated reviewer (claude-opus-5-5, extra-high) | archived change, all checks | pending | | |
+| M5 | gemini-4-hydrogen (else claude-sonnet-5-5, same effort, fresh context, English source + Thai output only) | Thai content | approved | 2026-12-17 | 08793e0 | (approved by gemini-4-hydrogen)
+| Final merge to `main` | delegated reviewer (claude-opus-5-5, extra-high) | archived change, all checks | approved | 2026-12-17 | e5126ef |
 
 SDD trial (Stage 3, 2026-12-17): in a throwaway copy, a `[verified]` criterion linking `simulator/server/toy/toy_test.go::TestToyGo`, `simulator/web/src/toy.test.ts::toy works in ts` and `simulator/web/src/Toy.test.tsx::toy renders` passed `sh scripts/sdd-check.sh`; a wrong test name failed it. No change to `sdd-check.sh` needed.
 
