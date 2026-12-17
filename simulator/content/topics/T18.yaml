@@ -1,0 +1,117 @@
+id: T18
+title: Train/validation split, seed, reproducibility
+prereqs: [T16]
+depth: 3
+subject_ref: [IV.2, IV.3, IV.4]
+widget: null
+lesson:
+  - type: text
+    body: >-
+      The subject requires you to split the dataset yourself into a training part and a validation
+      part, with a separate program for it (or one program with a mode switch). The training part is
+      used for gradient descent. The validation part is never used for updates; it measures how the
+      model does on unknown examples, every epoch (val_loss in the subject's output).
+  - type: text
+    body: >-
+      How to split. Shuffle the rows first: a file may be sorted in some way, and cutting it without
+      shuffling can give two parts that do not look alike. Then cut at a fixed fraction. The subject's
+      example has x_train (342, 30) and x_valid (85, 30): 85 / 427 = 0.199, about an 80/20 split.
+      Optionally stratify: shuffle and split M and B rows separately so both parts keep the same M/B
+      ratio, which matters most for small or unbalanced data.
+  - type: formula
+    body: |-
+      n_{\text{valid}} = \text{round}(0.2 \times 427) = 85, \qquad n_{\text{train}} = 427 - 85 = 342
+  - type: text
+    body: >-
+      Order of preprocessing. Split first, then compute normalization statistics on the training part
+      only (T17). Otherwise validation data leaks into training.
+  - type: text
+    body: >-
+      Seed and reproducibility. Shuffling and weight initialization are random, so two runs give
+      different splits, different starting weights and different curves. The subject allows a seed
+      in the split program to get a repeatable result. With a fixed seed the same command produces the
+      same split, and with a seeded initializer the same training run. Write the two parts to files
+      (for example a training CSV and a validation CSV) so training and prediction use exactly the
+      same split.
+  - type: text
+    body: >-
+      Limits: one validation set of 85 rows is small, so validation accuracy moves in steps of
+      1/85 = 1.2 percent per example. If you tune hyperparameters many times against it, its score
+      becomes optimistic.
+quiz:
+  - id: T18-Q01
+    kind: numeric
+    prompt: The subject's example shows x_train with 342 rows and x_valid with 85 rows. What fraction of the rows is validation? Give 2 decimals.
+    answer: 0.2
+    explanation: 85 / (342 + 85) = 85 / 427 = 0.199, about 0.20.
+  - id: T18-Q02
+    kind: mcq
+    prompt: What is the validation set for?
+    choices:
+      - "To measure the model on examples it was not trained on, for example every epoch"
+      - "To give the network more data for gradient descent"
+      - "To compute the normalization statistics"
+      - "To initialize the weights"
+    answer: "To measure the model on examples it was not trained on, for example every epoch"
+    explanation: Subject IV.3, the validation dataset determines the accuracy of the model on unknown examples.
+  - id: T18-Q03
+    kind: mcq
+    prompt: Why shuffle the rows before splitting?
+    choices:
+      - "If the file is ordered, a plain cut could give training and validation parts that do not look alike"
+      - "Shuffling improves the features"
+      - "The network requires random input order to compute softmax"
+      - "Shuffling removes duplicate rows"
+    answer: "If the file is ordered, a plain cut could give training and validation parts that do not look alike"
+    explanation: Both parts should come from the same distribution.
+  - id: T18-Q04
+    kind: mcq
+    prompt: What does a fixed seed give you in this project?
+    choices:
+      - "Repeatable random draws: the same split and, if used for initialization, the same initial weights and curves"
+      - "Better accuracy"
+      - "Faster training"
+      - "A guarantee of no overfitting"
+    answer: "Repeatable random draws: the same split and, if used for initialization, the same initial weights and curves"
+    explanation: The subject allows a seed because many random factors come into play, such as weights and bias initialization.
+  - id: T18-Q05
+    kind: free-text
+    prompt: May the validation set influence training? Explain where the line is.
+    answer: >-
+      It must never be used for gradient updates or to compute normalization statistics. It is used to
+      evaluate the model, for example val_loss and validation accuracy each epoch, and may be used to
+      choose hyperparameters or for early stopping (a bonus). Every such choice uses validation
+      information, so with heavy tuning the validation score becomes optimistic; a third, untouched
+      test set would then give the honest estimate.
+    explanation: Monitoring is allowed; training on it is not.
+mock_defense:
+  - id: T18-M01
+    prompt: Why do you need a validation set, and how exactly did you split the data?
+    model_answer: >-
+      Training loss only shows how well the model fits data it has seen. The validation set measures
+      it on unknown examples, which is what matters, and comparing loss with val_loss per epoch shows
+      overfitting. My split program shuffles the rows with a fixed seed, then puts about 80 percent in
+      training and 20 percent in validation, as in the subject's 342 / 85 example, and writes them to
+      two CSV files. Optionally I stratify so both keep the same M/B ratio. Normalization statistics
+      are computed on the training part only.
+    rubric:
+      - "Purpose: performance on unknown data, detecting overfitting"
+      - "Shuffle before splitting, with a seed"
+      - "States the ratio and how the parts are stored"
+      - "Validation not used for updates or normalization statistics"
+  - id: T18-M02
+    prompt: I run your training twice and get different curves. Why? How do you make results repeatable?
+    model_answer: >-
+      Several random factors: the shuffle in the split, the random weight initialization, and the
+      shuffling of mini-batches each epoch. Different draws give a different starting point and
+      a different path for gradient descent, so the curves differ, and the network may end in a
+      different local minimum. The subject allows a seed for this. I set the seed for the split and
+      for the random generator used in training, so the same command reproduces the same split, the
+      same initial weights and the same curves. Small differences between seeds are normal; large ones
+      suggest an unstable setup, for example a learning rate that is too high.
+    rubric:
+      - "Lists the random sources: split shuffle, initialization, batch shuffling"
+      - "Explains why they change the curves (different start and path, local minima)"
+      - "Uses a seed, as the subject allows"
+      - "Interprets the size of seed-to-seed variation"
+th: null

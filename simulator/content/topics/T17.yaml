@@ -1,0 +1,127 @@
+id: T17
+title: 'Preprocessing: label encoding, feature normalization (fit on train only)'
+prereqs: [T01, T16, T18]
+depth: 3
+subject_ref: [IV.2]
+widget: null
+lesson:
+  - type: text
+    body: >-
+      The subject says the data is raw and should be preprocessed before training. Two steps are
+      needed: turn the label into numbers, and put the 30 features on a common scale.
+  - type: text
+    body: >-
+      Label encoding. The network outputs numbers, so map M to 1 and B to 0. For a 2-neuron softmax
+      output, use a one-hot row per example, for example M = (1, 0) and B = (0, 1), so y has shape
+      (N, 2). Fix the order once and use the same order in training and prediction, otherwise the
+      reported probability of M is really the probability of B.
+  - type: text
+    body: >-
+      Feature normalization. Features on very different scales cause problems: large-valued features
+      dominate the weighted sum, sigmoid neurons saturate, and one learning rate is too big for some
+      weights and too small for others. Standardization (z-score) gives each feature mean 0 and
+      standard deviation 1:
+  - type: formula
+    body: |-
+      x'_{n,j} = \frac{x_{n,j} - \mu_j}{\sigma_j}, \qquad
+      \mu_j = \frac{1}{N}\sum_{n} x_{n,j}, \quad
+      \sigma_j = \sqrt{\frac{1}{N}\sum_{n} (x_{n,j} - \mu_j)^2}
+  - type: text
+    body: >-
+      Worked example: a feature has training values 2, 4, 6. mu = 4, sigma = sqrt((4 + 0 + 4) / 3) =
+      1.633. A new value 8 becomes (8 - 4) / 1.633 = 2.449. Min-max scaling, (x - min) / (max - min),
+      is an alternative that maps the training range to [0, 1].
+  - type: text
+    body: >-
+      Fit on the training set only. Compute mu and sigma from the training split, then apply those
+      same values to the training set, the validation set and any data given to the prediction
+      program. Computing them on all the data lets validation information leak into training, so the
+      validation score is no longer a fair test on unknown examples. Save mu and sigma with the model
+      so prediction can reuse them, and guard against sigma = 0 for a constant feature.
+quiz:
+  - id: T17-Q01
+    kind: numeric
+    prompt: >-
+      A feature has training values 10, 20 and 30. Using the training mean and the population
+      standard deviation, standardize the value 35. Give 3 decimals.
+    answer: 1.837
+    explanation: >-
+      mu = 20. sigma = sqrt((100 + 0 + 100) / 3) = sqrt(66.67) = 8.165.
+      (35 - 20) / 8.165 = 1.837.
+  - id: T17-Q02
+    kind: mcq
+    prompt: Where do you compute the mean and standard deviation used for normalization?
+    choices:
+      - "On the training split only"
+      - "On the whole dataset before splitting"
+      - "Separately on the training and on the validation split"
+      - "On the validation split only"
+    answer: "On the training split only"
+    explanation: >-
+      The validation set stands for unknown data. Statistics from it, or a separate scaling of it,
+      would change the test conditions.
+  - id: T17-Q03
+    kind: mcq
+    prompt: The prediction program receives a new CSV. How must it normalize the features?
+    choices:
+      - "With the mean and standard deviation saved from the training set"
+      - "With the mean and standard deviation of the new CSV"
+      - "It must not normalize them"
+      - "With min-max scaling, whatever was used in training"
+    answer: "With the mean and standard deviation saved from the training set"
+    explanation: The weights were learned for inputs scaled with the training statistics; any other scaling changes the inputs the model sees.
+  - id: T17-Q04
+    kind: numeric
+    prompt: Min-max scaling with training min 5 and max 25. What does the value 10 become?
+    answer: 0.25
+    explanation: (10 - 5) / (25 - 5) = 5 / 20 = 0.25.
+  - id: T17-Q05
+    kind: mcq
+    prompt: What is the main reason to normalize the features for this network?
+    choices:
+      - "Features on very different scales dominate the weighted sums, saturate sigmoid neurons and make one learning rate unsuitable for all weights"
+      - "Normalization removes the need for a validation set"
+      - "Softmax only accepts values between 0 and 1"
+      - "It reduces the number of features"
+    answer: "Features on very different scales dominate the weighted sums, saturate sigmoid neurons and make one learning rate unsuitable for all weights"
+    explanation: On standardized inputs, gradient descent converges faster and more reliably.
+  - id: T17-Q06
+    kind: free-text
+    prompt: How do you encode the label for a 2-neuron softmax output, and what goes wrong if training and prediction use different orders?
+    answer: >-
+      One-hot rows: for example M = (1, 0) and B = (0, 1), so y has shape (N, 2) and matches the two
+      softmax outputs. For the subject's BCE, y_n = 1 for M and p_n is the M output. If prediction
+      assumes the other order, it reads the B probability as the M probability: the predicted classes
+      flip and the reported BCE becomes very high even though the model is good. The order must be
+      fixed in code or saved with the model.
+    explanation: A silent order mismatch is a classic bug that a corrector may probe.
+mock_defense:
+  - id: T17-M01
+    prompt: How and why did you preprocess the data?
+    model_answer: >-
+      I drop the ID column, encode the diagnosis as M = 1 and B = 0 and turn it into one-hot rows for
+      the 2-neuron softmax. I standardize each of the 30 features with the mean and standard
+      deviation of the training set: x' = (x - mu) / sigma. The raw features have very different
+      scales; without scaling, large features dominate the weighted sums, sigmoid neurons saturate
+      and gradient descent converges slowly. I save mu and sigma with the model, and the validation
+      set and the prediction program use exactly those values.
+    rubric:
+      - "Label encoding: M/B to numbers and one-hot for the 2 outputs"
+      - "Normalization formula (z-score or min-max)"
+      - "Why normalize: scale, saturation, learning rate / convergence"
+      - "Statistics from training only, reused for validation and prediction"
+  - id: T17-M02
+    prompt: Why fit the normalization on the training set only? What would change if you used the mean of the whole dataset?
+    model_answer: >-
+      The validation set is supposed to behave like unknown data. If mu and sigma include the
+      validation rows, information about them enters training: data leakage. The validation score
+      then becomes slightly optimistic, and it no longer simulates the prediction phase, where new
+      data cannot have been part of the statistics. With a large dataset the numbers may barely
+      change, but the protocol is wrong. Correct order: split, fit mu and sigma on train, apply them
+      to train, validation and later prediction data.
+    rubric:
+      - "Names data leakage"
+      - "Explains that the validation score becomes optimistic / not a fair test"
+      - "Connects it to the prediction phase on unknown data"
+      - "Gives the correct order: split, fit on train, apply everywhere"
+th: null

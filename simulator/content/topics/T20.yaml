@@ -1,0 +1,106 @@
+id: T20
+title: "Overfitting, underfitting, generalisation"
+prereqs: [T19]
+depth: 2
+subject_ref: [IV.3, IV.4]
+widget: null
+lesson:
+  - type: text
+    body: >-
+      Generalisation is how well the model does on data it never trained on. The
+      subject's validation set exists to measure it: "the validation dataset is used
+      to determine the accuracy of your model on unknown examples" (IV.3). Training
+      loss alone cannot tell you this, because a network with enough weights can
+      memorise its training rows.
+  - type: text
+    body: |-
+      Three situations, read from the loss curves:
+      - Underfitting: training and validation loss both stay high. The model is too small, trained too few epochs, or the learning rate is too low.
+      - Good fit: both fall and stay close together.
+      - Overfitting: training loss keeps falling, validation loss reaches a minimum and then rises. The model learns noise of the training rows that does not hold for new rows.
+  - type: formula
+    body: |-
+      \text{gap} = \text{val\_loss} - \text{loss}
+  - type: text
+    body: >-
+      Worked example from the subject's output. At epoch 41, loss 0.0747 and
+      val_loss 0.0400. At epoch 70, loss 0.0640 and val_loss 0.0474. Training loss
+      fell by 0.0107 while validation loss rose by 0.0074 from that point. Of the
+      printed lines, epoch 41 has the lowest val_loss, so the late epochs add
+      mild overfitting; the epoch-41 weights would generalise best.
+  - type: text
+    body: |-
+      What reduces overfitting:
+      - Stop earlier: fewer epochs, or early stopping (a listed bonus, T28).
+      - Fewer or smaller hidden layers (less capacity).
+      - More training data.
+      - Regularisation such as L2 or dropout (not required by the subject).
+      What reduces underfitting: more epochs, a higher learning rate, more neurons.
+  - type: text
+    body: >-
+      A trap that hides overfitting: data leakage. If normalisation statistics are
+      computed on the whole dataset before the split, the validation rows have
+      influenced preprocessing, and validation numbers look better than they would
+      on truly new data. Fit preprocessing on the training part only (T17).
+quiz:
+  - id: T20-Q01
+    kind: mcq
+    prompt: "After 80 epochs: loss 0.05, val_loss 0.40 and still rising. What is happening?"
+    choices: ["Overfitting", "Underfitting", "Good fit", "The learning rate is too low"]
+    answer: "Overfitting"
+    explanation: "Low training loss with high and rising validation loss means the model memorises the training set."
+  - id: T20-Q02
+    kind: mcq
+    prompt: "After 80 epochs: loss 0.65, val_loss 0.66, both flat since epoch 5. What is happening?"
+    choices: ["Overfitting", "Underfitting", "Good fit", "Data leakage"]
+    answer: "Underfitting"
+    explanation: "Both losses stay near 0.69 (a 50/50 guess). The model has not learned the training set itself."
+  - id: T20-Q03
+    kind: numeric
+    prompt: "In the subject's output, val_loss is 0.0400 at epoch 41 and 0.0474 at epoch 70. By how much did it rise? Give 4 decimals."
+    answer: 0.0074
+    explanation: "0.0474 - 0.0400 = 0.0074, while training loss fell from 0.0747 to 0.0640."
+  - id: T20-Q04
+    kind: free-text
+    prompt: "Among the epoch lines printed in the subject's example, whose weights would you keep, and why?"
+    answer: "Epoch 41, because it has the lowest validation loss shown (0.0400). Validation loss is the estimate of performance on unseen data; later epochs lower training loss but raise validation loss."
+    explanation: "Choose the model by validation loss, not training loss."
+  - id: T20-Q05
+    kind: mcq
+    prompt: "Which change does NOT help against overfitting?"
+    choices: ["Stopping training earlier", "Using smaller hidden layers", "Adding more training data", "Training for more epochs"]
+    answer: "Training for more epochs"
+    explanation: "More epochs give the model more time to memorise the training set."
+  - id: T20-Q06
+    kind: mcq
+    prompt: "You compute mean and standard deviation on the whole dataset, then split. What is the effect?"
+    choices:
+      - "Data leakage: validation results become optimistic"
+      - "No effect, the statistics are almost the same"
+      - "Underfitting, because features are scaled twice"
+      - "The softmax output no longer sums to 1"
+    answer: "Data leakage: validation results become optimistic"
+    explanation: "Validation rows influenced preprocessing, so they are no longer fully unseen. Fit the statistics on the training part only."
+  - id: T20-Q07
+    kind: free-text
+    prompt: "Why can't you detect overfitting from the training loss alone?"
+    answer: "Training loss keeps decreasing both when the model learns real patterns and when it memorises noise. Only loss on data not used for training, the validation set, shows whether performance on new data still improves or gets worse."
+    explanation: "Overfitting is defined by the gap between training and unseen-data performance."
+mock_defense:
+  - id: T20-M01
+    prompt: "Is your model overfitting? Prove it with your curves."
+    model_answer: "I compare the two loss lines. Training loss falls throughout. Validation loss falls with it, reaches its minimum around epoch N and then stays flat or rises slightly; the gap at the end is small compared with the starting loss of about 0.69. So there is at most mild overfitting after the minimum. If validation loss climbed clearly while training loss kept falling, I would reduce epochs or use early stopping."
+    rubric:
+      - "Defines overfitting as training loss improving while validation loss worsens"
+      - "Points to the validation minimum and the gap at the end on the actual graph"
+      - "Distinguishes it from underfitting (both losses high)"
+      - "Names a concrete remedy: fewer epochs, early stopping, smaller network, more data"
+  - id: T20-M02
+    prompt: "Validation loss starts rising at epoch 20 of 84. What do you change, and why?"
+    model_answer: "The network memorises the training set after epoch 20. I would train about 20 epochs or add early stopping that keeps the best validation weights. If I still want more epochs, I would reduce capacity, for example fewer or smaller hidden layers, or add regularisation. I would compare runs on validation loss, not training loss."
+    rubric:
+      - "Identifies overfitting from epoch 20"
+      - "Proposes fewer epochs or early stopping with best weights restored"
+      - "Mentions reducing capacity or regularisation as alternatives"
+      - "Uses validation loss to compare the runs"
+th: null

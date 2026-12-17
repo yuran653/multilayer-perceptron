@@ -1,0 +1,115 @@
+id: T05
+title: "Perceptron: weighted sum + bias"
+prereqs: [T01]
+depth: 3
+subject_ref: [I.3]
+# [TODO-CLARIFY: topic-map.md marks widget Y but names no widget; "forward-pass" is inferred from the proposal's "backward-pass" example.]
+widget: forward-pass
+lesson:
+  - type: text
+    body: >-
+      The perceptron is the neuron a multilayer perceptron is built from. The
+      subject defines it by one or more input connections, an activation
+      function and a single output. Each connection has a weight (a parameter)
+      that is learned during training.
+  - type: text
+    body: "Its output takes two steps. Step 1, the weighted sum of the inputs plus the bias, exactly as written in the subject:"
+  - type: formula
+    body: |-
+      z = \sum_{k=0}^{N-1} x_k w_k + \text{bias} = w \cdot x + b
+  - type: text
+    body: >-
+      Step 2, apply an activation function f to that sum; the result is the
+      output: a = f(z). The subject lets you choose f (sigmoid, tanh and ReLU
+      are its examples) and describes it as the threshold above which the
+      neuron is activated.
+  - type: text
+    body: >-
+      Worked example: x = (1, 2), w = (0.5, -1), b = 0.5. Then
+      z = 1*0.5 + 2*(-1) + 0.5 = -1. With a step activation (1 if z >= 0, else
+      0) the output is 0; with sigmoid it is 1 / (1 + e^1), about 0.269.
+  - type: widget
+    body: forward-pass
+  - type: text
+    body: >-
+      The bias shifts the threshold. Without it, z = 0 exactly on the set
+      w . x = 0, a boundary forced through the origin; with it, the boundary
+      w . x + b = 0 can sit anywhere.
+  - type: text
+    body: >-
+      Rosenblatt's perceptron (1957) was a single-layer linear classifier: its
+      decision boundary is one straight line (a hyperplane in more
+      dimensions). It can only separate classes that a straight line can
+      separate. XOR is the classic counter-example. The subject notes that
+      results disappointed and the idea was improved about ten years later as
+      the multilayer perceptron, which stacks layers of perceptrons with
+      non-linear activations.
+quiz:
+  - id: T05-Q01
+    kind: numeric
+    prompt: "x = (2, -1, 3), w = (0.5, 1, -0.5), bias = 1. What is the weighted sum z?"
+    answer: -0.5
+    explanation: "2*0.5 + (-1)*1 + 3*(-0.5) + 1 = 1 - 1 - 1.5 + 1 = -0.5."
+  - id: T05-Q02
+    kind: mcq
+    prompt: "According to the subject, which two steps produce a perceptron's output, in order?"
+    choices:
+      - "Weighted sum of inputs plus bias, then activation function"
+      - "Activation function on each input, then weighted sum"
+      - "Weighted sum, then normalization to sum to 1"
+      - "Activation function, then bias"
+    answer: "Weighted sum of inputs plus bias, then activation function"
+    explanation: "Subject I.3: first the weighted sum (with bias), then the activation applied to that sum."
+  - id: T05-Q03
+    kind: mcq
+    prompt: "What does the bias let a perceptron do?"
+    choices:
+      - "Move its decision threshold so the boundary need not pass through the origin"
+      - "Normalize its inputs"
+      - "Make its output a probability"
+      - "Skip the activation function"
+    answer: "Move its decision threshold so the boundary need not pass through the origin"
+    explanation: "The boundary is w . x + b = 0; b shifts it away from the origin."
+  - id: T05-Q04
+    kind: numeric
+    prompt: "Step activation: output 1 if z >= 0, else 0. With w = (1, 1) and bias = -1.5, what is the output for x = (1, 1)?"
+    answer: 1
+    explanation: "z = 1 + 1 - 1.5 = 0.5 >= 0, so 1. For (0,1), (1,0) and (0,0) z is negative, so this perceptron computes AND."
+  - id: T05-Q05
+    kind: free-text
+    prompt: "Why can a single perceptron not compute XOR of two binary inputs?"
+    answer: >-
+      Its decision boundary w . x + b = 0 is a single straight line. XOR is 1
+      at (0, 1) and (1, 0) and 0 at (0, 0) and (1, 1); these points sit on
+      opposite diagonals of a square and no single line separates them. A
+      hidden layer with a non-linear activation is needed.
+    explanation: "XOR is not linearly separable; this limit motivated multilayer networks."
+mock_defense:
+  - id: T05-M01
+    prompt: "What is a perceptron, and how does it compute its output?"
+    model_answer: >-
+      It is the single neuron the MLP is made of. It has input connections,
+      each with a learned weight, a bias, an activation function and one
+      output. First it computes the weighted sum z = sum of x_k w_k + bias,
+      then it applies the activation, a = f(z), for example a sigmoid. In my
+      network every hidden and output neuron does this.
+    rubric:
+      - "Inputs with one learned weight each, plus a bias"
+      - "Weighted sum formula"
+      - "Activation applied to the sum gives the single output"
+      - "Links it to the neurons of the MLP"
+  - id: T05-M02
+    prompt: "Which parameters does a perceptron learn, and what would it lose without a bias?"
+    model_answer: >-
+      It learns one weight per input connection plus the bias. Without the
+      bias the weighted sum is 0 whenever all inputs are 0, and the decision
+      boundary w . x = 0 must pass through the origin, so some simple
+      separations become impossible. The bias shifts the threshold; the
+      subject describes it as a special neuron of constant output 1 whose
+      weight is learned like any other.
+    rubric:
+      - "Learns the weights and the bias"
+      - "Without bias the boundary passes through the origin"
+      - "Bias shifts the activation threshold"
+      - "Bias as a constant-1 input with a learned weight"
+th: null

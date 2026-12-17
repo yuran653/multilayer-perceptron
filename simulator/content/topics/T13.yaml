@@ -1,0 +1,85 @@
+id: T13
+title: Mini-batch, epochs, batch_size
+prereqs: [T12]
+depth: 2
+subject_ref: [IV.3]
+widget: null
+lesson:
+  - type: text
+    body: >-
+      The subject's example trains with --batch_size 8 --epochs 84. The batch size is how many
+      training examples are used for one gradient step: forward and backward run on a (batch_size, 30)
+      matrix and the gradient is the mean over those rows. An epoch is one full pass over the
+      training set. Shuffle the training set at the start of every epoch so the batches differ.
+  - type: formula
+    body: |-
+      \text{steps per epoch} = \left\lceil \frac{N_{\text{train}}}{\text{batch\_size}} \right\rceil, \qquad
+      \text{total updates} = \text{epochs} \times \text{steps per epoch}
+  - type: text
+    body: >-
+      Worked example with the subject's numbers: x_train has 342 rows. 342 / 8 = 42.75, so one epoch is
+      42 full batches plus a last batch of 6, that is 43 steps. 84 epochs give 84 x 43 = 3612 weight
+      updates. Averaging the gradient keeps a smaller last batch on the same scale as the others.
+  - type: text
+    body: >-
+      Batch size is a trade-off. batch_size = N_train is full-batch gradient descent: an exact
+      gradient but only one update per epoch. batch_size = 1 is stochastic gradient descent: many
+      cheap but noisy updates. A mini-batch sits in between: the noise is moderate, numpy computes a
+      whole batch in one matrix product, and there are many updates per epoch. Smaller batches give
+      noisier loss curves; larger batches usually need more epochs or a larger learning rate.
+  - type: text
+    body: >-
+      The subject prints loss and val_loss once per epoch: the loss on the training set and on the
+      validation set. The validation set is only evaluated, never used for updates.
+quiz:
+  - id: T13-Q01
+    kind: numeric
+    prompt: The training set has 342 rows and batch_size is 8. How many gradient steps are in one epoch (keeping the smaller last batch)?
+    answer: 43
+    explanation: 342 / 8 = 42.75, so 42 full batches and one batch of 6, which is 43 steps.
+  - id: T13-Q02
+    kind: numeric
+    prompt: With 342 training rows, batch_size 8 and 84 epochs, how many weight updates happen in total?
+    answer: 3612
+    explanation: 43 steps per epoch x 84 epochs = 3612.
+  - id: T13-Q03
+    kind: mcq
+    prompt: Which batch size turns mini-batch gradient descent into full-batch (classic) gradient descent?
+    choices: ["The whole training set size", "1", "8", "2, one per class"]
+    answer: "The whole training set size"
+    explanation: With batch_size equal to the training set size each step uses all examples; batch_size 1 is stochastic gradient descent.
+  - id: T13-Q04
+    kind: mcq
+    prompt: Why shuffle the training data at the start of every epoch?
+    choices:
+      - "So the batches change each epoch and do not follow a fixed order, which keeps each gradient step representative"
+      - "To change the validation set"
+      - "It is required for the softmax"
+      - "To make the loss smaller by definition"
+    answer: "So the batches change each epoch and do not follow a fixed order, which keeps each gradient step representative"
+    explanation: A fixed order can make the network follow a repeating pattern of updates; shuffling only touches the training set.
+  - id: T13-Q05
+    kind: free-text
+    prompt: Why average the gradient over the batch instead of summing it?
+    answer: >-
+      With a sum the gradient grows with the batch size, so the effective step is learning_rate x
+      batch_size and a learning rate tuned for one batch size breaks for another. The mean keeps the
+      step scale independent of the batch size and treats the smaller last batch the same as the
+      others. It also matches the loss, which is the mean over the batch.
+    explanation: The mean makes learning rate and batch size separate, interpretable hyperparameters.
+mock_defense:
+  - id: T13-M01
+    prompt: In your train command, what do --epochs and --batch_size mean, and how do they interact with the learning rate?
+    model_answer: >-
+      An epoch is one pass over the whole training set; batch_size is how many examples go into one
+      gradient step, whose gradient is the batch mean. With 342 training rows and batch_size 8 an epoch
+      is 43 updates, so 84 epochs are 3612 updates. Small batches give more, noisier updates; large
+      batches give fewer, smoother ones and usually need more epochs or a larger learning rate.
+      Because I average over the batch, the learning rate does not have to scale with the batch
+      size. I shuffle the training data every epoch and print loss and val_loss once per epoch.
+    rubric:
+      - "Defines epoch and batch size correctly"
+      - "Computes the number of updates per epoch or in total"
+      - "Explains the noise / speed trade-off of the batch size"
+      - "Relates batch size to the learning rate (mean vs sum, step count)"
+th: null

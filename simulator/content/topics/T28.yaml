@@ -1,0 +1,70 @@
+id: T28
+title: "Bonus: early stopping, metric history, multiple curves on one graph"
+prereqs: [T19, T20]
+depth: 2
+subject_ref: [V]
+widget: null
+lesson:
+  - type: text
+    body: >-
+      BONUS TOPIC. The subject's bonus list (V) includes "The implementation of early
+      stopping", "A history of the metrics obtained during training" and "A display
+      of multiple learning curves on the same graph (really useful to compare
+      different models)". Bonuses are assessed only if the mandatory part is
+      perfect.
+  - type: text
+    body: |-
+      Early stopping, the usual version:
+      - After each epoch, compute val_loss.
+      - If it beats the best value so far, store it, copy the current weights and reset the no-improvement count to 0.
+      - Otherwise count one epoch without improvement.
+      - When the count reaches the patience p, stop and restore the best weights.
+      Restoring the best weights matters: the last weights are p epochs past the best point.
+  - type: text
+    body: >-
+      Worked example, patience 2, val_loss per epoch: 0.50, 0.42, 0.40, 0.41, 0.43.
+      Epoch 3 sets the best (0.40). Epochs 4 and 5 do not improve, the count reaches
+      2, training stops after epoch 5 and the epoch-3 weights are restored.
+  - type: text
+    body: >-
+      Metric history: store the per-epoch values (loss, val_loss, accuracy,
+      val_accuracy) in a file, for example CSV or JSON, so a finished run can be
+      reread and compared later without retraining.
+  - type: text
+    body: >-
+      Multiple curves on one graph: load several histories, for example runs with
+      different learning rates, and draw their val_loss on the same axes with a
+      legend. Differences in speed and in the point where overfitting starts are
+      then visible at a glance.
+quiz:
+  - id: T28-Q01
+    kind: numeric
+    prompt: "Early stopping with patience 2. val_loss per epoch: 0.60, 0.45, 0.38, 0.39, 0.37, 0.38, 0.40, 0.41. After which epoch does training stop?"
+    answer: 7
+    explanation: "Best values at epochs 1, 2, 3, then epoch 4 does not improve (count 1), epoch 5 sets a new best 0.37 (count reset), epochs 6 and 7 do not improve (count 2): stop after epoch 7."
+  - id: T28-Q02
+    kind: numeric
+    prompt: "Same run: val_loss 0.60, 0.45, 0.38, 0.39, 0.37, 0.38, 0.40, 0.41 with patience 2. Which epoch's weights are restored?"
+    answer: 5
+    explanation: "Epoch 5 has the lowest val_loss seen before stopping, 0.37."
+  - id: T28-Q03
+    kind: mcq
+    prompt: "Which value should early stopping usually monitor?"
+    choices: ["Validation loss", "Training loss", "Learning rate", "Number of weights"]
+    answer: "Validation loss"
+    explanation: "Training loss keeps falling during overfitting; validation loss shows when generalisation stops improving."
+  - id: T28-Q04
+    kind: free-text
+    prompt: "Why is a display of several learning curves on one graph useful?"
+    answer: "It compares models or hyperparameter settings directly: which run converges faster, which reaches the lowest validation loss, and where each starts to overfit. The subject itself says it is really useful to compare different models."
+    explanation: "Same axes make the differences visible without switching between figures."
+mock_defense:
+  - id: T28-M01
+    prompt: "Your early stopping stopped at epoch 23. Why there, and which weights are in the saved model?"
+    model_answer: "With patience p, epoch 23 was the p-th epoch in a row without a new best validation loss, so the best was at epoch 23 - p. Each time val_loss improved I copied the weights; at the stop I restored that copy, so the saved model holds the weights from the best epoch, not from epoch 23."
+    rubric:
+      - "Explains patience: count of epochs without improvement"
+      - "Monitored value is validation loss"
+      - "Best weights are kept and restored, not the last ones"
+      - "Can locate the best epoch on the learning curve"
+th: null

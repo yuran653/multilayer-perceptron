@@ -1,0 +1,95 @@
+id: T22
+title: "Hyperparameters and their effect (learning rate, batch size, epochs, layer sizes)"
+prereqs: [T12, T13]
+depth: 2
+subject_ref: [IV.3]
+widget: null
+lesson:
+  - type: text
+    body: >-
+      Weights are learned; hyperparameters are chosen before training and stay fixed
+      while it runs. The subject requires a modular program: the network and its
+      training settings come from a file or from command-line arguments, for example
+      `python train.py --layer 24 24 24 --epochs 84 --loss categoricalCrossentropy
+      --batch_size 8 --learning_rate 0.0314`. By default there must be at least two
+      hidden layers.
+  - type: text
+    body: |-
+      Effect of each one:
+      - Learning rate: too high and the loss oscillates or diverges (it can reach nan); too low and training is slow and may stop before the model fits.
+      - Batch size: smaller batches give more updates per epoch and noisier gradients; larger batches give fewer, smoother updates.
+      - Epochs: too few underfit; too many can overfit (watch val_loss).
+      - Hidden layers and neurons: more give more capacity, more weights to learn and more risk of overfitting a small dataset.
+  - type: formula
+    body: |-
+      \text{updates per epoch} = \left\lceil \frac{N}{\text{batch\_size}} \right\rceil
+  - type: formula
+    body: |-
+      \text{parameters of a dense layer} = n_{in} \cdot n_{out} + n_{out}
+  - type: text
+    body: >-
+      Worked example with the subject's settings, 342 training rows and 30 features:
+      ceil(342 / 8) = 43 updates per epoch, 43 * 84 = 3612 updates in total. Network
+      30-24-24-24-2: 30*24+24 = 744, 24*24+24 = 600 twice, 24*2+2 = 50, so
+      744 + 600 + 600 + 50 = 1994 parameters.
+  - type: text
+    body: >-
+      Tune on the validation set, not on the training set, and change one
+      hyperparameter at a time so you can say which change caused which effect.
+quiz:
+  - id: T22-Q01
+    kind: numeric
+    prompt: "How many trainable parameters (weights plus biases) does a 30-24-24-2 dense network have?"
+    answer: 1394
+    explanation: "30*24+24 = 744; 24*24+24 = 600; 24*2+2 = 50; 744 + 600 + 50 = 1394."
+  - id: T22-Q02
+    kind: numeric
+    prompt: "342 training rows, batch_size 32, the last smaller batch is kept. How many weight updates per epoch?"
+    answer: 11
+    explanation: "342 / 32 = 10.69, so 10 full batches plus one of 22 rows: 11."
+  - id: T22-Q03
+    kind: mcq
+    prompt: "After you raise the learning rate, the loss jumps up and becomes nan within a few epochs. Most likely cause?"
+    choices: ["Learning rate too high", "Learning rate too low", "Too few hidden layers", "Batch size too large"]
+    answer: "Learning rate too high"
+    explanation: "Steps overshoot the minimum and grow each time, so weights and loss diverge."
+  - id: T22-Q04
+    kind: mcq
+    prompt: "Which of these is NOT a hyperparameter?"
+    choices: ["The weights of the first hidden layer", "The learning rate", "The batch size", "The number of neurons per hidden layer"]
+    answer: "The weights of the first hidden layer"
+    explanation: "Weights are learned by gradient descent; hyperparameters are set before training."
+  - id: T22-Q05
+    kind: mcq
+    prompt: "You double the batch size and keep the epochs. What happens to the number of weight updates?"
+    choices: ["About halved", "About doubled", "Unchanged", "Squared"]
+    answer: "About halved"
+    explanation: "Updates per epoch = ceil(N / batch_size), so doubling the batch size roughly halves them."
+  - id: T22-Q06
+    kind: free-text
+    prompt: "Why compare hyperparameter settings on validation loss rather than training loss?"
+    answer: "Training loss rewards capacity and long training even when the model memorises; it keeps falling as the network overfits. Validation loss estimates performance on unseen data, which is what the choice should optimise."
+    explanation: "Choosing by training loss would favour the most overfitted model."
+  - id: T22-Q07
+    kind: free-text
+    prompt: "How must your program let someone change the network without editing its code?"
+    answer: "Through a configuration file or command-line arguments that set the hidden layers and their sizes, and training settings such as epochs, learning rate, batch size and loss, as in the subject's examples. The default must have at least two hidden layers."
+    explanation: "IV.3 asks for a modular program via a file or arguments."
+mock_defense:
+  - id: T22-M01
+    prompt: "Run training with a learning rate ten times larger, then ten times smaller. Before you do: what do you expect to see?"
+    model_answer: "Ten times larger: each step overshoots, so the loss falls fast at first and then oscillates, or diverges to large values or nan. Ten times smaller: steps are tiny, the loss falls slowly and may still be high after the same number of epochs, which looks like underfitting. The original value is a compromise between speed and stability."
+    rubric:
+      - "Large learning rate: oscillation or divergence, possibly nan"
+      - "Small learning rate: slow decrease, may not converge within the epochs"
+      - "Links the learning rate to the size of the step w = w - lr * gradient"
+      - "Predicts the change on the loss curve before running"
+  - id: T22-M02
+    prompt: "Why 24 neurons per hidden layer? What happens with 2 neurons, or with 500?"
+    model_answer: "The size was picked by trying settings and comparing validation loss. With 2 neurons per layer the network has very little capacity, information is squeezed through two numbers, and it may underfit. With 500 it has hundreds of thousands of weights for a few hundred rows, trains slower and is more likely to overfit, so validation loss rises earlier. 24 gives enough capacity while validation loss stays close to training loss."
+    rubric:
+      - "Says layer size controls capacity"
+      - "Too small: underfitting"
+      - "Too large: many parameters, overfitting risk, slower training"
+      - "Choice justified by validation results, not by training loss"
+th: null

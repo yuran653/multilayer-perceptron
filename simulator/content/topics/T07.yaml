@@ -1,0 +1,126 @@
+id: T07
+title: Dense layers, weight-matrix shapes, bias as a neuron
+prereqs: [T01, T05]
+depth: 3
+subject_ref: [I.2]
+# [TODO-CLARIFY: topic-map.md marks widget Y but names no widget; "forward-pass" is inferred from the proposal's "backward-pass" example.]
+widget: forward-pass
+lesson:
+  - type: text
+    body: >-
+      In a dense (fully connected) layer, every neuron of one layer is
+      connected to every neuron of the next. The subject stores the weights
+      from layer l_j to layer l_{j+1} in one matrix whose shape is (neurons in
+      l_j, neurons in l_{j+1}): from 3 neurons to 4 neurons it is (3, 4).
+      Entry (i, k) is the weight from neuron i to neuron k.
+  - type: formula
+    body: |-
+      W_{l_j l_{j+1}} \in \mathbb{R}^{\,n_{l_j} \times n_{l_{j+1}}} \qquad W_{l_0 l_1}: (3, 4)
+  - type: text
+    body: >-
+      The bias, says the subject, is a special neuron with no inputs whose
+      output is always 1, connected to every neuron of the next layer. Its
+      outgoing weights form a vector b with one entry per next-layer neuron.
+      Storing b separately, or appending a constant 1 to the inputs and one
+      extra row to W, are the same computation.
+  - type: formula
+    body: |-
+      Z = A W + b \qquad A_{(B, n_l)}\; W_{(n_l, n_{l+1})} \to Z_{(B, n_{l+1})}
+  - type: text
+    body: >-
+      A is a batch of B examples, one per row; b is added to every row
+      (numpy broadcasting). A layer of n_l inputs and n_{l+1} neurons has
+      n_l * n_{l+1} weights and n_{l+1} biases.
+  - type: text
+    body: >-
+      Worked example for this project: 30 input features, two hidden layers
+      of 24 (the subject requires at least two hidden layers by default) and 2
+      output neurons ("perfect for binary classification"). Shapes: W1 (30,
+      24), W2 (24, 24), W3 (24, 2). Parameters: 30*24 + 24 = 744,
+      24*24 + 24 = 600, 24*2 + 2 = 50, total 1394. The input layer only holds
+      the features; it has no weights of its own.
+  - type: widget
+    body: forward-pass
+  - type: text
+    body: >-
+      Some code stores W transposed, (n_{l+1}, n_l), and computes W a + b for
+      one column vector a. Both conventions are correct; mixing them is the
+      most common shape bug.
+quiz:
+  - id: T07-Q01
+    kind: mcq
+    prompt: "Using the subject's convention, what is the shape of the weight matrix from a 30-neuron layer to a 24-neuron layer?"
+    choices: ["(30, 24)", "(24, 30)", "(31, 24)", "(30, 30)"]
+    answer: "(30, 24)"
+    explanation: "(neurons in the source layer, neurons in the next layer), like (3, 4) for 3 -> 4 in the subject."
+  - id: T07-Q02
+    kind: numeric
+    prompt: "How many parameters (weights plus biases) does a dense layer from 24 neurons to 2 neurons have?"
+    answer: 50
+    explanation: "24 * 2 = 48 weights plus 2 biases."
+  - id: T07-Q03
+    kind: numeric
+    prompt: "Network 30 -> 24 -> 24 -> 2, all dense with biases. How many parameters in total?"
+    answer: 1394
+    explanation: "744 + 600 + 50 = 1394."
+  - id: T07-Q04
+    kind: mcq
+    prompt: "How does the subject describe the bias?"
+    choices:
+      - "A special neuron with no inputs and output always 1, connected to all neurons of the next layer"
+      - "A neuron whose output is the average of its layer"
+      - "A fixed constant added to the loss"
+      - "A weight shared by all layers"
+    answer: "A special neuron with no inputs and output always 1, connected to all neurons of the next layer"
+    explanation: "Subject I.2. Its connection weights are the learned bias values."
+  - id: T07-Q05
+    kind: mcq
+    prompt: "A has shape (8, 24), W has shape (24, 24), b has shape (24,). What is the shape of A W + b?"
+    choices: ["(8, 24)", "(24, 24)", "(8, 48)", "Error: b does not match"]
+    answer: "(8, 24)"
+    explanation: "A W is (8, 24); b is broadcast and added to each of the 8 rows."
+  - id: T07-Q06
+    kind: free-text
+    prompt: "What does \"dense\" (fully connected) mean, and does the input layer have weights?"
+    answer: >-
+      Every neuron of a layer receives a weighted connection from every neuron
+      of the previous layer (plus the bias), so the weights between two layers
+      form a full matrix with no zero-by-design entries. The input layer has
+      no weights: it only presents the feature values to the first hidden
+      layer; the first weight matrix belongs to the connection input ->
+      hidden 1.
+    explanation: "Counting weights per connection between layers avoids the off-by-one error of giving the input layer a matrix."
+mock_defense:
+  - id: T07-M01
+    prompt: "Describe your network's topology and the shape of each weight matrix."
+    model_answer: >-
+      Input layer of 30 features, two hidden dense layers of 24 neurons, and
+      an output layer of 2 softmax neurons. The weight matrices are (30, 24),
+      (24, 24) and (24, 2), with bias vectors of 24, 24 and 2 entries, 1394
+      parameters in total. Each matrix is (neurons in the layer before,
+      neurons in the layer after), as in the subject's (3, 4) example, so a
+      batch (B, 30) flows to (B, 24), (B, 24), then (B, 2). The sizes come
+      from my configuration file or CLI arguments.
+    rubric:
+      - "Lists the layers with sizes, at least two hidden layers"
+      - "Gives each weight-matrix shape in a consistent convention"
+      - "Mentions bias vectors"
+      - "Shows the batch shapes flowing through"
+      - "Topology is configurable (file or arguments)"
+  - id: T07-M02
+    prompt: "The subject calls the bias a neuron with output 1. How did you implement it, and why is it useful?"
+    model_answer: >-
+      I keep one bias vector per layer, with one value per neuron, added after
+      the matrix product: Z = A W + b. That equals a neuron of constant output
+      1 connected to every neuron of the next layer, whose connection weights
+      are b. The bias lets a neuron shift its threshold: its weighted sum is
+      not forced to 0 when the inputs are 0, so the decision boundary does not
+      have to pass through the origin. It is learned by gradient descent like
+      the weights, with gradient equal to the sum of the layer's deltas over
+      the batch.
+    rubric:
+      - "Bias vector of length equal to the layer's neuron count"
+      - "Equivalent to a constant-1 neuron with its own weights"
+      - "Shifts the threshold / boundary away from the origin"
+      - "Learned by gradient descent like the weights"
+th: null

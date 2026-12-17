@@ -1,0 +1,135 @@
+id: T08
+title: Feedforward (batched)
+prereqs: [T06, T07]
+depth: 3
+subject_ref: [I.2, IV.1]
+# [TODO-CLARIFY: topic-map.md marks widget Y but names no widget; "forward-pass" is inferred from the proposal's "backward-pass" example.]
+widget: forward-pass
+lesson:
+  - type: text
+    body: >-
+      The subject calls the MLP a feedforward network: data flows from the
+      input layer to the output layer, never backwards and with no loops. The
+      feedforward pass computes the prediction; it reads the weights but never
+      changes them. You must be able to explain it to the corrector (IV.1).
+  - type: text
+    body: "Start with the input batch, then repeat two steps for every layer l = 1 .. L, the same two steps as a single perceptron:"
+  - type: formula
+    body: |-
+      A^{(0)} = X \qquad Z^{(l)} = A^{(l-1)} W^{(l)} + b^{(l)} \qquad A^{(l)} = f^{(l)}\bigl(Z^{(l)}\bigr)
+  - type: text
+    body: >-
+      X holds B examples, one per row, so with 30 features it is (B, 30). One
+      matrix product per layer processes the whole batch at once, which is the
+      same as looping over examples but much faster in numpy. For a
+      30 -> 24 -> 24 -> 2 network the shapes go (B, 30) -> (B, 24) -> (B, 24)
+      -> (B, 2). On the last layer f is softmax, so each output row is a
+      probability distribution over the 2 classes.
+  - type: text
+    body: >-
+      Worked example (2 -> 2 -> 1, ReLU hidden, identity output for
+      simplicity): x = (1, 2), W1 = [[1, -1], [0, 1]], b1 = (0, -1).
+      x W1 = (1, 1); adding b1 gives Z1 = (1, 0); ReLU gives A1 = (1, 0).
+      With W2 = [[2], [3]] and b2 = 0.5: z2 = 1*2 + 0*3 + 0.5 = 2.5.
+  - type: widget
+    body: forward-pass
+  - type: text
+    body: >-
+      Keep every Z and A of the pass: backpropagation needs them, A^{(l-1)}
+      for the weight gradients and Z^{(l)} (or A^{(l)}) for the activation
+      derivatives. Feedforward runs on every training batch before
+      backpropagation, on the training and validation sets to report the
+      per-epoch metrics, and alone in the prediction program.
+quiz:
+  - id: T08-Q01
+    kind: mcq
+    prompt: "What happens during a feedforward pass?"
+    choices:
+      - "Inputs flow layer by layer to the output; weights are only read"
+      - "Errors flow from the output back to the input"
+      - "Weights are updated using the gradient"
+      - "Each layer sees the next layer's output"
+    answer: "Inputs flow layer by layer to the output; weights are only read"
+    explanation: "Gradients flowing back is backpropagation; updating weights is gradient descent."
+  - id: T08-Q02
+    kind: mcq
+    prompt: "A batch X of shape (8, 30) goes through a 30 -> 24 -> 24 -> 2 network. What is the output shape?"
+    choices: ["(8, 2)", "(2, 8)", "(8, 30)", "(2,)"]
+    answer: "(8, 2)"
+    explanation: "One row per example, one column per output neuron."
+  - id: T08-Q03
+    kind: numeric
+    prompt: "x = (1, 1), W = [[1, 2], [3, -1]], b = (0, -3), ReLU activation, output a = ReLU(x W + b). What is the second entry of a?"
+    answer: 0
+    explanation: "x W = (1 + 3, 2 - 1) = (4, 1); plus b gives (4, -2); ReLU gives (4, 0)."
+  - id: T08-Q04
+    kind: numeric
+    prompt: "One sigmoid neuron: inputs (0.5, 1), weights (2, -1), bias 0.5. What is its output, rounded to 3 decimals?"
+    answer: 0.622
+    explanation: "z = 1 - 1 + 0.5 = 0.5; sigmoid(0.5) = 1 / (1 + e^-0.5) = 1 / 1.6065 ≈ 0.62246."
+  - id: T08-Q05
+    kind: numeric
+    prompt: "How many weight-matrix products does one feedforward pass make through the subject's example network: input, three hidden layers of 24, output?"
+    answer: 4
+    explanation: "One per connection between consecutive layers: input->h1, h1->h2, h2->h3, h3->output."
+  - id: T08-Q06
+    kind: mcq
+    prompt: "Why does training store each layer's Z and A during feedforward?"
+    choices:
+      - "Backpropagation needs them for activation derivatives and weight gradients"
+      - "To print them at each epoch"
+      - "The prediction program reloads them"
+      - "Softmax needs every layer's output"
+    answer: "Backpropagation needs them for activation derivatives and weight gradients"
+    explanation: "dL/dW of a layer uses the previous activations A^(l-1); f'(z) uses Z or A."
+  - id: T08-Q07
+    kind: mcq
+    prompt: "Why process a batch with one matrix product per layer instead of looping over examples?"
+    choices:
+      - "Same result, but vectorized numpy is much faster"
+      - "It gives more accurate predictions"
+      - "The loop would change the weights"
+      - "Softmax only works on matrices"
+    answer: "Same result, but vectorized numpy is much faster"
+    explanation: "Each row of X W is exactly that example's own computation."
+  - id: T08-Q08
+    kind: free-text
+    prompt: "When does your program run a feedforward pass?"
+    answer: >-
+      In training, on every batch before backpropagation and the weight
+      update; after each epoch on the training and validation sets to compute
+      the loss and accuracy that are printed and plotted; and in the
+      prediction program, on the loaded data with the loaded weights, to get
+      the probabilities evaluated with binary cross-entropy.
+    explanation: "Training, per-epoch metrics, and prediction all need it; only training follows it with backprop."
+mock_defense:
+  - id: T08-M01
+    prompt: "Explain feedforward on your network."
+    model_answer: >-
+      Feedforward turns an input batch into predictions. X has shape (B, 30).
+      For each layer I compute the weighted sums Z = A_prev W + b, one matrix
+      product for the whole batch, then apply the activation: my hidden
+      activation in the hidden layers, softmax in the output layer. The output
+      is (B, 2): per example, the probabilities of malignant and benign, which
+      sum to 1. Data only moves forward and weights are not changed. During
+      training I keep every Z and A because backpropagation needs them.
+    rubric:
+      - "Starts from the input batch and its shape"
+      - "Per layer Z = A W + b then activation"
+      - "Softmax on the output gives class probabilities"
+      - "Weights unchanged; data flows forward only"
+      - "Caches values for backpropagation"
+  - id: T08-M02
+    prompt: "Take one example from your dataset. What are the shapes at each step from input to predicted label?"
+    model_answer: >-
+      The example is a row of 30 preprocessed features, shape (1, 30). Times W1
+      (30, 24) plus b1 gives (1, 24), then the activation keeps (1, 24). The
+      same with W2 (24, 24) gives (1, 24). Times W3 (24, 2) plus b3 gives
+      (1, 2); softmax turns it into two probabilities that sum to 1. The
+      predicted label is the class with the larger probability, M or B.
+    rubric:
+      - "Input (1, 30)"
+      - "Correct shape after each layer for their topology"
+      - "Output (1, 2) after softmax, sums to 1"
+      - "Label = class with highest probability"
+th: null

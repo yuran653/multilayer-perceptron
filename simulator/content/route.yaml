@@ -1,0 +1,39 @@
+# Ordered study route, from changes/build-study-simulator/topic-map.md "Recommended route".
+# After T28 the route ends with the mock defense.
+# estimated_minutes = lesson + quiz (+ mock-defense items where the topic has them).
+route:
+  # Math prerequisites (placement may skip)
+  - {id: T01, prereqs: [], skippable_by_placement: true, estimated_minutes: 15}
+  - {id: T02, prereqs: [], skippable_by_placement: true, estimated_minutes: 20}
+  - {id: T03, prereqs: [T02], skippable_by_placement: true, estimated_minutes: 15}
+  - {id: T04, prereqs: [], skippable_by_placement: true, estimated_minutes: 12}
+  # Rules and data
+  - {id: T26, prereqs: [], skippable_by_placement: false, estimated_minutes: 6}
+  - {id: T16, prereqs: [], skippable_by_placement: false, estimated_minutes: 10}
+  - {id: T18, prereqs: [T16], skippable_by_placement: false, estimated_minutes: 12}
+  - {id: T17, prereqs: [T01, T16, T18], skippable_by_placement: false, estimated_minutes: 18}
+  # Network and forward pass
+  - {id: T05, prereqs: [T01], skippable_by_placement: false, estimated_minutes: 15}
+  - {id: T06, prereqs: [T02, T05], skippable_by_placement: false, estimated_minutes: 20}
+  - {id: T07, prereqs: [T01, T05], skippable_by_placement: false, estimated_minutes: 18}
+  - {id: T14, prereqs: [T06, T07], skippable_by_placement: false, estimated_minutes: 10}
+  - {id: T08, prereqs: [T06, T07], skippable_by_placement: false, estimated_minutes: 22}
+  - {id: T09, prereqs: [T04, T08], skippable_by_placement: false, estimated_minutes: 20}
+  - {id: T10, prereqs: [T04, T09], skippable_by_placement: false, estimated_minutes: 20}
+  # Learning
+  - {id: T11, prereqs: [T03, T08, T10], skippable_by_placement: false, estimated_minutes: 30}
+  - {id: T12, prereqs: [T03, T11], skippable_by_placement: false, estimated_minutes: 22}
+  - {id: T13, prereqs: [T12], skippable_by_placement: false, estimated_minutes: 10}
+  - {id: T22, prereqs: [T12, T13], skippable_by_placement: false, estimated_minutes: 14}
+  # Training practice and evaluation
+  - {id: T19, prereqs: [T10, T13, T18], skippable_by_placement: false, estimated_minutes: 14}
+  - {id: T20, prereqs: [T19], skippable_by_placement: false, estimated_minutes: 14}
+  - {id: T21, prereqs: [T09, T18], skippable_by_placement: false, estimated_minutes: 14}
+  - {id: T23, prereqs: [T09, T10], skippable_by_placement: false, estimated_minutes: 16}
+  # Depth and project specifics
+  - {id: T15, prereqs: [T06, T11], skippable_by_placement: false, estimated_minutes: 12}
+  - {id: T24, prereqs: [T08, T18], skippable_by_placement: false, estimated_minutes: 10}
+  - {id: T25, prereqs: [T07], skippable_by_placement: false, estimated_minutes: 8}
+  # Bonus
+  - {id: T27, prereqs: [T12], skippable_by_placement: false, estimated_minutes: 15}
+  - {id: T28, prereqs: [T19, T20], skippable_by_placement: false, estimated_minutes: 10}

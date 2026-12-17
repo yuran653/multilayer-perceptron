@@ -1,0 +1,132 @@
+id: T06
+title: Activations (sigmoid, tanh, ReLU) and their derivatives
+prereqs: [T02, T05]
+depth: 3
+subject_ref: [I.3]
+# [TODO-CLARIFY: topic-map.md marks widget Y but names no widget; "forward-pass" is inferred from the proposal's "backward-pass" example.]
+widget: forward-pass
+lesson:
+  - type: text
+    body: >-
+      The activation f turns a neuron's weighted sum z into its output
+      a = f(z). It must be non-linear: without it every layer is a matrix
+      product, and two linear layers collapse into one, since
+      (x W1) W2 = x (W1 W2). Depth would add nothing.
+  - type: text
+    body: "The subject names three common choices. Sigmoid squashes z into (0, 1):"
+  - type: formula
+    body: |-
+      \sigma(z) = \frac{1}{1 + e^{-z}} \qquad \sigma'(z) = \sigma(z)\,\bigl(1 - \sigma(z)\bigr)
+  - type: text
+    body: "Hyperbolic tangent squashes into (-1, 1) and is centred on 0:"
+  - type: formula
+    body: |-
+      \tanh(z) = \frac{e^{z} - e^{-z}}{e^{z} + e^{-z}} \qquad \tanh'(z) = 1 - \tanh^2(z)
+  - type: text
+    body: "Rectified linear unit keeps positive values and zeroes the rest:"
+  - type: formula
+    body: |-
+      \mathrm{ReLU}(z) = \max(0, z) \qquad \mathrm{ReLU}'(z) = \begin{cases} 1 & z > 0 \\ 0 & z < 0 \end{cases}
+  - type: text
+    body: >-
+      ReLU has no derivative at exactly 0; code picks 0 (or 1) by convention.
+  - type: text
+    body: >-
+      Worked example: z = 0 gives sigma = 0.5 and sigma' = 0.25, the largest
+      value sigma' ever takes. z = 2 gives sigma about 0.881 and sigma' about
+      0.105. Note that sigma' and tanh' can be computed from the cached output
+      a alone: a(1 - a) and 1 - a^2.
+  - type: widget
+    body: forward-pass
+  - type: text
+    body: >-
+      Backpropagation multiplies the incoming gradient by f'(z) element-wise
+      at every layer. Because sigma' is at most 0.25 and near 0 when |z| is
+      large (saturation), gradients shrink as they cross many sigmoid layers.
+      ReLU keeps a derivative of 1 for active units, which is why it is a
+      common default in deep networks; its risk is "dead" units stuck at
+      z < 0 with zero gradient. The subject's example uses sigmoid hidden
+      layers and softmax on the output layer.
+quiz:
+  - id: T06-Q01
+    kind: mcq
+    prompt: "What is the output range of the sigmoid function?"
+    choices: ["(0, 1)", "(-1, 1)", "[0, infinity)", "All real numbers"]
+    answer: "(0, 1)"
+    explanation: "(-1, 1) is tanh; [0, infinity) is ReLU."
+  - id: T06-Q02
+    kind: numeric
+    prompt: "What is sigmoid(0)?"
+    answer: 0.5
+    explanation: "1 / (1 + e^0) = 1 / 2."
+  - id: T06-Q03
+    kind: numeric
+    prompt: "What is the derivative of the sigmoid at z = 0?"
+    answer: 0.25
+    explanation: "sigma(0)(1 - sigma(0)) = 0.5 * 0.5 = 0.25, the maximum of sigma'."
+  - id: T06-Q04
+    kind: mcq
+    prompt: "What is the derivative of tanh(z)?"
+    choices: ["1 - tanh^2(z)", "tanh(z)(1 - tanh(z))", "1 + tanh^2(z)", "1 / cosh(z)"]
+    answer: "1 - tanh^2(z)"
+    explanation: "Equivalently 1 / cosh^2(z). tanh(z)(1 - tanh(z)) mimics the sigmoid formula and is wrong."
+  - id: T06-Q05
+    kind: numeric
+    prompt: "What is the derivative of ReLU at z = -3?"
+    answer: 0
+    explanation: "ReLU is constant 0 for negative inputs, so its slope there is 0."
+  - id: T06-Q06
+    kind: numeric
+    prompt: "A sigmoid neuron cached its output a = 0.8. What is sigma'(z) for that neuron?"
+    answer: 0.16
+    explanation: "sigma'(z) = a(1 - a) = 0.8 * 0.2 = 0.16; z itself is not needed."
+  - id: T06-Q07
+    kind: mcq
+    prompt: "Why must hidden layers use a non-linear activation?"
+    choices:
+      - "Otherwise any stack of layers equals a single linear layer"
+      - "Otherwise the weights cannot be initialized"
+      - "Otherwise the output is not a probability"
+      - "Otherwise backpropagation needs no derivative"
+    answer: "Otherwise any stack of layers equals a single linear layer"
+    explanation: "(x W1) W2 = x (W1 W2): composing linear maps gives a linear map, so hidden layers would add no power."
+  - id: T06-Q08
+    kind: free-text
+    prompt: "The sigmoid derivative is at most 0.25. What does that imply for a network with many sigmoid layers?"
+    answer: >-
+      Backpropagation multiplies the gradient by sigma'(z) at every layer, so
+      each sigmoid layer scales it by at most 0.25, and by almost 0 when the
+      neuron saturates. Across many layers the gradients reaching the first
+      layers become tiny and those weights barely learn (vanishing gradient).
+      ReLU, with derivative 1 for active units, and suitable initialization
+      reduce the problem.
+    explanation: "This is the main argument for ReLU in deeper networks."
+mock_defense:
+  - id: T06-M01
+    prompt: "Which activation did you choose for your hidden layers, and what is its derivative? Show me where the derivative is used."
+    model_answer: >-
+      For example sigmoid, sigma(z) = 1 / (1 + e^-z), output in (0, 1). Its
+      derivative is sigma(z)(1 - sigma(z)), which I compute from the cached
+      activation as a(1 - a). In backpropagation the gradient arriving at a
+      layer's outputs is multiplied element-wise by this derivative to get
+      the layer's delta, which then gives the weight gradient. I chose it
+      because it is smooth and matches the subject's example; with ReLU the
+      derivative would be 1 for z > 0 and 0 otherwise.
+    rubric:
+      - "Names the function and writes its formula"
+      - "Writes the correct derivative"
+      - "Says the derivative multiplies the upstream gradient element-wise in backprop"
+      - "Gives a reason for the choice (range, smoothness, vanishing gradient)"
+  - id: T06-M02
+    prompt: "Why not use the identity, f(z) = z, in your hidden layers?"
+    model_answer: >-
+      Then each layer is linear, and a composition of linear layers is one
+      linear layer: (x W1 + b1) W2 + b2 = x (W1 W2) + (b1 W2 + b2). The
+      network could only draw a linear decision boundary, like a single
+      perceptron, no matter how many hidden layers it has. The non-linear
+      activation is what lets hidden layers model curved boundaries.
+    rubric:
+      - "Composition of linear layers is linear"
+      - "Shows or states the collapse to one layer, biases included"
+      - "Consequence: only linear boundaries, hidden layers useless"
+th: null
