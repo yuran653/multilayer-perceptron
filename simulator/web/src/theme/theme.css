@@ -91,6 +91,7 @@ body {
 .lamp[data-status="wrong"] { color: var(--err); }
 .lamp[data-status="due"] { color: var(--cyan); }
 .lamp[data-status="locked"] { color: var(--text-dim); }
+.lamp[data-status="done"] { color: var(--ok); }
 
 /* Motion setting (R-sim-route-07.c): MotionProvider sets data-motion on <html>.
    The six animations of ADR-0006 mark their element with data-anim="boot | ticks | pulse |

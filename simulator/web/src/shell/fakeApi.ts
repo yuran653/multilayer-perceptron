@@ -1,5 +1,6 @@
-// Test-only fake of the /api endpoints, with payloads shaped like server/httpapi/content.go.
+// Test-only fake of the /api endpoints, with payloads shaped like server/httpapi/{content,account}.go and server/auth.
 import { vi } from "vitest";
+import type { Me } from "../api/me";
 import type { RouteTopic } from "../api/route";
 import type { Topic } from "../api/topic";
 import type { Step, Trace } from "../api/widgets";
@@ -33,12 +34,34 @@ const DEFAULT: Step = {
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 
-export function fakeApi() {
+export const LOCAL_ME: Me = { mode: "local", admin: true, language: "en", pace: "normal", llm_notice_ack: false };
+
+// opts.me = null: google mode without a session, so every /api call answers 401 (server/httpapi signedIn).
+export function fakeApi(opts: { me?: Me | null; route?: RouteTopic[]; locked?: string[] } = {}) {
   let attempt = 0;
+  let me = opts.me === undefined ? { ...LOCAL_ME } : opts.me;
+  const emails = ["a@example.com"];
+  let caps = { per_user_usd: 1, global_usd: 3 };
   const fn = vi.fn(async (url: string, init?: RequestInit) => {
     const body = init?.body ? JSON.parse(String(init.body)) : null;
     const topic = url.match(/^\/api\/topics\/(\w+)\?lang=en$/);
-    if (url === "/api/route") return json({ topics: ROUTE });
+    if (url === "/auth/logout") { me = null; return new Response(null, { status: 204 }); }
+    if (url.startsWith("/api/") && !me) return json({ error: "sign in required", login: "/auth/login" }, 401);
+    if (url === "/api/me") return json(me);
+    if (url === "/api/me/preferences") { me = { ...me!, ...body }; return json({ language: me!.language, pace: me!.pace }); }
+    if (url.startsWith("/api/admin/") && !me!.admin) return json({ error: "admin only" }, 403);
+    if (url === "/api/admin/whitelist") {
+      if (init?.method !== "POST") return json({ emails: [...emails] });
+      emails.push(body.email);
+      return json({ ok: true });
+    }
+    if (url === "/api/admin/caps") {
+      if (init?.method !== "POST") return json(caps);
+      caps = body;
+      return json({ ok: true });
+    }
+    if (url === "/api/route") return json({ topics: opts.route ?? ROUTE });
+    if (topic && opts.locked?.includes(topic[1])) return json({ error: "topic locked" }, 403);
     if (topic && TOPICS[topic[1]]) return json(TOPICS[topic[1]]);
     if (url === "/api/widgets/default") return json(DEFAULT);
     if (url === "/api/widgets/step") return json(golden as Trace);
@@ -61,4 +84,4 @@ export function fakeApi() {
 }
 
 export const bodiesFor = (fn: ReturnType<typeof fakeApi>, url: string) =>
-  fn.mock.calls.filter(([u]) => u === url).map(([, i]) => JSON.parse(String(i?.body)));
+  fn.mock.calls.filter(([u, i]) => u === url && i?.body).map(([, i]) => JSON.parse(String(i?.body)));

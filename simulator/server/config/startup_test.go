@@ -79,3 +79,42 @@ func TestMissingCertPrintsMkcert(t *testing.T) {
 		}
 	}
 }
+
+// R-sim-accounts-01.b: a config, key or database file that is a symlink is refused, naming it.
+func TestRefusesSymlinks(t *testing.T) {
+	for _, name := range []string{"config.yaml", "localhost-key.pem", "simulator.db"} {
+		dir := localDir(t, "")
+		target := filepath.Join(t.TempDir(), "target")
+		os.WriteFile(target, []byte("port: 8443\n"), 0o600)
+		path := filepath.Join(dir, name)
+		os.Remove(path)
+		if err := os.Symlink(target, path); err != nil {
+			t.Fatal(err)
+		}
+		_, err := Load(dir)
+		if err == nil || !strings.Contains(err.Error(), path+" is a symlink") {
+			t.Errorf("symlinked %s: error %v", name, err)
+		}
+	}
+}
+
+func TestGoogleModeNeedsCredentials(t *testing.T) {
+	for _, env := range []string{"SIM_ADMIN_EMAIL", "SIM_GOOGLE_CLIENT_ID", "SIM_GOOGLE_CLIENT_SECRET"} {
+		t.Setenv(env, "")
+	}
+	_, err := Load(localDir(t, "auth: google\n"))
+	for _, want := range []string{"google_client_id", "google_client_secret", "admin_email"} {
+		if err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("error %v does not name %s", err, want)
+		}
+	}
+	t.Setenv("SIM_ADMIN_EMAIL", " Admin@Example.com ")
+	t.Setenv("SIM_GOOGLE_CLIENT_SECRET", "test-client-secret")
+	c, err := Load(localDir(t, "auth: google\ngoogle_client_id: test-client-id\nadmin_email: other@example.com\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c.AdminEmail != "admin@example.com" || c.ClientID != "test-client-id" || c.ClientSecret != "test-client-secret" {
+		t.Errorf("config %+v", c)
+	}
+}

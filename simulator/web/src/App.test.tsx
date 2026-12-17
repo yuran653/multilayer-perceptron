@@ -1,13 +1,13 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { App } from "./App";
-import { fakeApi } from "./shell/fakeApi";
+import { bodiesFor, fakeApi, LOCAL_ME, ROUTE } from "./shell/fakeApi";
 import { MotionProvider } from "./shell/motion";
 
 beforeEach(() => {
   localStorage.clear();
   sessionStorage.clear();
-  location.hash = "";
+  history.replaceState(null, "", "/");
 });
 afterEach(() => {
   cleanup();
@@ -21,7 +21,9 @@ test("shell shows header states, the route with lock lamps, and logs events", as
   await screen.findByRole("heading", { name: /Vectors/ }); // no hash: the first open topic
 
   expect(screen.getByText("● LINK UP")).toBeTruthy();
-  expect(screen.getByText("◉ LOCAL")).toBeTruthy();
+  const profile = screen.getByRole("button", { name: "◉ LOCAL" });
+  expect(profile.getAttribute("aria-expanded")).toBe("false");
+  fireEvent.click(profile);
   expect(screen.getByRole("button", { name: "EN" }).getAttribute("aria-pressed")).toBe("true");
   expect((screen.getByRole("button", { name: /TH/ }) as HTMLButtonElement).disabled).toBe(true);
 
@@ -42,4 +44,80 @@ test("connection state shows the failure in words", async () => {
   render(<MotionProvider><App /></MotionProvider>);
   expect(await screen.findByText("✕ LINK DOWN")).toBeTruthy();
   expect(screen.getByRole("alert").textContent).toBe("✕ ERROR: HTTP 500");
+});
+
+// Sign-in screen in google mode: the 401 login path, and refusal messages in words (R-sim-accounts-03.b).
+test("without a session the sign-in screen links to /auth/login and explains a refusal", async () => {
+  history.replaceState(null, "", "/?signin_error=not_allowed");
+  fakeApi({ me: null });
+  render(<MotionProvider><App /></MotionProvider>);
+  const link = await screen.findByRole("link", { name: "Sign in with Google" });
+  expect(link.getAttribute("href")).toBe("/auth/login");
+  expect(screen.getByRole("alert").textContent).toMatch(/^⊘ NOT ALLOWED: .*whitelist/);
+  expect(screen.queryByRole("navigation", { name: "Study route" })).toBeNull();
+  cleanup();
+
+  history.replaceState(null, "", "/?signin_error=failed");
+  render(<MotionProvider><App /></MotionProvider>);
+  expect((await screen.findByRole("alert")).textContent).toMatch(/^✕ SIGN-IN FAILED/);
+  cleanup();
+
+  history.replaceState(null, "", "/?signin_error=bogus");
+  render(<MotionProvider><App /></MotionProvider>);
+  await screen.findByRole("link", { name: "Sign in with Google" });
+  expect(screen.queryByRole("alert")).toBeNull();
+});
+
+// R-sim-accounts-07.c, R-sim-accounts-04.c: the user menu saves pace on the server and logs out.
+test("user menu shows the signed-in user, saves pace and logs out", async () => {
+  const fn = fakeApi({ me: { ...LOCAL_ME, mode: "google", email: "ann@example.com", admin: false } });
+  render(<MotionProvider><App /></MotionProvider>);
+  await screen.findByRole("heading", { name: /Vectors/ });
+  fireEvent.click(await screen.findByRole("button", { name: "◉ ann@example.com" }));
+  expect(screen.queryByRole("link", { name: /Admin/ })).toBeNull(); // not the admin
+
+  fireEvent.change(screen.getByLabelText(/Pace/), { target: { value: "intense" } });
+  await waitFor(() => expect((screen.getByLabelText(/Pace/) as HTMLSelectElement).value).toBe("intense"));
+  expect(bodiesFor(fn, "/api/me/preferences")).toEqual([{ pace: "intense" }]);
+
+  fireEvent.keyDown(screen.getByLabelText(/Pace/), { key: "Escape" });
+  expect(screen.getByRole("button", { name: "◉ ann@example.com" }).getAttribute("aria-expanded")).toBe("false");
+  expect(document.activeElement?.textContent).toContain("ann@example.com");
+
+  fireEvent.click(screen.getByRole("button", { name: "◉ ann@example.com" }));
+  fireEvent.click(screen.getByRole("button", { name: "Log out" }));
+  expect(await screen.findByRole("link", { name: "Sign in with Google" })).toBeTruthy();
+  expect(fn.mock.calls.find(([u]) => u === "/auth/logout")?.[1]?.method).toBe("POST");
+});
+
+// R-sim-route-02.b, R-sim-accounts-07.a: done and locked come from the server, never from browser storage.
+test("route states come from the server and a locked topic is refused", async () => {
+  localStorage.setItem("progress", JSON.stringify({ T01: { x: "correct" } })); // an M1 leftover is ignored
+  localStorage.setItem("motion", "off"); // the readout shows its value at once
+  const route = [{ ...ROUTE[0], state: "done" as const }, ROUTE[1], ROUTE[2]];
+  const fn = fakeApi({ route });
+  location.hash = "#/T02";
+  render(<MotionProvider><App /></MotionProvider>);
+  await screen.findByRole("heading", { name: /Derivatives/ });
+  const nav = screen.getByRole("navigation", { name: "Study route" });
+  expect(nav.querySelector('a[href="#/T01"] .lamp')?.textContent).toBe("✓ DONE");
+  expect(nav.querySelector('a[href="#/T02"] .lamp')).toBeNull();
+  expect(screen.getByText("Done").parentElement?.textContent).toBe("Done 1 / 3");
+
+  // A result reloads the route from the server; nothing is written to localStorage.
+  const routeCalls = () => fn.mock.calls.filter(([u]) => u === "/api/route").length;
+  const before = routeCalls();
+  fireEvent.click(screen.getByRole("tab", { name: /Practice/ }));
+  fireEvent.click(screen.getByLabelText("2x"));
+  fireEvent.click(screen.getAllByRole("button", { name: "Submit" })[0]);
+  await waitFor(() => expect(routeCalls()).toBe(before + 1));
+  expect(Object.keys(localStorage).filter((k) => k !== "motion")).toEqual(["progress"]); // untouched leftover only
+  cleanup();
+
+  // The server says locked although the held route said open: show why, then reload the states.
+  fakeApi({ locked: ["T02"] });
+  location.hash = "#/T02";
+  render(<MotionProvider><App /></MotionProvider>);
+  expect((await screen.findByRole("status")).textContent).toBe("⊘ LOCKED T02 needs its prerequisites done first.");
+  expect(screen.queryByRole("alert")).toBeNull();
 });

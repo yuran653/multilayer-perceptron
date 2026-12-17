@@ -18,12 +18,19 @@ export type Trace = {
   loss_after: number;
 };
 
+// status and login let callers tell "sign in required" (401, google mode) and "topic locked" (403) apart.
+export class ApiError extends Error {
+  constructor(message: string, readonly status: number, readonly login?: string) {
+    super(message);
+  }
+}
+
 export async function call<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(path, { ...init, headers: { "Content-Type": "application/json" } });
   const body: unknown = await res.json().catch(() => null);
   if (!res.ok) {
-    const msg = (body as { error?: unknown } | null)?.error;
-    throw new Error(typeof msg === "string" ? msg : `HTTP ${res.status}`);
+    const { error, login } = (body ?? {}) as { error?: unknown; login?: unknown };
+    throw new ApiError(typeof error === "string" ? error : `HTTP ${res.status}`, res.status, typeof login === "string" ? login : undefined);
   }
   return body as T;
 }
