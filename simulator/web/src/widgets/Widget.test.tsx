@@ -137,6 +137,7 @@ test("backward pulses run in reverse", async () => {
   expect(pulses).toHaveLength(6);
   for (const p of pulses) {
     expect(p.classList.contains("wg-pulse-fwd")).toBe(true);
+    expect(p.getAttribute("data-anim")).toBe("pulse"); // R-sim-route-07.c: the motion setting stops it
     expect(Number(p.getAttribute("x1"))).toBeLessThan(Number(p.getAttribute("x2")));
   }
   unmount();

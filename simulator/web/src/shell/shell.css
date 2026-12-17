@@ -7,6 +7,7 @@
 h1.label { font-size: 1.4rem; margin: 0 0 var(--space-3); }
 h2.label { font-size: 0.95rem; margin: 0 0 var(--space-3); }
 .err { color: var(--err); }
+.ok { color: var(--ok); }
 
 button, select, input, textarea {
   background: var(--bg-2); color: var(--text); border: 1px solid var(--border-strong); font: inherit; padding: var(--space-1) var(--space-2);
@@ -45,6 +46,20 @@ textarea { width: 100%; box-sizing: border-box; resize: vertical; }
 .status-bar [data-link="down"] { color: var(--err); }
 .status-bar .controls { margin-left: auto; display: flex; gap: var(--space-3); align-items: center; }
 .lang button[aria-pressed="true"] { border-color: var(--cyan); color: var(--cyan); }
+
+/* User menu (profile slot): a disclosure panel under the header */
+.status-bar { position: relative; }
+.user-menu { position: absolute; right: var(--space-4); top: 100%; z-index: 25; display: grid; gap: var(--space-3); min-width: 14rem; font-family: var(--font-ui); }
+.user-menu[hidden] { display: none; }
+.user-menu a, .signin a.button { color: var(--cyan); }
+
+/* Sign-in screen (google mode without a session) */
+.signin-screen { min-height: 100vh; display: grid; place-items: center; padding: var(--space-4); box-sizing: border-box; }
+.signin { max-width: 32rem; display: grid; gap: var(--space-3); }
+.signin a.button { justify-self: start; border: 1px solid var(--border-strong); background: var(--bg-2); padding: var(--space-2) var(--space-3); text-decoration: none; }
+
+/* Admin screen */
+.admin-list { font-family: var(--font-mono); padding-left: var(--space-5); }
 
 /* Panels: cut corners, cyan L-brackets, segmented top rule, corner ticks brighten on focus */
 .panel {

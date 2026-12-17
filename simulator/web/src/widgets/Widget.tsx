@@ -25,7 +25,7 @@ function Edge({ name, w, from, to, active, dir }: {
         <title>{`${name} = ${fmt(w)}`}</title>
       </line>
       {active && dir && (
-        <line className={`wg-pulse wg-pulse-${dir}`} data-weight={name} x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} />
+        <line className={`wg-pulse wg-pulse-${dir}`} data-anim="pulse" data-weight={name} x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} />
       )}
     </g>
   );

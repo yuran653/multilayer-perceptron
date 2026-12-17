@@ -36,6 +36,14 @@ describe("R-sim-route-07.d keyboard", () => {
     // Skip link first, then move through the route and open a lesson.
     await user.tab();
     expect(document.activeElement?.textContent).toBe("Skip to lesson");
+    // The user menu opens from the profile button and closes with Escape, focus back on the button.
+    await tabTo((el) => el.getAttribute("aria-controls") === "user-menu");
+    await user.keyboard("{Enter}");
+    await tabTo((el) => el.closest("label")?.textContent?.startsWith("Pace") === true);
+    await user.keyboard("{Escape}");
+    expect(document.activeElement?.getAttribute("aria-controls")).toBe("user-menu");
+    expect(document.activeElement?.getAttribute("aria-expanded")).toBe("false");
+
     await tabTo((el) => el.getAttribute("href") === "#/T02");
     await user.keyboard("{Enter}");
     await screen.findByRole("heading", { name: /Derivatives/ });
@@ -43,9 +51,18 @@ describe("R-sim-route-07.d keyboard", () => {
     // A locked topic is not a link, so it is never a tab stop.
     expect(screen.queryByRole("link", { name: /T03/ })).toBeNull();
 
-    // Practice tab, pick a choice, submit.
-    await tabTo((el) => el.id === "tab-practice");
-    await user.keyboard("{Enter}");
+    // Tablist roving focus: only the selected tab is a tab stop; ArrowRight/ArrowLeft move and select.
+    await tabTo((el) => el.id === "tab-lesson");
+    expect(document.getElementById("tab-practice")?.getAttribute("tabindex")).toBe("-1");
+    await user.keyboard("{ArrowLeft}");
+    expect(document.activeElement?.id).toBe("tab-practice");
+    await user.keyboard("{ArrowRight}");
+    expect(document.activeElement?.id).toBe("tab-lesson");
+    await user.keyboard("{ArrowRight}");
+    expect(document.activeElement?.getAttribute("aria-selected")).toBe("true");
+    expect(document.activeElement?.id).toBe("tab-practice");
+
+    // Practice: pick a choice, submit.
     await tabTo((el) => el.getAttribute("type") === "radio");
     while ((document.activeElement as HTMLInputElement).value !== "2x") await user.keyboard("{ArrowDown}");
     await user.keyboard(" ");

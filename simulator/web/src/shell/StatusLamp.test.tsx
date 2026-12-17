@@ -11,6 +11,7 @@ describe("R-sim-route-07.b status lamp", () => {
       ["wrong", "✕", "WRONG"],
       ["due", "◷", "DUE"],
       ["locked", "⊘", "LOCKED"],
+      ["done", "✓", "DONE"],
     ];
     for (const [status, glyph, word] of cases) {
       const { container, unmount } = render(<StatusLamp status={status} />);

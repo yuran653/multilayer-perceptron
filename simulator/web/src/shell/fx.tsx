@@ -18,7 +18,7 @@ export function Readout({ value }: { value: number }) {
     const t0 = performance.now();
     let id = 0;
     const tick = (t: number) => {
-      const k = Math.min(1, (t - t0) / 300);
+      const k = Math.max(0, Math.min(1, (t - t0) / 300)); // a frame time may precede t0
       setShown(Math.round(start + (value - start) * k));
       if (k < 1) id = requestAnimationFrame(tick);
     };
