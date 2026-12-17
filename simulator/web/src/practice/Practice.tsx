@@ -4,7 +4,7 @@ import type { QuizItem } from "../api/topic";
 import { MathText } from "../lesson/Lesson";
 import { StatusLamp } from "../shell/StatusLamp";
 
-const LAMP = { correct: "correct", partial: "warning", wrong: "wrong" } as const;
+export const LAMP = { correct: "correct", partial: "warning", wrong: "wrong" } as const;
 
 // Glyph + word lamp, a meter that sweeps to the score, and a ring pulse (correct) or orange flicker (wrong).
 function Outcome({ result, score }: { result: Result; score: number }) {
@@ -148,7 +148,7 @@ function Item({ item, n, onResult }: { item: QuizItem; n: number; onResult: (id:
 const llm = (r: FreeText): LlmGrade | null => (r.grade && "points" in r.grade ? r.grade : null);
 
 // One-time notice (R-sim-practice-05.c): until acknowledged, free-text answers are self-graded only.
-function Notice({ onAck }: { onAck: () => Promise<void> }) {
+export function Notice({ onAck }: { onAck: () => Promise<void> }) {
   const [busy, setBusy] = useState(false);
   return (
     <section className="llm-notice" aria-label="Third-party grading notice">

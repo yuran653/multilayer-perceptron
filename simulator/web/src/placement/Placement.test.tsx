@@ -29,6 +29,9 @@ test("placement is offered once, sends the answers and reloads the route", async
   const fn = fakeApi({ placement: OFFER });
   render(<MotionProvider><App /></MotionProvider>);
   expect(await screen.findByRole("heading", { name: /Placement/ })).toBeTruthy();
+  // the placement view loads no topic and shows no widget panel
+  expect(fn.mock.calls.filter(([u]) => u.startsWith("/api/topics/"))).toEqual([]);
+  expect(screen.queryByRole("complementary", { name: "Widget panel" })).toBeNull();
   fireEvent.change(screen.getByRole("textbox"), { target: { value: "2" } });
   fireEvent.click(screen.getByLabelText("5"));
   const routeCalls = () => fn.mock.calls.filter(([u]) => u === "/api/route").length;

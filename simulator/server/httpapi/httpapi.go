@@ -17,6 +17,7 @@ import (
 	"github.com/yuran653/multilayer-perceptron/simulator/server/auth"
 	"github.com/yuran653/multilayer-perceptron/simulator/server/catalog"
 	"github.com/yuran653/multilayer-perceptron/simulator/server/llm"
+	"github.com/yuran653/multilayer-perceptron/simulator/server/mock"
 	"github.com/yuran653/multilayer-perceptron/simulator/server/store"
 	"github.com/yuran653/multilayer-perceptron/simulator/web"
 )
@@ -24,8 +25,9 @@ import (
 type server struct {
 	cat       *catalog.Catalog
 	st        *store.Store
-	auth      *auth.Auth // nil in auth mode local
+	auth      *auth.Auth  // nil in auth mode local
 	llm       *llm.Client // nil without OPENROUTER_API_KEY: free text is self-graded
+	mock      *mock.Mock
 	itemTopic map[string]string
 	mu        sync.Mutex // guards rnd
 	rnd       *rand.Rand
@@ -37,7 +39,8 @@ type server struct {
 // port is the HTTPS port, used for the Origin check; rnd shuffles MCQ choices (seed it in
 // tests); now is the clock.
 func New(cat *catalog.Catalog, st *store.Store, a *auth.Auth, g *llm.Client, port int, rnd *rand.Rand, now func() time.Time) http.Handler {
-	s := &server{cat: cat, st: st, auth: a, llm: g, itemTopic: map[string]string{}, rnd: rnd, now: now}
+	s := &server{cat: cat, st: st, auth: a, llm: g, itemTopic: map[string]string{}, rnd: rnd, now: now,
+		mock: &mock.Mock{Questions: mock.Questions(cat), Store: st, LLM: g, Now: now}}
 	for _, t := range cat.Topics {
 		for _, it := range t.Quiz {
 			s.itemTopic[it.ID] = t.ID
@@ -56,6 +59,9 @@ func New(cat *catalog.Catalog, st *store.Store, a *auth.Auth, g *llm.Client, por
 	api.HandleFunc("GET /api/me", s.me)
 	api.HandleFunc("POST /api/me/preferences", s.preferences)
 	api.HandleFunc("POST /api/llm/notice-ack", s.noticeAck)
+	api.HandleFunc("POST /api/mock/start", s.mockStart)
+	api.HandleFunc("POST /api/mock/{session}/answer", s.mockAnswer)
+	api.HandleFunc("POST /api/mock/{session}/grade", s.mockGrade)
 	api.HandleFunc("GET /api/admin/whitelist", s.admin(s.whitelist))
 	api.HandleFunc("POST /api/admin/whitelist", s.admin(s.addWhitelist))
 	api.HandleFunc("POST /api/admin/whitelist/remove", s.admin(s.removeWhitelist))

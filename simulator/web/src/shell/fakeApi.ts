@@ -2,6 +2,7 @@
 import { vi } from "vitest";
 import type { Me } from "../api/me";
 import type { Placement } from "../api/placement";
+import type { DueItem } from "../api/review";
 import type { RouteTopic } from "../api/route";
 import type { Topic } from "../api/topic";
 import type { Step, Trace } from "../api/widgets";
@@ -40,7 +41,7 @@ export const LOCAL_ME: Me = { mode: "local", admin: true, language: "en", pace: 
 // opts.me = null: google mode without a session, so every /api call answers 401 (server/httpapi signedIn);
 // opts.expired lists URLs that answer 401 as if the session ended mid-use. Placement is taken unless opts.placement says otherwise.
 // opts.grade is the free-text answer's grade (default null: LLM grading off).
-export function fakeApi(opts: { me?: Me | null; route?: RouteTopic[]; locked?: string[]; expired?: string[]; placement?: Placement; grade?: unknown } = {}) {
+export function fakeApi(opts: { me?: Me | null; route?: RouteTopic[]; locked?: string[]; expired?: string[]; placement?: Placement; grade?: unknown; due?: DueItem[] } = {}) {
   let attempt = 0;
   let me = opts.me === undefined ? { ...LOCAL_ME } : opts.me;
   const emails = ["a@example.com"];
@@ -74,6 +75,7 @@ export function fakeApi(opts: { me?: Me | null; route?: RouteTopic[]; locked?: s
       return json({ ok: true });
     }
     if (url === "/api/route") return json({ topics: opts.route ?? ROUTE });
+    if (url === "/api/review/due") return json({ items: opts.due ?? [] });
     if (topic && opts.locked?.includes(topic[1])) return json({ error: "topic locked" }, 403);
     if (topic && TOPICS[topic[1]]) return json(TOPICS[topic[1]]);
     if (url === "/api/widgets/default") return json(DEFAULT);

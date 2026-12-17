@@ -54,10 +54,21 @@ type Client struct {
 	HTTP    *http.Client // its Timeout bounds each call
 	Store   *store.Store
 	Now     func() time.Time
+	Order   []string // endpoint tags to route to; nil: the three pinned tags (llm-eval pins one at a time)
 
 	mu       sync.Mutex
 	price    float64 // USD per token: the highest prompt or completion price of the pinned endpoints
 	priceDay string  // UTC day price was read
+}
+
+// Pinned returns the three pinned endpoint tags, in order.
+func Pinned() []string { return slices.Clone(order) }
+
+func (c *Client) tags() []string {
+	if c.Order != nil {
+		return c.Order
+	}
+	return order
 }
 
 // Item is the whole payload sent: question, reference, rubric and the answer as a JSON string
@@ -82,7 +93,7 @@ func (c *Client) Grade(ctx context.Context, userID int64, it Item) Grade {
 	user, _ := json.Marshal(it)
 	body, _ := json.Marshal(map[string]any{
 		"model": Model, "max_tokens": MaxTokens, "temperature": 0,
-		"provider": map[string]any{"order": order, "only": only, "ignore": ignore,
+		"provider": map[string]any{"order": c.tags(), "only": only, "ignore": ignore,
 			"allow_fallbacks": false, "data_collection": "deny"},
 		"messages": []map[string]string{{"role": "system", "content": system}, {"role": "user", "content": string(user)}},
 	})
@@ -212,7 +223,7 @@ func (c *Client) pricePerToken(ctx context.Context) (float64, error) {
 	}
 	best, found := 0.0, false
 	for _, e := range out.Data.Endpoints {
-		if !slices.Contains(order, e.Tag) {
+		if !slices.Contains(c.tags(), e.Tag) {
 			continue
 		}
 		for _, s := range []string{e.Pricing.Prompt, e.Pricing.Completion} {

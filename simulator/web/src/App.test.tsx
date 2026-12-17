@@ -161,3 +161,32 @@ test("third-party notice is acknowledged once", async () => {
   await waitFor(() => expect(screen.queryByRole("region", { name: "Third-party grading notice" })).toBeNull());
   expect(fn.mock.calls.filter(([u]) => u === "/api/llm/notice-ack")).toHaveLength(1);
 });
+
+// R-sim-practice-04.b: the sidebar's due count opens the review queue, which links each due item to its topic's Practice tab.
+test("review queue lists due items and opens their practice tab", async () => {
+  fakeApi({ route: [ROUTE[0], { ...ROUTE[1], due: 1 }, ROUTE[2]], due: [{ itemId: "T02-Q01", topicId: "T02", due_at: "2026-12-17T12:00:00Z" }] });
+  render(<MotionProvider><App /></MotionProvider>);
+  await screen.findByRole("heading", { name: /Vectors/ });
+  const queue = screen.getByRole("link", { name: /1 · review queue/ });
+  expect(queue.getAttribute("href")).toBe("#/review");
+  location.hash = "#/review";
+  expect(await screen.findByRole("heading", { name: /Review queue/ })).toBeTruthy();
+  const open = await screen.findByRole("link", { name: "Open T02 practice" });
+  expect(open.closest("li")?.textContent).toContain("T02-Q01 Derivatives · ◷ DUE since 17/12/2026, 12:00:00 UTC");
+  expect(screen.queryByRole("complementary", { name: "Widget panel" })).toBeNull();
+  location.hash = open.getAttribute("href")!;
+  expect((await screen.findByRole("tab", { name: /Practice/ })).getAttribute("aria-selected")).toBe("true");
+  expect(screen.getByLabelText("2x")).toBeTruthy();
+});
+
+// R-sim-practice-07.c: the mock defense is a full-width screen (no route sidebar, no widget panel) with the unverified-scale notice.
+test("mock defense opens full width from the sidebar", async () => {
+  const fn = fakeApi();
+  location.hash = "#/mock";
+  render(<MotionProvider><App /></MotionProvider>);
+  expect(await screen.findByRole("heading", { name: /Mock defense/ })).toBeTruthy();
+  expect(screen.getByRole("note").textContent).toContain("not checked against the official 42 evaluation scale");
+  expect(screen.queryByRole("navigation", { name: "Study route" })).toBeNull();
+  expect(screen.queryByRole("complementary", { name: "Widget panel" })).toBeNull();
+  expect(fn.mock.calls.filter(([u]) => u.startsWith("/api/topics/"))).toEqual([]);
+});
