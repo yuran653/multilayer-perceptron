@@ -28,7 +28,7 @@ Local preflight before every push (part of each gate task): `sh scripts/sdd-chec
 | Gate | Approver | Reviews | Result | Date | Commit |
 |---|---|---|---|---|---|
 | Stage 3 | gemini-4-neon, high | this folder's diff and `tasks.md` | approved | 2026-12-17 | eb1afff |
-| M1 | gemini-4-neon, high | the M1 diff and `tasks.md` only | pending | | |
+| M1 | gemini-4-neon, high | the M1 diff and `tasks.md` only | approved | 2026-12-17 | ba08125 |
 | M2 | gemini-4-neon, high | the M2 diff and `tasks.md` only | pending | | |
 | M3 | gemini-4-neon, high | the M3 diff and `tasks.md` only | pending | | |
 | M4 | gemini-4-neon, high | the M4 diff and `tasks.md` only | pending | | |
@@ -139,6 +139,6 @@ Then check:
 
 ## Handoff
 
-- **Current step:** M1 tasks 1-15 done on `sim-m1-content`; task 16 (gate): PR into `simulator-dev`, CI green, Neon review. Task 15 layout check 2026-12-17: 1440 px and 900 px look right (widget panel collapses to a button below 1200 px; header wraps). Carry-forward: move the "Grade rule" paragraph below the API table in `design.md`; Origin check accepts only `https://localhost on the configured port` (127.0.0.1 gets 403 on POST); lesson text shows literal backticks around `@` and `*` in T01; JS bundle 510 kB (KaTeX).
+- **Current step:** M1 approved by Neon on ba08125 (PR #6); merge into `simulator-dev`, then M2 on `sim-m2-accounts` (tick task 16 there). M2 must handle: the M1 localStorage progress leaks across users on one browser; `selfGrade` must check (attempt_id, user_id, item_id); create the SQLite file and any WAL/SHM at 0600 and check permissions before reading config; gate `/api/*` on session; keep `/auth/logout` under the Origin check. Also guard `grading.Result` on an empty points list before M3/M4; `readJSON` ignores trailing tokens; `yaml.v3` is marked indirect in go.mod; `.wg-pulse` lacks `data-anim="pulse"`; tablist lacks arrow-key roving focus. Carry-forward from earlier gates: move the "Grade rule" paragraph below the API table in `design.md`; Origin check accepts only https://localhost on the configured port; JS bundle 510 kB.
 - **Last passing check:** go vet, go test, tsc, npm test, build.sh, sdd-check (2026-12-17).
 - **Blockers / gotchas:** milestone code must not merge into `main` before archive (see Branching). Simulator commands in `AGENTS.md` work from task 1 on. A content line starting with `skip` (today `simulator/content/topics/T11.yaml:137`, in T11-M01's prompt) trips the C-06 skip detector of `sdd-check.sh --diff` on any PR that changes it; task 7 rewraps it.
