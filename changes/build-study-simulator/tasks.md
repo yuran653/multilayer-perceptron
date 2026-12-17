@@ -139,6 +139,6 @@ Then check:
 
 ## Handoff
 
-- **Current step:** M1 tasks 1-15 done on `sim-m1-content`; task 16 (gate): PR into `simulator-dev`, CI green, Neon review. Task 15 layout check 2026-12-17: 1440 px and 900 px look right (widget panel collapses to a button below 1200 px; header wraps). Carry-forward: move the "Grade rule" paragraph below the API table in `design.md`; Origin check accepts only `https://localhost:<port>` (127.0.0.1 gets 403 on POST); lesson text shows literal backticks around `@` and `*` in T01; JS bundle 510 kB (KaTeX).
+- **Current step:** M1 tasks 1-15 done on `sim-m1-content`; task 16 (gate): PR into `simulator-dev`, CI green, Neon review. Task 15 layout check 2026-12-17: 1440 px and 900 px look right (widget panel collapses to a button below 1200 px; header wraps). Carry-forward: move the "Grade rule" paragraph below the API table in `design.md`; Origin check accepts only `https://localhost on the configured port` (127.0.0.1 gets 403 on POST); lesson text shows literal backticks around `@` and `*` in T01; JS bundle 510 kB (KaTeX).
 - **Last passing check:** go vet, go test, tsc, npm test, build.sh, sdd-check (2026-12-17).
 - **Blockers / gotchas:** milestone code must not merge into `main` before archive (see Branching). Simulator commands in `AGENTS.md` work from task 1 on. A content line starting with `skip` (today `simulator/content/topics/T11.yaml:137`, in T11-M01's prompt) trips the C-06 skip detector of `sdd-check.sh --diff` on any PR that changes it; task 7 rewraps it.
