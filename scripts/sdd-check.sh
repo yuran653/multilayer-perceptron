@@ -397,7 +397,7 @@ check_deps() {
                     case "$ap/" in "$bp"/*) continue ;; esac
                     case "$bp/" in "$ap"/*) continue ;; esac
                     dotted=$(printf '%s' "$bp" | tr '/' '.')
-                    hits=$(grep -rnF -e "$bp" -e "$dotted" "$ap" 2>/dev/null | grep -v 'sdd:allow-dep' | head -n 5 || true)
+                    hits=$(grep -rnF --exclude-dir=node_modules -e "$bp" -e "$dotted" "$ap" 2>/dev/null | grep -v 'sdd:allow-dep' | head -n 5 || true)
                     [ -z "$hits" ] || err "C-04: module '$a' references '$bp' of module '$b', which docs/architecture.md does not allow:
 $hits"
                 done
