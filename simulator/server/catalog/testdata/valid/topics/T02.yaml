@@ -28,4 +28,22 @@ mock_defense:
     prompt: Walk me through it.
     model_answer: Layer by layer.
     rubric: ["Layers", "Order"]
-th: null
+th:
+  title: ชุดทดสอบสอง
+  lesson:
+    - body: forward pass ทีละ layer
+  quiz:
+    - id: T02-Q01
+      prompt: ให้ค่า 2.4
+      answer: 2.4
+      explanation: ค่าคลาดเคลื่อน 0.05
+    - id: T02-Q02
+      prompt: อธิบาย forward pass
+      answer: แต่ละ layer คำนวณ a W + b แล้วใช้ activation
+      explanation: ทีละ layer
+      rubric: ["บอก a W + b", "บอก activation"]
+  mock_defense:
+    - id: T02-M01
+      prompt: อธิบายทีละขั้น
+      model_answer: ทีละ layer ตามลำดับ
+      rubric: ["layer", "ลำดับ"]

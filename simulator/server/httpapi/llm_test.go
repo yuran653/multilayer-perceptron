@@ -21,11 +21,12 @@ import (
 const fakeKey = "test-openrouter-key" // low-entropy placeholder, never a real key
 
 // openRouter is a fake OpenRouter: it lists the pinned endpoints and answers every chat with
-// reply; chats counts the chat calls.
+// reply; chats counts the chat calls and last keeps the latest chat body.
 type openRouter struct {
 	mu    sync.Mutex
 	chats int
 	reply string
+	last  string
 }
 
 func (o *openRouter) calls() int {
@@ -43,8 +44,10 @@ func llmHandler(t *testing.T, reply string) (http.Handler, *store.Store, *openRo
 			io.WriteString(w, `{"data":{"endpoints":[{"tag":"modelrun/fp4","pricing":{"prompt":"0.00000005","completion":"0.0000003"}}]}}`)
 			return
 		}
+		body, _ := io.ReadAll(r.Body)
 		o.mu.Lock()
 		o.chats++
+		o.last = string(body)
 		o.mu.Unlock()
 		io.WriteString(w, o.reply)
 	}))

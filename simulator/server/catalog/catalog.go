@@ -38,6 +38,16 @@ type Item struct {
 	Answer      string   `yaml:"answer"`
 	Explanation string   `yaml:"explanation"`
 	Rubric      []string `yaml:"rubric"`
+
+	thai *Item // the Thai text, with Kind copied; nil without a th block
+}
+
+// In returns the item's text in lang, or the English when it has no Thai.
+func (it *Item) In(lang string) *Item {
+	if lang == "th" && it.thai != nil {
+		return it.thai
+	}
+	return it
 }
 
 type MockItem struct {
@@ -45,6 +55,27 @@ type MockItem struct {
 	Prompt      string   `yaml:"prompt"`
 	ModelAnswer string   `yaml:"model_answer"`
 	Rubric      []string `yaml:"rubric"`
+
+	thai *MockItem
+}
+
+// In returns the question's text in lang, or the English when it has no Thai.
+func (m *MockItem) In(lang string) *MockItem {
+	if lang == "th" && m.thai != nil {
+		return m.thai
+	}
+	return m
+}
+
+// Thai is a topic's optional th block (design.md "Content contract"): its text in Thai, with
+// the English structure; formula, figure and widget blocks are language-neutral.
+type Thai struct {
+	Title  string `yaml:"title"`
+	Lesson []struct {
+		Body string `yaml:"body"`
+	} `yaml:"lesson"` // one per English text block, same order
+	Quiz        []Item     `yaml:"quiz"`
+	MockDefense []MockItem `yaml:"mock_defense"`
 }
 
 type Topic struct {
@@ -57,7 +88,17 @@ type Topic struct {
 	Lesson      []Block    `yaml:"lesson"`
 	Quiz        []Item     `yaml:"quiz"`
 	MockDefense []MockItem `yaml:"mock_defense"`
-	Th          any        `yaml:"th"` // shortcut: not checked until M5 defines the Thai block
+	Th          *Thai      `yaml:"th"`
+
+	thai *Topic // the topic as served in Thai; nil without a th block
+}
+
+// In returns the topic in lang and the language actually served: English when it has no Thai.
+func (t *Topic) In(lang string) (*Topic, string) {
+	if lang == "th" && t.thai != nil {
+		return t.thai, "th"
+	}
+	return t, "en"
 }
 
 type Catalog struct {
@@ -153,6 +194,9 @@ func Load(fsys fs.FS) (*Catalog, error) {
 		}
 		c.Topics[t.ID] = t
 		p.checkTopic(name, t)
+		if t.Th != nil && p.checkThai(name, t) {
+			t.localize()
+		}
 		for i := range t.Quiz {
 			it := &t.Quiz[i]
 			c.Items[it.ID] = it
@@ -239,6 +283,90 @@ func (p *problems) checkTopic(file string, t *Topic) {
 			p.add(file, "rubric needs 2-5 points", "%s has %d", m.ID, n)
 		}
 	}
+}
+
+// checkThai reports a th block whose structure differs from the English (R-sim-route-06.b);
+// it returns true when the block matches.
+func (p *problems) checkThai(file string, t *Topic) bool {
+	n := len(*p)
+	th := t.Th
+	bad := func(format string, a ...any) { p.add(file, "thai structure", format, a...) }
+	if th.Title == "" {
+		bad("th needs a title")
+	}
+	texts := 0
+	for _, b := range t.Lesson {
+		if b.Type == "text" {
+			texts++
+		}
+	}
+	if len(th.Lesson) != texts {
+		bad("th has %d lesson bodies; the English has %d text blocks", len(th.Lesson), texts)
+	}
+	for i, b := range th.Lesson {
+		if _, ok := stripMath(b.Body); !ok || b.Body == "" {
+			bad("th lesson body %d is empty or has an unbalanced $", i+1)
+		}
+	}
+	if len(th.Quiz) != len(t.Quiz) {
+		bad("th has %d quiz items; the English has %d", len(th.Quiz), len(t.Quiz))
+	}
+	for i := range min(len(th.Quiz), len(t.Quiz)) {
+		en, it := t.Quiz[i], th.Quiz[i]
+		switch {
+		case it.ID != en.ID:
+			bad("th quiz item %d is %q; the English is %q", i+1, it.ID, en.ID)
+		case it.Prompt == "" || it.Answer == "" || it.Explanation == "":
+			bad("th %s needs prompt, answer and explanation", it.ID)
+		case len(it.Choices) != len(en.Choices):
+			bad("th %s has %d choices; the English has %d", it.ID, len(it.Choices), len(en.Choices))
+		case len(it.Rubric) != len(en.Rubric):
+			bad("th %s has %d rubric points; the English has %d", it.ID, len(it.Rubric), len(en.Rubric))
+		case en.Kind == "mcq" && slices.Index(it.Choices, it.Answer) != slices.Index(en.Choices, en.Answer):
+			bad("th %s answer is not the choice at the English answer's position", it.ID)
+		case en.Kind == "numeric" && it.Answer != en.Answer:
+			bad("th %s numeric answer %q differs from the English %q", it.ID, it.Answer, en.Answer)
+		}
+	}
+	if len(th.MockDefense) != len(t.MockDefense) {
+		bad("th has %d mock-defense items; the English has %d", len(th.MockDefense), len(t.MockDefense))
+	}
+	for i := range min(len(th.MockDefense), len(t.MockDefense)) {
+		en, m := t.MockDefense[i], th.MockDefense[i]
+		switch {
+		case m.ID != en.ID:
+			bad("th mock-defense item %d is %q; the English is %q", i+1, m.ID, en.ID)
+		case m.Prompt == "" || m.ModelAnswer == "":
+			bad("th %s needs prompt and model_answer", m.ID)
+		case len(m.Rubric) != len(en.Rubric):
+			bad("th %s has %d rubric points; the English has %d", m.ID, len(m.Rubric), len(en.Rubric))
+		}
+	}
+	return len(*p) == n
+}
+
+// localize builds the Thai topic from a checked th block: Thai text, English structure.
+func (t *Topic) localize() {
+	th := *t
+	th.Title, th.thai = t.Th.Title, nil
+	th.Lesson = slices.Clone(t.Lesson)
+	k := 0
+	for i, b := range th.Lesson {
+		if b.Type == "text" {
+			th.Lesson[i].Body = t.Th.Lesson[k].Body
+			k++
+		}
+	}
+	th.Quiz = slices.Clone(t.Th.Quiz)
+	for i := range th.Quiz {
+		th.Quiz[i].Kind = t.Quiz[i].Kind
+		t.Quiz[i].thai = &th.Quiz[i]
+	}
+	th.MockDefense = slices.Clone(t.Th.MockDefense)
+	for i := range th.MockDefense {
+		t.MockDefense[i].thai = &th.MockDefense[i]
+	}
+	t.thai = &th
 }
 
 // stripMath removes inline $...$ spans; a literal dollar is \$. ok is false when a $ is unmatched.

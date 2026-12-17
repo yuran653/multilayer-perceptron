@@ -1,6 +1,8 @@
 import { useState, type FormEvent } from "react";
 import { answer, selfGrade, type AnswerReply, type FreeText, type LlmGrade, type Result } from "../api/quiz";
+import type { Language } from "../api/me";
 import type { QuizItem } from "../api/topic";
+import { useT } from "../i18n";
 import { MathText } from "../lesson/Lesson";
 import { StatusLamp } from "../shell/StatusLamp";
 
@@ -18,7 +20,8 @@ function Outcome({ result, score }: { result: Result; score: number }) {
   );
 }
 
-function Item({ item, n, onResult }: { item: QuizItem; n: number; onResult: (id: string, r: Result) => void }) {
+function Item({ item, n, lang, onResult }: { item: QuizItem; n: number; lang: Language; onResult: (id: string, r: Result) => void }) {
+  const tr = useT();
   const [draft, setDraft] = useState("");
   const [reply, setReply] = useState<AnswerReply | null>(null);
   const [points, setPoints] = useState<boolean[]>([]);
@@ -43,7 +46,7 @@ function Item({ item, n, onResult }: { item: QuizItem; n: number; onResult: (id:
     e.preventDefault();
     if (!draft.trim() || reply) return;
     void run(async () => {
-      const r = await answer(item.id, draft);
+      const r = await answer(item.id, draft, lang);
       setReply(r);
       if ("correct" in r) onResult(item.id, r.correct ? "correct" : "wrong");
       else if (r.grade && "points" in r.grade) {
@@ -80,28 +83,28 @@ function Item({ item, n, onResult }: { item: QuizItem; n: number; onResult: (id:
           </fieldset>
         ) : item.kind === "numeric" ? (
           <label className="field">
-            <span>Number</span>
+            <span>{tr.number}</span>
             <input inputMode="decimal" value={draft} readOnly={done} onChange={(e) => setDraft(e.target.value)} />
           </label>
         ) : (
           <label className="field">
-            <span>Your answer ({draft.length} / 4000)</span>
+            <span>{tr.yourAnswer} ({draft.length} / 4000)</span>
             <textarea rows={4} maxLength={4000} value={draft} readOnly={done} onChange={(e) => setDraft(e.target.value)} />
           </label>
         )}
-        {!done && <button type="submit" disabled={busy || !draft.trim()}>Submit</button>}
+        {!done && <button type="submit" disabled={busy || !draft.trim()}>{tr.submit}</button>}
       </form>
       {error && <p role="alert" className="err">✕ ERROR: {error}</p>}
       {reply && "correct" in reply && (
         <div className="feedback" aria-live="polite">
           <Outcome result={reply.correct ? "correct" : "wrong"} score={reply.correct ? 1 : 0} />
-          <p>Expected: <MathText text={reply.expected} /></p>
+          <p>{tr.expected}: <MathText text={reply.expected} /></p>
           <p><MathText text={reply.explanation} /></p>
         </div>
       )}
       {reply && !("correct" in reply) && (
         <form className="feedback" onSubmit={grade(reply)}>
-          <p className="label">Reference answer</p>
+          <p className="label">{tr.reference}</p>
           <p><MathText text={reply.reference} /></p>
           {reply.explanation && <p><MathText text={reply.explanation} /></p>}
           {reply.grade && "fallback" in reply.grade && (
@@ -114,7 +117,7 @@ function Item({ item, n, onResult }: { item: QuizItem; n: number; onResult: (id:
             </div>
           )}
           <fieldset disabled={self !== null}>
-            <legend>{llm(reply) ? "LLM grade per point: flip any point you disagree with, then confirm" : "Tick each point your answer covers"}</legend>
+            <legend>{llm(reply) ? tr.llmPoints : tr.tickPoints}</legend>
             {reply.rubric.map((pt, k) => (
               <label key={k} className="check">
                 <input
@@ -133,7 +136,7 @@ function Item({ item, n, onResult }: { item: QuizItem; n: number; onResult: (id:
             ))}
           </fieldset>
           {self === null ? (
-            <button type="submit" disabled={busy}>{llm(reply) ? "Confirm grade" : "Submit self-grade"}</button>
+            <button type="submit" disabled={busy}>{llm(reply) ? tr.confirmGrade : tr.submitSelfGrade}</button>
           ) : (
             <div aria-live="polite">
               <Outcome result={self} score={points.filter(Boolean).length / points.length} />
@@ -164,17 +167,20 @@ export function Notice({ onAck }: { onAck: () => Promise<void> }) {
   );
 }
 
-export function Practice({ items, onResult, notice }: {
+// lang is the language the items were served in; answers are graded and explained in it.
+export function Practice({ items, onResult, notice, lang = "en" }: {
   items: QuizItem[];
   onResult: (id: string, r: Result) => void;
   notice?: { onAck: () => Promise<void> }; // set while the user has not acknowledged the third-party notice
+  lang?: Language;
 }) {
-  if (!items.length) return <p>No practice items for this topic.</p>;
+  const tr = useT();
+  if (!items.length) return <p>{tr.noPractice}</p>;
   return (
     <>
       {notice && items.some((it) => it.kind === "free-text") && <Notice onAck={notice.onAck} />}
       <ol className="quiz">
-        {items.map((it, k) => <Item key={it.id} item={it} n={k + 1} onResult={onResult} />)}
+        {items.map((it, k) => <Item key={it.id} item={it} n={k + 1} lang={lang} onResult={onResult} />)}
       </ol>
     </>
   );

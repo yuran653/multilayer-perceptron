@@ -117,4 +117,73 @@ mock_defense:
       - "Without bias the boundary passes through the origin"
       - "Bias shifts the activation threshold"
       - "Bias as a constant-1 input with a learned weight"
-th: null
+th:
+  title: "Perceptron: weighted sum + bias"
+  lesson:
+    - body: >-
+        perceptron คือ neuron ที่ใช้สร้าง multilayer perceptron subject นิยามมันว่ามี connection ขาเข้าหนึ่งเส้นหรือมากกว่า activation function และ output เดียว แต่ละ connection มี weight (พารามิเตอร์) ที่เรียนรู้ระหว่างการ train
+    - body: "output ของมันเกิดจากสองขั้นตอน ขั้นที่ 1 คือ weighted sum ของ input บวก bias ตรงตามที่เขียนใน subject:"
+    - body: >-
+        ขั้นที่ 2 นำ activation function $f$ ไปใช้กับผลรวมนั้น ผลลัพธ์คือ output: $a = f(z)$ subject ให้เลือก $f$ ได้ (sigmoid, tanh และ ReLU เป็นตัวอย่างของ subject) และอธิบายว่ามันคือเกณฑ์ที่เหนือกว่านั้นแล้ว neuron จะถูกกระตุ้น
+    - body: >-
+        ตัวอย่างที่คำนวณ: $x = (1, 2)$, $w = (0.5, -1)$, $b = 0.5$ จะได้ $z = 1 \cdot 0.5 + 2 \cdot (-1) + 0.5 = -1$ ถ้าใช้ step activation (1 ถ้า $z \ge 0$ นอกนั้น 0) output คือ 0 ถ้าใช้ sigmoid จะได้ $1 / (1 + e^1)$ ประมาณ 0.269
+    - body: >-
+        bias เลื่อนเกณฑ์ ถ้าไม่มีมัน $z = 0$ พอดีบนเซต $w \cdot x = 0$ ซึ่งเป็นขอบเขตที่ถูกบังคับให้ผ่านจุดกำเนิด แต่ถ้ามี ขอบเขต $w \cdot x + b = 0$ จะอยู่ตรงไหนก็ได้
+    - body: >-
+        perceptron ของ Rosenblatt (1957) เป็น linear classifier ชั้นเดียว: decision boundary ของมันคือเส้นตรงเส้นเดียว (hyperplane ในมิติที่สูงกว่า) มันแยกได้เฉพาะ class ที่เส้นตรงแยกได้ XOR เป็นตัวอย่างค้านแบบฉบับ subject ระบุว่าผลลัพธ์น่าผิดหวังและแนวคิดนี้ถูกปรับปรุงราวสิบปีต่อมาเป็น multilayer perceptron ซึ่งซ้อน layer ของ perceptron ที่ใช้ activation แบบไม่เชิงเส้น
+  quiz:
+    - id: T05-Q01
+      prompt: "x = (2, -1, 3), w = (0.5, 1, -0.5), bias = 1 weighted sum z คือเท่าไร?"
+      answer: -0.5
+      explanation: "2*0.5 + (-1)*1 + 3*(-0.5) + 1 = 1 - 1 - 1.5 + 1 = -0.5"
+    - id: T05-Q02
+      prompt: "ตาม subject สองขั้นตอนใดตามลำดับที่ให้ output ของ perceptron?"
+      choices:
+        - "weighted sum ของ input บวก bias แล้วจึง activation function"
+        - "activation function กับ input แต่ละตัว แล้วจึง weighted sum"
+        - "weighted sum แล้วทำ normalization ให้รวมกันได้ 1"
+        - "activation function แล้วจึง bias"
+      answer: "weighted sum ของ input บวก bias แล้วจึง activation function"
+      explanation: "Subject I.3: ขั้นแรกคือ weighted sum (รวม bias) แล้วจึงใช้ activation กับผลรวมนั้น"
+    - id: T05-Q03
+      prompt: "bias ทำให้ perceptron ทำอะไรได้?"
+      choices:
+        - "เลื่อนเกณฑ์การตัดสินใจ เพื่อให้ขอบเขตไม่ต้องผ่านจุดกำเนิด"
+        - "ทำ normalization ให้ input ของมัน"
+        - "ทำให้ output ของมันเป็นความน่าจะเป็น"
+        - "ข้าม activation function"
+      answer: "เลื่อนเกณฑ์การตัดสินใจ เพื่อให้ขอบเขตไม่ต้องผ่านจุดกำเนิด"
+      explanation: "ขอบเขตคือ w . x + b = 0 โดย b เลื่อนมันออกจากจุดกำเนิด"
+    - id: T05-Q04
+      prompt: "step activation: output 1 ถ้า z >= 0 นอกนั้น 0 เมื่อ w = (1, 1) และ bias = -1.5 output สำหรับ x = (1, 1) คือเท่าไร?"
+      answer: 1
+      explanation: "z = 1 + 1 - 1.5 = 0.5 >= 0 ดังนั้นได้ 1 สำหรับ (0,1), (1,0) และ (0,0) z เป็นลบ ดังนั้น perceptron นี้คำนวณ AND"
+    - id: T05-Q05
+      prompt: "ทำไม perceptron ตัวเดียวจึงคำนวณ XOR ของ input แบบ binary สองตัวไม่ได้?"
+      answer: >-
+        decision boundary w . x + b = 0 ของมันเป็นเส้นตรงเส้นเดียว XOR เป็น 1 ที่ (0, 1) และ (1, 0) และเป็น 0 ที่ (0, 0) และ (1, 1) จุดเหล่านี้อยู่บนเส้นทแยงมุมตรงข้ามกันของสี่เหลี่ยมจัตุรัส และไม่มีเส้นตรงเส้นเดียวที่แยกมันได้ จึงต้องมี hidden layer ที่ใช้ activation แบบไม่เชิงเส้น
+      rubric:
+        - "decision boundary w . x + b = 0 เป็นเส้นตรงเส้นเดียว"
+        - "XOR เป็น 1 ที่ (0, 1) และ (1, 0) และเป็น 0 ที่ (0, 0) และ (1, 1): เส้นทแยงมุมตรงข้ามกันของสี่เหลี่ยมจัตุรัส"
+        - "ไม่มีเส้นตรงเส้นเดียวที่แยกจุดเหล่านี้ได้ (XOR แยกด้วยเส้นตรงไม่ได้)"
+        - "ต้องมี hidden layer ที่ใช้ activation แบบไม่เชิงเส้น"
+      explanation: "XOR แยกด้วยเส้นตรงไม่ได้ ข้อจำกัดนี้เป็นแรงจูงใจให้เกิด multilayer network"
+  mock_defense:
+    - id: T05-M01
+      prompt: "perceptron คืออะไร และคำนวณ output ของมันอย่างไร?"
+      model_answer: >-
+        มันคือ neuron เดี่ยวที่ MLP ประกอบขึ้นจากมัน มี connection ขาเข้า แต่ละเส้นมี weight ที่เรียนรู้ได้ มี bias มี activation function และมี output เดียว ขั้นแรกมันคำนวณ weighted sum z = ผลรวมของ x_k w_k + bias แล้วใช้ activation a = f(z) เช่น sigmoid ใน network ของผม hidden neuron และ output neuron ทุกตัวทำแบบนี้
+      rubric:
+        - "input ที่มี weight ที่เรียนรู้ได้ตัวละหนึ่งตัว พร้อม bias"
+        - "สูตร weighted sum"
+        - "activation ที่ใช้กับผลรวมให้ output เดียว"
+        - "เชื่อมโยงกับ neuron ของ MLP"
+    - id: T05-M02
+      prompt: "perceptron เรียนรู้พารามิเตอร์ใดบ้าง และถ้าไม่มี bias จะเสียอะไร?"
+      model_answer: >-
+        มันเรียนรู้ weight หนึ่งตัวต่อหนึ่ง connection ขาเข้า รวมทั้ง bias ถ้าไม่มี bias weighted sum จะเป็น 0 ทุกครั้งที่ input ทั้งหมดเป็น 0 และ decision boundary w . x = 0 ต้องผ่านจุดกำเนิด ทำให้การแยกแบบง่ายบางอย่างทำไม่ได้ bias เลื่อนเกณฑ์ subject อธิบายมันว่าเป็น neuron พิเศษที่ output คงที่เท่ากับ 1 ซึ่ง weight ของมันเรียนรู้เหมือน weight อื่นๆ
+      rubric:
+        - "เรียนรู้ weight และ bias"
+        - "ถ้าไม่มี bias ขอบเขตจะผ่านจุดกำเนิด"
+        - "bias เลื่อนเกณฑ์ของ activation"
+        - "bias เป็น input ค่าคงที่ 1 ที่มี weight ที่เรียนรู้ได้"

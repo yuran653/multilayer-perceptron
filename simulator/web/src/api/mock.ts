@@ -1,4 +1,5 @@
 // Typed client for the mock-defense endpoints (design.md "HTTP API"; server/mock, server/httpapi/mock.go).
+import type { Language } from "./me";
 import type { Result } from "./quiz";
 import { call } from "./widgets";
 
@@ -17,6 +18,7 @@ export type MockReview = {
 };
 export type MockView = {
   session: number;
+  lang: Language; // fixed when the session starts
   questions: { id: string; topic: string; prompt: string }[];
   results: (Result | "")[];
   current: number;
@@ -29,7 +31,7 @@ export type MockView = {
 const post = (path: string, body?: unknown) =>
   call<MockView>(path, { method: "POST", body: body === undefined ? undefined : JSON.stringify(body) });
 
-export const startMock = () => post("/api/mock/start");
+export const startMock = (lang: Language = "en") => post(`/api/mock/start${lang === "th" ? "?lang=th" : ""}`);
 export const answerMock = (session: number, answer: string) => post(`/api/mock/${session}/answer`, { answer });
 // Grades (or overrides the LLM's points on) the session's latest answer.
 export const gradeMock = (session: number, points: boolean[]) => post(`/api/mock/${session}/grade`, { points });

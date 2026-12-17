@@ -14,4 +14,5 @@ export type Topic = {
   quiz: QuizItem[];
 };
 
-export const getTopic = (id: string): Promise<Topic> => call(`/api/topics/${encodeURIComponent(id)}?lang=en`);
+// lang is the language asked for; the reply's lang is the one served (English when the topic has no Thai).
+export const getTopic = (id: string, lang: "en" | "th" = "en"): Promise<Topic> => call(`/api/topics/${encodeURIComponent(id)}?lang=${lang}`);

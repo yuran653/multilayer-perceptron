@@ -24,4 +24,18 @@ quiz:
     answer: -0.045
     explanation: Half a unit of the last decimal.
 mock_defense: []
-th: null
+th:
+  title: ชุดทดสอบหนึ่ง
+  lesson:
+    - body: ผลรวมถ่วงน้ำหนัก $z$ คำนวณได้ฟรี
+  quiz:
+    - id: T01-Q01
+      prompt: เลือก ข
+      choices: ["ก", "ข", "ค", "ง"]
+      answer: "ข"
+      explanation: คือ ข
+    - id: T01-Q02
+      prompt: หาค่า delta
+      answer: -0.045
+      explanation: ครึ่งหน่วยของทศนิยมตำแหน่งสุดท้าย
+  mock_defense: []

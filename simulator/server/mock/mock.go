@@ -36,21 +36,39 @@ const (
 type Question struct {
 	ID, Topic, Prompt, ModelAnswer string
 	Rubric                         []string
+	Th                             *Question // the Thai text; nil when the topic has none
+}
+
+// In returns the question in lang, or in English when it has no Thai.
+func (q Question) In(lang string) Question {
+	if lang == "th" && q.Th != nil {
+		return *q.Th
+	}
+	return q
 }
 
 // Questions lists the stored mock-defense questions of every topic in route order.
 func Questions(cat *catalog.Catalog) []Question {
 	var qs []Question
 	for _, e := range cat.Route {
-		for _, m := range cat.Topics[e.ID].MockDefense {
-			qs = append(qs, Question{m.ID, e.ID, m.Prompt, m.ModelAnswer, m.Rubric})
+		for i := range cat.Topics[e.ID].MockDefense {
+			m := &cat.Topics[e.ID].MockDefense[i]
+			q := Question{ID: m.ID, Topic: e.ID, Prompt: m.Prompt, ModelAnswer: m.ModelAnswer, Rubric: m.Rubric}
+			if th := m.In("th"); th != m {
+				q.Th = &Question{ID: m.ID, Topic: e.ID, Prompt: th.Prompt, ModelAnswer: th.ModelAnswer, Rubric: th.Rubric}
+			}
+			qs = append(qs, q)
 		}
 	}
 	return qs
 }
 
-// FollowUpPrompt is the only follow-up text: a fixed template around one stored rubric point.
-func FollowUpPrompt(point string) string {
+// FollowUpPrompt is the only follow-up text: a fixed template, per language, around one stored
+// rubric point.
+func FollowUpPrompt(lang, point string) string {
+	if lang == "th" {
+		return "คำถามต่อเนื่อง: คำตอบของคุณยังไม่ครอบคลุมประเด็นนี้: “" + point + "” อธิบายประเด็นนี้ด้วยคำพูดของคุณเอง"
+	}
 	return "Follow-up: your answer did not cover this point: “" + point + "”. Explain it in your own words."
 }
 
@@ -90,6 +108,7 @@ type Review struct {
 
 type View struct {
 	Session   int64    `json:"session"`
+	Lang      string   `json:"lang"` // en|th, fixed at start; a question without Thai stays English
 	Questions []Public `json:"questions"`
 	Results   []string `json:"results"` // per question: correct|partial|wrong, "" until complete
 	Current   int      `json:"current"` // index of the current question; len(questions) once finished
@@ -107,11 +126,14 @@ type attempt struct {
 	feedback  string
 }
 
-// Start opens a new session for the user.
-func (m *Mock) Start(userID int64) (View, error) {
+// Start opens a new session for the user in lang (en unless th).
+func (m *Mock) Start(userID int64, lang string) (View, error) {
+	if lang != "th" {
+		lang = "en"
+	}
 	var v View
 	err := m.Store.Tx(func(tx *store.Store) error {
-		res, err := tx.Exec(`INSERT INTO mock_sessions (user_id, started_at) VALUES (?, ?)`, userID, m.Now().Unix())
+		res, err := tx.Exec(`INSERT INTO mock_sessions (user_id, started_at, lang) VALUES (?, ?, ?)`, userID, m.Now().Unix(), lang)
 		if err != nil {
 			return err
 		}
@@ -135,7 +157,7 @@ func (m *Mock) Answer(ctx context.Context, u store.User, session int64, text str
 	if v.Step != StepAnswer && v.Step != StepFollowUp {
 		return View{}, ErrState
 	}
-	q := m.Questions[v.Current]
+	q := m.Questions[v.Current].In(v.Lang)
 	prompt, rubric := q.Prompt, q.Rubric
 	if v.Step == StepFollowUp {
 		prompt, rubric = v.Review.FollowUp.Prompt, []string{q.Rubric[v.Review.FollowUp.RubricIndex]}
@@ -154,8 +176,11 @@ func (m *Mock) Answer(ctx context.Context, u store.User, session int64, text str
 		if err != nil {
 			return err
 		}
-		if now.Step != v.Step || now.Current != v.Current {
-			return ErrState // a concurrent request moved the session on
+		// A concurrent request moved the session on, or a concurrent Grade changed which point
+		// the follow-up asks about: the answer was graded against another rubric point.
+		if now.Step != v.Step || now.Current != v.Current ||
+			v.Step == StepFollowUp && now.Review.FollowUp.RubricIndex != v.Review.FollowUp.RubricIndex {
+			return ErrState
 		}
 		var llmPoints, result any // NULL unless the LLM graded
 		if g.Points != nil {
@@ -205,11 +230,13 @@ func (m *Mock) Grade(userID, session int64, points []bool) (View, error) {
 	return out, err
 }
 
-// save reloads the view and stamps the session finished the first time it is.
+// save reloads the view and stamps the session finished the first time it is; an override
+// that reopens a question (a new follow-up) clears the stamp until the session finishes again.
 func (m *Mock) save(tx *store.Store, userID, session int64) (View, error) {
 	v, _, err := m.load(tx, userID, session)
-	if err == nil && v.Step == StepFinished {
-		_, err = tx.Exec(`UPDATE mock_sessions SET finished_at = coalesce(finished_at, ?) WHERE id = ?`, m.Now().Unix(), session)
+	if err == nil {
+		_, err = tx.Exec(`UPDATE mock_sessions SET finished_at = CASE WHEN ? THEN coalesce(finished_at, ?) END WHERE id = ?`,
+			v.Step == StepFinished, m.Now().Unix(), session)
 	}
 	return v, err
 }
@@ -217,7 +244,8 @@ func (m *Mock) save(tx *store.Store, userID, session int64) (View, error) {
 // load reads the user's session and derives its view from its attempts.
 func (m *Mock) load(st *store.Store, userID, session int64) (View, []attempt, error) {
 	var owner int64
-	if err := st.QueryRow(`SELECT user_id FROM mock_sessions WHERE id = ?`, session).Scan(&owner); errors.Is(err, sql.ErrNoRows) || owner != userID {
+	var lang string
+	if err := st.QueryRow(`SELECT user_id, lang FROM mock_sessions WHERE id = ?`, session).Scan(&owner, &lang); errors.Is(err, sql.ErrNoRows) || owner != userID {
 		return View{}, nil, ErrNoSession
 	} else if err != nil {
 		return View{}, nil, err
@@ -249,14 +277,19 @@ func (m *Mock) load(st *store.Store, userID, session int64) (View, []attempt, er
 	if err := rows.Err(); err != nil {
 		return View{}, nil, err
 	}
-	v := View{Session: session, Questions: []Public{}, Results: make([]string, len(m.Questions)),
+	v := View{Session: session, Lang: lang, Questions: []Public{}, Results: make([]string, len(m.Questions)),
 		Current: len(m.Questions), Step: StepFinished}
 	for _, q := range m.Questions {
+		q = q.In(lang)
 		v.Questions = append(v.Questions, Public{q.ID, q.Topic, q.Prompt})
 	}
 	var prev *Review
 	for i, q := range m.Questions {
-		r, step := review(q, byItem[q.ID])
+		ql := lang // the follow-up template in the language its rubric point is in
+		if q.Th == nil {
+			ql = "en"
+		}
+		r, step := review(q.In(ql), ql, byItem[q.ID])
 		if step == "" {
 			v.Results[i], prev = r.Result, r
 			continue
@@ -271,7 +304,7 @@ func (m *Mock) load(st *store.Store, userID, session int64) (View, []attempt, er
 // review derives one question's state from its attempts in the session: the first is the
 // answer, the second (only when the answer missed a point) the follow-up. step is "" once the
 // question is complete.
-func review(q Question, atts []attempt) (*Review, string) {
+func review(q Question, lang string, atts []attempt) (*Review, string) {
 	if len(atts) == 0 {
 		return nil, StepAnswer
 	}
@@ -283,7 +316,7 @@ func review(q Question, atts []attempt) (*Review, string) {
 	}
 	points := slices.Clone(a.points)
 	if missed := slices.Index(points, false); missed >= 0 {
-		r.FollowUp = &FollowUp{Prompt: FollowUpPrompt(q.Rubric[missed]), RubricIndex: missed}
+		r.FollowUp = &FollowUp{Prompt: FollowUpPrompt(lang, q.Rubric[missed]), RubricIndex: missed}
 		if len(atts) < 2 {
 			return r, StepFollowUp
 		}

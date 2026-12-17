@@ -131,6 +131,8 @@ func (s *server) public(it *catalog.Item) publicItem {
 	return publicItem{it.ID, it.Kind, it.Prompt, choices}
 }
 
+// topic serves the topic in ?lang=en|th; lang reports the language served: English when the
+// topic has no Thai (R-sim-route-06.a).
 func (s *server) topic(w http.ResponseWriter, r *http.Request) {
 	t, ok := s.cat.Topics[r.PathValue("id")]
 	if !ok {
@@ -140,6 +142,7 @@ func (s *server) topic(w http.ResponseWriter, r *http.Request) {
 	if s.locked(w, r, t.ID) {
 		return
 	}
+	t, lang := t.In(r.URL.Query().Get("lang"))
 	lesson := []block{}
 	for _, b := range t.Lesson {
 		lesson = append(lesson, block(b))
@@ -152,9 +155,8 @@ func (s *server) topic(w http.ResponseWriter, r *http.Request) {
 	if t.Widget != "" {
 		widget = t.Widget
 	}
-	// shortcut: always English until M5 adds the th blocks and the ?lang switch.
 	writeJSON(w, http.StatusOK, map[string]any{
-		"id": t.ID, "title": t.Title, "lang": "en", "widget": widget, "lesson": lesson, "quiz": quiz,
+		"id": t.ID, "title": t.Title, "lang": lang, "widget": widget, "lesson": lesson, "quiz": quiz,
 	})
 }
 
@@ -166,11 +168,14 @@ func (s *server) item(w http.ResponseWriter, r *http.Request) (*catalog.Item, bo
 	return it, ok
 }
 
+// answer grades an answer to an item shown in ?lang=en|th: an MCQ answer may be the stored
+// choice text in either language; the reply's texts come in the item's language.
 func (s *server) answer(w http.ResponseWriter, r *http.Request) {
-	it, ok := s.item(w, r)
+	en, ok := s.item(w, r)
 	if !ok {
 		return
 	}
+	it := en.In(r.URL.Query().Get("lang"))
 	var req struct {
 		Answer string `json:"answer"`
 	}
@@ -190,10 +195,10 @@ func (s *server) answer(w http.ResponseWriter, r *http.Request) {
 		s.freeText(w, r, it, req.Answer)
 		return
 	}
-	correct := req.Answer == it.Answer
+	correct := req.Answer == it.Answer || req.Answer == en.Answer
 	if it.Kind == "numeric" {
 		var err error
-		if correct, err = grading.Numeric(req.Answer, it.Answer); err != nil {
+		if correct, err = grading.Numeric(req.Answer, en.Answer); err != nil {
 			writeJSON(w, http.StatusUnprocessableEntity, errorBody(err.Error()))
 			return
 		}

@@ -89,4 +89,75 @@ mock_defense:
       - "32 columns, ID dropped, 30 features as input"
       - "Says what the features describe (cell nucleus, fine-needle aspiration)"
       - "Reports at least two concrete exploration results and links them to a decision (normalization, baseline)"
-th: null
+th:
+  title: ทำความเข้าใจและสำรวจ dataset (32 คอลัมน์, label M/B)
+  lesson:
+    - body: >-
+        dataset เป็นไฟล์ CSV ของการวินิจฉัยมะเร็งเต้านมจากรัฐวิสคอนซิน แต่ละแถวคือหนึ่งตัวอย่าง
+        มี 32 คอลัมน์ หนึ่งในนั้นคือ diagnosis ซึ่งเป็น label ที่ต้องทำนาย: M (malignant) หรือ B (benign)
+        ส่วน feature อธิบายลักษณะของนิวเคลียสเซลล์ในก้อนเนื้อที่เต้านม ซึ่งเก็บตัวอย่างด้วยการดูดด้วยเข็มเล็ก
+        (fine-needle aspiration)
+    - body: >-
+        คอลัมน์ที่เหลือไม่ได้เป็น feature ทั้งหมด ตัวอย่างใน subject พิมพ์ x_train shape (342, 30):
+        30 feature ต่อหนึ่งตัวอย่าง 32 คอลัมน์ ลบ label ลบคอลัมน์ identifier หนึ่งคอลัมน์ เหลือ 30
+        ID เป็นเพียงชื่อของตัวอย่าง ไม่ได้บอกอะไรเกี่ยวกับนิวเคลียสเลย การป้อนมันให้เครือข่ายอย่างดีที่สุด
+        ก็เพิ่มแค่ noise และอย่างแย่ที่สุดอาจทำให้เครือข่ายเรียนรู้รูปแบบที่ไม่มีความหมาย
+    - body: >-
+        Subject เรียกการทำความเข้าใจข้อมูลว่าเป็นเฟสที่สำคัญ และแนะนำให้สำรวจ dataset ก่อน:
+        แสดงด้วยกราฟ มองเห็นภาพ และจัดการ feature คำถามที่ควรตอบก่อนเทรน:
+    - body: >-
+        1. มีแถว M และ B อย่างละกี่แถว label ที่ไม่สมดุลทำให้ค่า accuracy ที่ถือว่าดีเปลี่ยนไป
+        2. แต่ละ feature มีช่วงค่าเท่าใด สเกลที่ต่างกันมากหมายความว่าข้อมูลต้องถูก normalize
+        ซึ่ง subject บอกใบ้ไว้: ข้อมูลเป็น raw และควรผ่านการ preprocess
+        3. feature ใดแยก M จาก B ได้ ให้พล็อต histogram ของแต่ละ feature แยกตามคลาส
+        4. feature มีความสัมพันธ์กันสูงหรือไม่ pair plot หรือ correlation matrix จะแสดงให้เห็น
+        5. มีค่าที่หายไปหรือค่าที่ผิดรูปแบบหรือไม่
+    - body: >-
+        ใช้คำตอบเหล่านี้ตอนป้องกันงาน (defense): คำตอบช่วยอธิบายเหตุผลของ preprocessing ของคุณ
+        และช่วยให้คุณประเมิน learning curve และ accuracy สุดท้ายได้
+  quiz:
+    - id: T16-Q01
+      prompt: CSV มี 32 คอลัมน์ รวม diagnosis และ ID ด้วย input layer ต้องมีกี่ neuron
+      answer: 30
+      explanation: 32 - 1 label - 1 ID = 30 feature ตรงกับ x_train shape (342, 30) ใน subject
+    - id: T16-Q02
+      prompt: label diagnosis มีค่าที่เป็นไปได้อะไรบ้าง
+      choices: ["M หรือ B", "0 หรือ 1", "ค่าระหว่าง 0 และ 1", "1 ถึง 30"]
+      answer: "M หรือ B"
+      explanation: Subject IV.2, M คือ malignant และ B คือ benign การเข้ารหัสให้เป็นตัวเลขเป็นขั้นตอน preprocessing (T17)
+    - id: T16-Q03
+      prompt: ทำไมจึงตัดคอลัมน์ ID ทิ้งแทนที่จะใช้เป็น feature
+      choices:
+        - "มันระบุตัวตนของตัวอย่าง แต่ไม่ได้อธิบายอะไรเกี่ยวกับนิวเคลียสเซลล์ จึงไม่มีสัญญาณที่แท้จริง"
+        - "เพราะมันคือ label"
+        - "เพราะเครือข่ายรับ input ได้แค่ 30 ตัว"
+        - "เพราะมันเป็น 0 เสมอ"
+      answer: "มันระบุตัวตนของตัวอย่าง แต่ไม่ได้อธิบายอะไรเกี่ยวกับนิวเคลียสเซลล์ จึงไม่มีสัญญาณที่แท้จริง"
+      explanation: รูปแบบใด ๆ ที่เครือข่ายพบใน ID จะเป็นเรื่องบังเอิญและจะ generalize ไม่ได้
+    - id: T16-Q04
+      prompt: ก่อนเทรน คุณจะดูอะไรใน dataset และเพราะอะไร
+      answer: >-
+        class balance ของ M และ B เพราะมันกำหนด baseline accuracy ของการทำนายคลาสส่วนใหญ่เสมอ
+        ช่วงค่าและการกระจายของแต่ละ feature เพราะสเกลที่ต่างกันต้องใช้ normalization
+        histogram ของแต่ละ feature แยกตามคลาส เพื่อดูว่า feature ใดแยก M จาก B ได้ ความสัมพันธ์ระหว่าง feature
+        ค่าที่หายไปหรือผิดรูปแบบ การตรวจสอบแต่ละอย่างเป็นแนวทางให้ preprocessing หรือการอ่านผลลัพธ์
+      rubric:
+        - "class balance ของ M และ B ซึ่งกำหนด baseline accuracy ของการทำนายคลาสส่วนใหญ่เสมอ"
+        - "ช่วงค่าและการกระจายของแต่ละ feature เนื่องจากสเกลที่ต่างกันต้องใช้ normalization"
+        - "histogram ของแต่ละ feature แยกตามคลาส เพื่อดูว่า feature ใดแยก M จาก B ได้"
+        - "ความสัมพันธ์ระหว่าง feature และค่าที่หายไปหรือผิดรูปแบบ"
+      explanation: Subject แนะนำอย่างชัดเจนให้สำรวจและทำกราฟข้อมูลก่อน
+  mock_defense:
+    - id: T16-M01
+      prompt: อธิบาย dataset ของคุณ แถวคืออะไร คอลัมน์มีอะไรบ้าง คุณทำนายอะไร และการสำรวจบอกอะไรคุณ
+      model_answer: >-
+        แต่ละแถวคือตัวอย่างก้อนเนื้อที่เต้านมหนึ่งตัวอย่าง CSV มี 32 คอลัมน์: ID, diagnosis (M malignant
+        หรือ B benign) ซึ่งเป็น label ของผม และ 30 feature ที่อธิบายนิวเคลียสเซลล์ ซึ่งวัดจากตัวอย่างที่เก็บ
+        ด้วยการดูดด้วยเข็มเล็ก (fine-needle aspiration) ผมตัด ID ทิ้งและใช้ 30 feature เป็น input
+        จากนั้นนักเรียนระบุสิ่งที่ตัวเองค้นพบ เช่น จำนวน M/B และ baseline accuracy
+        ว่า feature มีช่วงค่าต่างกันมากผมจึง normalize และ feature ใดแยกสองคลาสได้ดีที่สุดใน histogram แยกตามคลาส
+      rubric:
+        - "แถว = หนึ่งตัวอย่าง, label = diagnosis M/B"
+        - "32 คอลัมน์ ตัด ID ทิ้ง ใช้ 30 feature เป็น input"
+        - "บอกว่า feature อธิบายอะไร (นิวเคลียสเซลล์, fine-needle aspiration)"
+        - "รายงานผลการสำรวจที่เป็นรูปธรรมอย่างน้อยสองข้อและเชื่อมโยงกับการตัดสินใจ (normalization, baseline)"
