@@ -10,9 +10,9 @@ lesson:
     body: >-
       In a dense (fully connected) layer, every neuron of one layer is
       connected to every neuron of the next. The subject stores the weights
-      from layer l_j to layer l_{j+1} in one matrix whose shape is (neurons in
-      l_j, neurons in l_{j+1}): from 3 neurons to 4 neurons it is (3, 4).
-      Entry (i, k) is the weight from neuron i to neuron k.
+      from layer $l_j$ to layer $l_{j+1}$ in one matrix whose shape is (neurons in
+      $l_j$, neurons in $l_{j+1}$): from 3 neurons to 4 neurons it is (3, 4).
+      Entry $(i, k)$ is the weight from neuron $i$ to neuron $k$.
   - type: formula
     body: |-
       W_{l_j l_{j+1}} \in \mathbb{R}^{\,n_{l_j} \times n_{l_{j+1}}} \qquad W_{l_0 l_1}: (3, 4)
@@ -20,31 +20,31 @@ lesson:
     body: >-
       The bias, says the subject, is a special neuron with no inputs whose
       output is always 1, connected to every neuron of the next layer. Its
-      outgoing weights form a vector b with one entry per next-layer neuron.
-      Storing b separately, or appending a constant 1 to the inputs and one
-      extra row to W, are the same computation.
+      outgoing weights form a vector $b$ with one entry per next-layer neuron.
+      Storing $b$ separately, or appending a constant 1 to the inputs and one
+      extra row to $W$, are the same computation.
   - type: formula
     body: |-
       Z = A W + b \qquad A_{(B, n_l)}\; W_{(n_l, n_{l+1})} \to Z_{(B, n_{l+1})}
   - type: text
     body: >-
-      A is a batch of B examples, one per row; b is added to every row
-      (numpy broadcasting). A layer of n_l inputs and n_{l+1} neurons has
-      n_l * n_{l+1} weights and n_{l+1} biases.
+      $A$ is a batch of $B$ examples, one per row; $b$ is added to every row
+      (numpy broadcasting). A layer of $n_l$ inputs and $n_{l+1}$ neurons has
+      $n_l \cdot n_{l+1}$ weights and $n_{l+1}$ biases.
   - type: text
     body: >-
       Worked example for this project: 30 input features, two hidden layers
       of 24 (the subject requires at least two hidden layers by default) and 2
-      output neurons ("perfect for binary classification"). Shapes: W1 (30,
-      24), W2 (24, 24), W3 (24, 2). Parameters: 30*24 + 24 = 744,
-      24*24 + 24 = 600, 24*2 + 2 = 50, total 1394. The input layer only holds
+      output neurons ("perfect for binary classification"). Shapes: $W_1$ (30,
+      24), $W_2$ (24, 24), $W_3$ (24, 2). Parameters: $30 \cdot 24 + 24 = 744$,
+      $24 \cdot 24 + 24 = 600$, $24 \cdot 2 + 2 = 50$, total 1394. The input layer only holds
       the features; it has no weights of its own.
   - type: widget
     body: forward-pass
   - type: text
     body: >-
-      Some code stores W transposed, (n_{l+1}, n_l), and computes W a + b for
-      one column vector a. Both conventions are correct; mixing them is the
+      Some code stores $W$ transposed, $(n_{l+1}, n_l)$, and computes $W a + b$ for
+      one column vector $a$. Both conventions are correct; mixing them is the
       most common shape bug.
 quiz:
   - id: T07-Q01
@@ -89,6 +89,11 @@ quiz:
       no weights: it only presents the feature values to the first hidden
       layer; the first weight matrix belongs to the connection input ->
       hidden 1.
+    rubric:
+      - "Dense: every neuron receives a weighted connection from every neuron of the previous layer (plus the bias)"
+      - "The weights between two layers form a full matrix"
+      - "The input layer has no weights; it only presents the feature values"
+      - "The first weight matrix belongs to the connection input -> hidden layer 1"
     explanation: "Counting weights per connection between layers avoids the off-by-one error of giving the input layer a matrix."
 mock_defense:
   - id: T07-M01

@@ -9,21 +9,21 @@ lesson:
     body: >-
       The subject says an output of 2 neurons is perfect for binary classification and that you
       must implement softmax on the output layer to get a probability distribution. The output
-      layer first computes raw scores z (logits), one per class, here z = (z_M, z_B). Softmax turns
+      layer first computes raw scores $z$ (logits), one per class, here $z = (z_M, z_B)$. Softmax turns
       them into probabilities: every value is positive and they sum to 1.
   - type: formula
     body: |-
       \mathrm{softmax}(z)_i = \frac{e^{z_i}}{\sum_{j} e^{z_j}}
   - type: text
     body: >-
-      Worked example: z = (2, 0). e^2 = 7.389 and e^0 = 1, the sum is 8.389, so p = (0.881, 0.119).
+      Worked example: $z = (2, 0)$. $e^2 = 7.389$ and $e^0 = 1$, the sum is 8.389, so $p = (0.881, 0.119)$.
       The network says "malignant with probability 0.881". To predict a class, take the larger
-      probability (argmax); with two classes that is p_M > 0.5.
+      probability (argmax); with two classes that is $p_M > 0.5$.
   - type: text
     body: >-
-      Numerical stability. In float64, e^z overflows to inf once z is above about 709.8, and
-      inf / inf gives nan. The fix uses one property: subtracting the same constant c from every logit
-      does not change softmax, because e^{-c} multiplies numerator and denominator and cancels.
+      Numerical stability. In float64, $e^z$ overflows to inf once $z$ is above about 709.8, and
+      inf / inf gives nan. The fix uses one property: subtracting the same constant $c$ from every logit
+      does not change softmax, because $e^{-c}$ multiplies numerator and denominator and cancels.
       So subtract the largest logit first. Every exponent is then at most 0, the largest term is
       exactly 1, and nothing overflows.
   - type: formula
@@ -31,18 +31,18 @@ lesson:
       \mathrm{softmax}(z)_i = \frac{e^{z_i - \max_k z_k}}{\sum_{j} e^{z_j - \max_k z_k}}
   - type: text
     body: >-
-      Example: z = (1002, 1000) overflows if computed naively. After subtracting 1002 it becomes
-      (0, -2) and gives p = (0.881, 0.119), the same as z = (2, 0): only differences between logits
+      Example: $z = (1002, 1000)$ overflows if computed naively. After subtracting 1002 it becomes
+      $(0, -2)$ and gives $p = (0.881, 0.119)$, the same as $z = (2, 0)$: only differences between logits
       matter.
   - type: text
     body: >-
-      Two-class softmax is a sigmoid in disguise. Divide numerator and denominator by e^{z_M}:
+      Two-class softmax is a sigmoid in disguise. Divide numerator and denominator by $e^{z_M}$:
   - type: formula
     body: |-
       p_M = \frac{e^{z_M}}{e^{z_M} + e^{z_B}} = \frac{1}{1 + e^{-(z_M - z_B)}} = \sigma(z_M - z_B)
   - type: text
     body: >-
-      In a batched forward pass the output is a matrix of shape (N, 2), one row per example. Apply
+      In a batched forward pass the output is a matrix of shape $(N, 2)$, one row per example. Apply
       softmax row by row: take the max and the sum along each row (numpy: axis=1, keepdims=True),
       never over the whole matrix.
   - type: widget
@@ -105,6 +105,11 @@ quiz:
       The common factor e^{-c} cancels, so any constant c gives the same result. Choosing c = max(z)
       makes every exponent at most 0, so no overflow, and the largest term equals 1, so the
       denominator is at least 1 and never 0.
+    rubric:
+      - "Writes softmax(z - c)_i = e^{z_i - c} / sum_j e^{z_j - c}"
+      - "The common factor e^{-c} appears in numerator and denominator and cancels, for any constant c"
+      - "With c = max(z) every exponent is at most 0, so nothing overflows"
+      - "The largest term equals 1, so the denominator is at least 1 and never 0"
     explanation: Shift invariance is the whole justification of the stable softmax.
   - id: T09-Q07
     kind: mcq
@@ -128,6 +133,12 @@ quiz:
       one-hot labels and categorical cross-entropy (the loss named in the subject's example), and the
       same code works for any number of classes. The cost is one extra, redundant set of output
       weights.
+    rubric:
+      - "The two are mathematically equivalent: 2-class softmax equals sigmoid(z_M - z_B)"
+      - "The subject calls 2 output neurons perfect for binary classification and requires softmax on the output"
+      - "The output reads as (P(M), P(B)) and pairs with one-hot labels and categorical cross-entropy"
+      - "The same code works for any number of classes"
+      - "The cost is one extra, redundant set of output weights"
     explanation: A corrector may ask this to check you understand that the two choices are equivalent.
 mock_defense:
   - id: T09-M01

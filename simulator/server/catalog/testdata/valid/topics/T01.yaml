@@ -1,0 +1,27 @@
+id: T01
+title: Fixture one
+prereqs: []
+depth: 1
+subject_ref: [I.1]
+widget: null
+lesson:
+  - type: text
+    body: A weighted sum $z = w \cdot x + b$ costs \$0 to compute.
+  - type: formula
+    body: z = w x + b
+  - type: figure
+    body: activations
+quiz:
+  - id: T01-Q01
+    kind: mcq
+    prompt: Pick b.
+    choices: ["a", "b", "c", "d"]
+    answer: "b"
+    explanation: It is b.
+  - id: T01-Q02
+    kind: numeric
+    prompt: Give the delta.
+    answer: -0.045
+    explanation: Half a unit of the last decimal.
+mock_defense: []
+th: null

@@ -13,30 +13,32 @@ lesson:
       feedforward pass computes the prediction; it reads the weights but never
       changes them. You must be able to explain it to the corrector (IV.1).
   - type: text
-    body: "Start with the input batch, then repeat two steps for every layer l = 1 .. L, the same two steps as a single perceptron:"
+    body: >-
+      Start with the input batch, then repeat two steps for every layer $l = 1, \dots, L$,
+      the same two steps as a single perceptron:
   - type: formula
     body: |-
       A^{(0)} = X \qquad Z^{(l)} = A^{(l-1)} W^{(l)} + b^{(l)} \qquad A^{(l)} = f^{(l)}\bigl(Z^{(l)}\bigr)
   - type: text
     body: >-
-      X holds B examples, one per row, so with 30 features it is (B, 30). One
+      $X$ holds $B$ examples, one per row, so with 30 features it is $(B, 30)$. One
       matrix product per layer processes the whole batch at once, which is the
       same as looping over examples but much faster in numpy. For a
-      30 -> 24 -> 24 -> 2 network the shapes go (B, 30) -> (B, 24) -> (B, 24)
-      -> (B, 2). On the last layer f is softmax, so each output row is a
+      30 -> 24 -> 24 -> 2 network the shapes go $(B, 30) \to (B, 24) \to (B, 24)
+      \to (B, 2)$. On the last layer $f$ is softmax, so each output row is a
       probability distribution over the 2 classes.
   - type: text
     body: >-
       Worked example (2 -> 2 -> 1, ReLU hidden, identity output for
-      simplicity): x = (1, 2), W1 = [[1, -1], [0, 1]], b1 = (0, -1).
-      x W1 = (1, 1); adding b1 gives Z1 = (1, 0); ReLU gives A1 = (1, 0).
-      With W2 = [[2], [3]] and b2 = 0.5: z2 = 1*2 + 0*3 + 0.5 = 2.5.
+      simplicity): $x = (1, 2)$, $W_1 = [[1, -1], [0, 1]]$, $b_1 = (0, -1)$.
+      $x W_1 = (1, 1)$; adding $b_1$ gives $Z_1 = (1, 0)$; ReLU gives $A_1 = (1, 0)$.
+      With $W_2 = [[2], [3]]$ and $b_2 = 0.5$: $z_2 = 1 \cdot 2 + 0 \cdot 3 + 0.5 = 2.5$.
   - type: widget
     body: forward-pass
   - type: text
     body: >-
-      Keep every Z and A of the pass: backpropagation needs them, A^{(l-1)}
-      for the weight gradients and Z^{(l)} (or A^{(l)}) for the activation
+      Keep every $Z$ and $A$ of the pass: backpropagation needs them, $A^{(l-1)}$
+      for the weight gradients and $Z^{(l)}$ (or $A^{(l)}$) for the activation
       derivatives. Feedforward runs on every training batch before
       backpropagation, on the training and validation sets to report the
       per-epoch metrics, and alone in the prediction program.
@@ -101,6 +103,10 @@ quiz:
       the loss and accuracy that are printed and plotted; and in the
       prediction program, on the loaded data with the loaded weights, to get
       the probabilities evaluated with binary cross-entropy.
+    rubric:
+      - "In training, on every batch before backpropagation and the weight update"
+      - "After each epoch, on the training and validation sets, to compute the printed and plotted loss and accuracy"
+      - "In the prediction program, with the loaded weights, to get the probabilities evaluated with binary cross-entropy"
     explanation: "Training, per-epoch metrics, and prediction all need it; only training follows it with backprop."
 mock_defense:
   - id: T08-M01

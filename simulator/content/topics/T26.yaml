@@ -58,6 +58,10 @@ quiz:
     kind: free-text
     prompt: "State the from-scratch rule of chapter III in your own words."
     answer: "No library that implements neural networks or their underlying algorithms may be used; everything is coded from scratch. Libraries are allowed only to handle linear algebra and to display the learning curves."
+    rubric:
+      - "No library that implements neural networks or their underlying algorithms may be used"
+      - "Everything is coded from scratch"
+      - "Libraries are allowed only to handle linear algebra and to display the learning curves"
     explanation: "This is the whole library rule of chapter III."
 mock_defense:
   - id: T26-M01

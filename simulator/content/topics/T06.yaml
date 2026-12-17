@@ -8,17 +8,17 @@ widget: forward-pass
 lesson:
   - type: text
     body: >-
-      The activation f turns a neuron's weighted sum z into its output
-      a = f(z). It must be non-linear: without it every layer is a matrix
+      The activation $f$ turns a neuron's weighted sum $z$ into its output
+      $a = f(z)$. It must be non-linear: without it every layer is a matrix
       product, and two linear layers collapse into one, since
-      (x W1) W2 = x (W1 W2). Depth would add nothing.
+      $(x W_1) W_2 = x (W_1 W_2)$. Depth would add nothing.
   - type: text
-    body: "The subject names three common choices. Sigmoid squashes z into (0, 1):"
+    body: "The subject names three common choices. Sigmoid squashes $z$ into $(0, 1)$:"
   - type: formula
     body: |-
       \sigma(z) = \frac{1}{1 + e^{-z}} \qquad \sigma'(z) = \sigma(z)\,\bigl(1 - \sigma(z)\bigr)
   - type: text
-    body: "Hyperbolic tangent squashes into (-1, 1) and is centred on 0:"
+    body: "Hyperbolic tangent squashes into $(-1, 1)$ and is centred on 0:"
   - type: formula
     body: |-
       \tanh(z) = \frac{e^{z} - e^{-z}}{e^{z} + e^{-z}} \qquad \tanh'(z) = 1 - \tanh^2(z)
@@ -30,22 +30,24 @@ lesson:
   - type: text
     body: >-
       ReLU has no derivative at exactly 0; code picks 0 (or 1) by convention.
+  - type: figure
+    body: activations
   - type: text
     body: >-
-      Worked example: z = 0 gives sigma = 0.5 and sigma' = 0.25, the largest
-      value sigma' ever takes. z = 2 gives sigma about 0.881 and sigma' about
-      0.105. Note that sigma' and tanh' can be computed from the cached output
-      a alone: a(1 - a) and 1 - a^2.
+      Worked example: $z = 0$ gives $\sigma = 0.5$ and $\sigma' = 0.25$, the largest
+      value $\sigma'$ ever takes. $z = 2$ gives $\sigma$ about 0.881 and $\sigma'$ about
+      0.105. Note that $\sigma'$ and $\tanh'$ can be computed from the cached output
+      $a$ alone: $a(1 - a)$ and $1 - a^2$.
   - type: widget
     body: forward-pass
   - type: text
     body: >-
-      Backpropagation multiplies the incoming gradient by f'(z) element-wise
-      at every layer. Because sigma' is at most 0.25 and near 0 when |z| is
+      Backpropagation multiplies the incoming gradient by $f'(z)$ element-wise
+      at every layer. Because $\sigma'$ is at most 0.25 and near 0 when $|z|$ is
       large (saturation), gradients shrink as they cross many sigmoid layers.
       ReLU keeps a derivative of 1 for active units, which is why it is a
       common default in deep networks; its risk is "dead" units stuck at
-      z < 0 with zero gradient. The subject's example uses sigmoid hidden
+      $z < 0$ with zero gradient. The subject's example uses sigmoid hidden
       layers and softmax on the output layer.
 quiz:
   - id: T06-Q01
@@ -100,6 +102,11 @@ quiz:
       layers become tiny and those weights barely learn (vanishing gradient).
       ReLU, with derivative 1 for active units, and suitable initialization
       reduce the problem.
+    rubric:
+      - "Backpropagation multiplies the gradient by sigma'(z) at every layer"
+      - "Each sigmoid layer scales the gradient by at most 0.25, and by almost 0 when the neuron saturates"
+      - "Across many layers the gradients reaching the first layers become tiny and those weights barely learn (vanishing gradient)"
+      - "Names a remedy: ReLU (derivative 1 for active units) or suitable initialization"
     explanation: "This is the main argument for ReLU in deeper networks."
 mock_defense:
   - id: T06-M01

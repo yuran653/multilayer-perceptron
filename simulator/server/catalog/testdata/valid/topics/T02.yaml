@@ -1,0 +1,31 @@
+id: T02
+title: Fixture two
+prereqs: [T01]
+depth: 2
+subject_ref: [II.1]
+widget: forward-pass
+lesson:
+  - type: text
+    body: The forward pass.
+  - type: widget
+    body: forward-pass
+quiz:
+  - id: T02-Q01
+    kind: numeric
+    prompt: Give 2.4.
+    answer: 2.4
+    explanation: Tolerance 0.05.
+  - id: T02-Q02
+    kind: free-text
+    prompt: Explain the forward pass.
+    answer: Each layer computes a W + b, then applies its activation.
+    explanation: Layer by layer.
+    rubric:
+      - "Names a W + b"
+      - "Names the activation"
+mock_defense:
+  - id: T02-M01
+    prompt: Walk me through it.
+    model_answer: Layer by layer.
+    rubric: ["Layers", "Order"]
+th: null

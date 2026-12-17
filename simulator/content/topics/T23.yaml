@@ -11,38 +11,38 @@ lesson:
       predicts on it, then evaluates the result with the binary cross-entropy error
       function (IV.4). In practice: load the model, apply the same preprocessing as
       in training (with the statistics computed on the training set), run a forward
-      pass, read the softmax outputs, compute E.
+      pass, read the softmax outputs, compute $E$.
   - type: formula
     body: |-
       E = -\frac{1}{N} \sum_{n=1}^{N} \left[ y_n \log p_n + (1 - y_n) \log(1 - p_n) \right]
   - type: text
     body: >-
-      y_n = 1 if sample n is M and 0 if it is B. p_n is the probability the network
+      $y_n = 1$ if sample $n$ is M and 0 if it is B. $p_n$ is the probability the network
       gives to M: the softmax output of the M neuron. With two softmax outputs,
-      p(B) = 1 - p(M), so each sample contributes -log of the probability given to
-      its true class. log is the natural logarithm.
+      $p(B) = 1 - p(M)$, so each sample contributes $-\log$ of the probability given to
+      its true class. $\log$ is the natural logarithm.
   - type: text
     body: >-
-      Worked example, N = 3: y = (1, 0, 1), p = (0.9, 0.2, 0.6). Terms:
-      -ln 0.9 = 0.105, -ln(1 - 0.2) = -ln 0.8 = 0.223, -ln 0.6 = 0.511.
-      Sum 0.839, E = 0.839 / 3 = 0.280.
+      Worked example, $N = 3$: $y = (1, 0, 1)$, $p = (0.9, 0.2, 0.6)$. Terms:
+      $-\ln 0.9 = 0.105$, $-\ln(1 - 0.2) = -\ln 0.8 = 0.223$, $-\ln 0.6 = 0.511$.
+      Sum 0.839, $E = 0.839 / 3 = 0.280$.
   - type: text
     body: >-
-      Reading E: 0 is perfect, 0.693 is a model that always outputs 0.5, and one
-      confident mistake is expensive: p = 0.01 for a true M costs -ln 0.01 = 4.605
+      Reading $E$: 0 is perfect, 0.693 is a model that always outputs 0.5, and one
+      confident mistake is expensive: $p = 0.01$ for a true M costs $-\ln 0.01 = 4.605$
       on its own. Lower is better, there is no upper bound.
   - type: text
     body: >-
-      Clipping: if p_n is exactly 0 or 1 for the wrong class, log(0) is minus
-      infinity and E becomes inf or nan. Clip p to [eps, 1 - eps] before the log,
-      with a small eps such as 1e-15 or 1e-7. The result changes only for extreme
+      Clipping: if $p_n$ is exactly 0 or 1 for the wrong class, $\log(0)$ is minus
+      infinity and $E$ becomes inf or nan. Clip $p$ to $[\varepsilon, 1 - \varepsilon]$ before the log,
+      with a small $\varepsilon$ such as $10^{-15}$ or $10^{-7}$. The result changes only for extreme
       predictions.
   - type: formula
     body: |-
       p_n \leftarrow \min(\max(p_n, \varepsilon), 1 - \varepsilon)
   - type: text
     body: >-
-      This E is the same number as categorical cross-entropy over the two softmax
+      This $E$ is the same number as categorical cross-entropy over the two softmax
       outputs, so the training loss and the prediction score can be compared.
 quiz:
   - id: T23-Q01
@@ -94,6 +94,12 @@ quiz:
     kind: free-text
     prompt: "List, in order, what your prediction program does from start to the printed result."
     answer: "Load the saved model (topology and weights, plus preprocessing statistics); load the dataset to predict; drop the non-feature columns and encode the labels (M = 1, B = 0); normalise features with the training statistics; forward pass through all layers to the softmax; take p(M) per row and the predicted class by argmax; clip p and compute the BCE E; print E (and optionally accuracy)."
+    rubric:
+      - "Loads the saved model (topology, weights, preprocessing statistics) and the dataset to predict"
+      - "Drops the non-feature columns, encodes the labels (M = 1, B = 0) and normalises the features with the training statistics"
+      - "Runs a forward pass through all layers to the softmax"
+      - "Takes p(M) per row and the predicted class by argmax"
+      - "Clips p, computes the BCE E and prints it"
     explanation: "Each step mirrors training, without backpropagation or weight updates."
 mock_defense:
   - id: T23-M01

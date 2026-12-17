@@ -1,0 +1,18 @@
+id: T03
+title: Fixture three
+prereqs: [T01, T02]
+depth: 2
+subject_ref: [III.1]
+widget: null
+lesson:
+  - type: text
+    body: Three.
+quiz:
+  - id: T03-Q01
+    kind: mcq
+    prompt: Pick yes.
+    choices: ["yes", "no"]
+    answer: "yes"
+    explanation: Yes.
+mock_defense: []
+th: null

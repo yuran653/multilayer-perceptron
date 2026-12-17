@@ -9,15 +9,15 @@ lesson:
     body: >-
       A loss is one number that says how wrong the predicted probabilities are; training lowers it.
       For classification we use cross-entropy, which uses the natural log. The label is one-hot:
-      y = (1, 0) for M and (0, 1) for B. For one example the categorical cross-entropy is minus the
-      log of the probability given to the true class. Over a batch of N examples take the mean.
+      $y = (1, 0)$ for M and $(0, 1)$ for B. For one example the categorical cross-entropy is minus the
+      log of the probability given to the true class. Over a batch of $N$ examples take the mean.
   - type: formula
     body: |-
       L = -\frac{1}{N} \sum_{n=1}^{N} \sum_{k} y_{n,k} \log p_{n,k}
   - type: text
     body: >-
-      Worked example: the true class is M. If p_M = 0.8, the loss is -ln 0.8 = 0.223. If p_M = 0.1,
-      it is -ln 0.1 = 2.303. Confident wrong answers are punished hard; a perfect p_M = 1 costs 0.
+      Worked example: the true class is M. If $p_M = 0.8$, the loss is $-\ln 0.8 = 0.223$. If $p_M = 0.1$,
+      it is $-\ln 0.1 = 2.303$. Confident wrong answers are punished hard; a perfect $p_M = 1$ costs 0.
   - type: text
     body: >-
       The subject's prediction program must report the binary cross-entropy:
@@ -26,24 +26,24 @@ lesson:
       E = -\frac{1}{N} \sum_{n=1}^{N} \left[ y_n \log p_n + (1 - y_n) \log(1 - p_n) \right]
   - type: text
     body: >-
-      With 2 softmax outputs the two are the same number. Take y_n = 1 for M and p_n = p_M, the
-      M output of the softmax. Then y_B = 1 - y_n and p_B = 1 - p_n, so the two-term categorical
-      sum is exactly the bracket in E. Training with 'categoricalCrossentropy' (the subject's example)
+      With 2 softmax outputs the two are the same number. Take $y_n = 1$ for M and $p_n = p_M$, the
+      M output of the softmax. Then $y_B = 1 - y_n$ and $p_B = 1 - p_n$, so the two-term categorical
+      sum is exactly the bracket in $E$. Training with 'categoricalCrossentropy' (the subject's example)
       and evaluating with the BCE formula therefore measure the same thing.
   - type: text
     body: >-
-      A useful reference value: a model that outputs 0.5 for every example has loss ln 2 = 0.693.
+      A useful reference value: a model that outputs 0.5 for every example has loss $\ln 2 = 0.693$.
       The subject's example starts at epoch 01 with loss 0.6882, close to that: an untrained network
       is near a coin flip.
   - type: text
     body: >-
-      log(0) is minus infinity. If a probability reaches exactly 0 for the true class, the loss
-      becomes inf or nan. Clip probabilities to [eps, 1 - eps], for example eps = 1e-15, before
+      $\log(0)$ is minus infinity. If a probability reaches exactly 0 for the true class, the loss
+      becomes inf or nan. Clip probabilities to $[\varepsilon, 1 - \varepsilon]$, for example $\varepsilon = 10^{-15}$, before
       taking the log.
   - type: text
     body: >-
       Why not mean squared error? Cross-entropy is the negative log-likelihood of the labels, and
-      combined with softmax its gradient with respect to the logits is simply p - y (see T11). With
+      combined with softmax its gradient with respect to the logits is simply $p - y$ (see T11). With
       MSE the gradient is multiplied by the softmax derivative, which is near 0 when the output
       saturates, so a confidently wrong network learns slowly.
   - type: widget
@@ -91,6 +91,11 @@ quiz:
       y_B = 1 - y_M, and softmax gives p_B = 1 - p_M. Substituting y_n = y_M and p_n = p_M gives
       -(y_n log p_n + (1 - y_n) log(1 - p_n)), the term inside the subject's sum. Averaging over N
       examples gives E.
+    rubric:
+      - "Writes the two-class categorical CE: -(y_M log p_M + y_B log p_B)"
+      - "Uses y_B = 1 - y_M (one-hot labels) and p_B = 1 - p_M (softmax outputs sum to 1)"
+      - "Substitutes y_n = y_M and p_n = p_M to get -(y_n log p_n + (1 - y_n) log(1 - p_n))"
+      - "Averaging over N examples gives the subject's E"
     explanation: Two substitutions, both coming from the outputs and labels summing to 1.
   - id: T10-Q06
     kind: mcq
@@ -118,6 +123,11 @@ quiz:
       p - y: large when the prediction is badly wrong. With MSE the gradient also contains the
       softmax derivative, which goes to 0 when the outputs saturate, so a confidently wrong network
       gets almost no signal. Cross-entropy also punishes confident mistakes much more (-ln 0.01 = 4.6).
+    rubric:
+      - "Cross-entropy is the negative log-likelihood of the labels, so minimising it is maximum likelihood"
+      - "With softmax its gradient with respect to the logits is p - y, large when the prediction is badly wrong"
+      - "With MSE the gradient contains the softmax derivative, which goes to 0 when the outputs saturate, so a confidently wrong network gets almost no signal"
+      - "Cross-entropy punishes confident mistakes much more (for example -ln 0.01 = 4.6)"
     explanation: Expect this as a follow-up to "which loss do you use".
 mock_defense:
   - id: T10-M01

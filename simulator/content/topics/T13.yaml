@@ -17,12 +17,12 @@ lesson:
       \text{total updates} = \text{epochs} \times \text{steps per epoch}
   - type: text
     body: >-
-      Worked example with the subject's numbers: x_train has 342 rows. 342 / 8 = 42.75, so one epoch is
-      42 full batches plus a last batch of 6, that is 43 steps. 84 epochs give 84 x 43 = 3612 weight
+      Worked example with the subject's numbers: x_train has 342 rows. $342 / 8 = 42.75$, so one epoch is
+      42 full batches plus a last batch of 6, that is 43 steps. 84 epochs give $84 \times 43 = 3612$ weight
       updates. Averaging the gradient keeps a smaller last batch on the same scale as the others.
   - type: text
     body: >-
-      Batch size is a trade-off. batch_size = N_train is full-batch gradient descent: an exact
+      Batch size is a trade-off. batch_size $= N_{\text{train}}$ is full-batch gradient descent: an exact
       gradient but only one update per epoch. batch_size = 1 is stochastic gradient descent: many
       cheap but noisy updates. A mini-batch sits in between: the noise is moderate, numpy computes a
       whole batch in one matrix product, and there are many updates per epoch. Smaller batches give
@@ -66,6 +66,11 @@ quiz:
       batch_size and a learning rate tuned for one batch size breaks for another. The mean keeps the
       step scale independent of the batch size and treats the smaller last batch the same as the
       others. It also matches the loss, which is the mean over the batch.
+    rubric:
+      - "With a sum the gradient grows with the batch size, so the effective step is learning_rate x batch_size"
+      - "The mean keeps the step scale independent of the batch size, so a learning rate tuned for one batch size still works for another"
+      - "The smaller last batch is treated the same as the others"
+      - "It matches the loss, which is the mean over the batch"
     explanation: The mean makes learning rate and batch size separate, interpretable hyperparameters.
 mock_defense:
   - id: T13-M01

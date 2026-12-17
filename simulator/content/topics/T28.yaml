@@ -18,8 +18,8 @@ lesson:
       - After each epoch, compute val_loss.
       - If it beats the best value so far, store it, copy the current weights and reset the no-improvement count to 0.
       - Otherwise count one epoch without improvement.
-      - When the count reaches the patience p, stop and restore the best weights.
-      Restoring the best weights matters: the last weights are p epochs past the best point.
+      - When the count reaches the patience $p$, stop and restore the best weights.
+      Restoring the best weights matters: the last weights are $p$ epochs past the best point.
   - type: text
     body: >-
       Worked example, patience 2, val_loss per epoch: 0.50, 0.42, 0.40, 0.41, 0.43.
@@ -57,6 +57,10 @@ quiz:
     kind: free-text
     prompt: "Why is a display of several learning curves on one graph useful?"
     answer: "It compares models or hyperparameter settings directly: which run converges faster, which reaches the lowest validation loss, and where each starts to overfit. The subject itself says it is really useful to compare different models."
+    rubric:
+      - "Compares models or hyperparameter settings directly on the same axes"
+      - "Shows which run converges faster and which reaches the lowest validation loss"
+      - "Shows where each run starts to overfit"
     explanation: "Same axes make the differences visible without switching between figures."
 mock_defense:
   - id: T28-M01

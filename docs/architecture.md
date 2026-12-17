@@ -8,8 +8,8 @@ How multilayer-perceptron is divided and which parts may depend on which. Read t
 |---|---|---|---|
 | mlp | mlp/ (not yet created; backtick when it exists) | The subject's MLP: split, train, predict (ADR-0001) | - |
 | simulator-content | `simulator/content` | Static versioned lesson, quiz and route YAML, embedded as a Go package | - |
-| simulator-server | simulator/server (created in M1 task 1; backtick then) | Go backend: content loading, widget math, grading, storage, auth, LLM | simulator-content, simulator-web |
-| simulator-web | simulator/web (created in M1 task 1; backtick then) | React frontend, embedded build; reads content files only in its formula test | simulator-content |
+| simulator-server | `simulator/server` | Go backend: content loading, widget math, grading, storage, auth, LLM | simulator-content, simulator-web |
+| simulator-web | `simulator/web` | React frontend, embedded build; reads content files only in its formula test | simulator-content |
 
 `mlp` and the `simulator-*` modules never depend on each other (ADR-0002). `simulator/go.mod` and `simulator/build.sh` sit at `simulator/`, outside the modules, because `go:embed` cannot reach parent folders. The C-04 check is case-sensitive, so "MLP" in lesson text does not count as naming `mlp`.
 

@@ -25,7 +25,7 @@ lesson:
   - type: text
     body: >-
       The predicted class is the softmax output with the higher probability. Worked
-      example: 85 validation rows, 81 predicted correctly, accuracy = 81 / 85 = 0.953.
+      example: 85 validation rows, 81 predicted correctly, accuracy $= 81 / 85 = 0.953$.
   - type: text
     body: |-
       How to read the curves:
@@ -39,7 +39,7 @@ lesson:
       can stay flat while loss improves: the right class goes from 0.6 to 0.9 and no
       prediction changes. A first-epoch loss near 0.693 (the subject shows 0.6882)
       means the untrained network outputs about 0.5 for each class, because
-      -ln(0.5) = 0.693.
+      $-\ln(0.5) = 0.693$.
   - type: text
     body: >-
       Validation loss below training loss, as at epoch 40 in the subject, is not by
@@ -82,6 +82,10 @@ quiz:
     kind: free-text
     prompt: "Over five epochs the validation loss drops from 0.30 to 0.20 but validation accuracy stays at 0.953. How is that possible?"
     answer: "Accuracy only counts which class has the higher probability. The model became more confident on samples it already classified correctly (for example 0.6 to 0.9 on the true class), which lowers cross-entropy, but no prediction crossed the 0.5 boundary, so accuracy did not change."
+    rubric:
+      - "Accuracy only counts which class has the higher probability"
+      - "The model became more confident on samples it already classified correctly, which lowers cross-entropy"
+      - "No prediction crossed the 0.5 boundary, so accuracy did not change"
     explanation: "Loss measures confidence; accuracy measures only the decision."
   - id: T19-Q07
     kind: mcq

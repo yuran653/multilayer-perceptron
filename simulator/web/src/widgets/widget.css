@@ -1,0 +1,41 @@
+/* Colors come only from the theme tokens (design.md, "Theme tokens"). */
+.wg { background: var(--bg-1); color: var(--text); padding: 1rem; border: 1px solid var(--border); }
+.wg-main { display: flex; flex-wrap: wrap; gap: 1rem; align-items: flex-start; }
+.wg-diagram { flex: 1 1 280px; max-width: 420px; }
+.wg-eq { flex: 1 1 240px; min-width: 0; overflow-x: auto; }
+.wg-step { font-family: "Share Tech Mono", monospace; color: var(--cyan); }
+.wg-tex { margin: 0.5rem 0; }
+
+.wg-edge { fill: none; opacity: 0.55; }
+.wg-edge.wg-pos { stroke: var(--w-pos); }
+.wg-edge.wg-neg { stroke: var(--w-neg); }
+.wg-edge.wg-active { opacity: 1; }
+.wg-pulse { stroke: var(--cyan); stroke-width: 3; stroke-linecap: round; stroke-dasharray: 4 40; animation: wg-flow 1.2s linear infinite; }
+@keyframes wg-flow { from { stroke-dashoffset: 44; } to { stroke-dashoffset: 0; } }
+:root[data-motion="reduced"] .wg-pulse,
+:root[data-motion="off"] .wg-pulse { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion="full"]) .wg-pulse { display: none; }
+}
+
+.wg-node circle { fill: var(--bg-2); stroke: var(--border-strong); stroke-width: 1.5; }
+.wg-node.wg-active circle { stroke: var(--cyan); stroke-width: 3; }
+.wg-node text { fill: var(--text); font-family: "Share Tech Mono", monospace; font-size: 12px; }
+.wg-node .wg-val { fill: var(--text-dim); font-size: 10px; }
+.wg-node.wg-active .wg-val { fill: var(--text); }
+
+.wg-nav { display: flex; gap: 0.5rem; }
+.wg button, .wg input, .wg select {
+  background: var(--bg-2); color: var(--text); border: 1px solid var(--border-strong); font: inherit; padding: 0.25rem 0.5rem;
+}
+.wg button:disabled { color: var(--text-dim); }
+.wg :focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+.wg-fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr)); gap: 0.5rem; border: 1px solid var(--border); margin-top: 1rem; }
+.wg-fields label, .wg-run label { display: flex; flex-direction: column; font-size: 0.85rem; color: var(--text-dim); }
+.wg-fields input { width: 100%; font-family: "Share Tech Mono", monospace; }
+.wg input[aria-invalid="true"] { border-color: var(--err); }
+.wg-err { color: var(--err); font-size: 0.85rem; }
+.wg-run { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: flex-end; margin-top: 1rem; }
+.wg-spark { width: 200px; height: 60px; }
+.wg-spark polyline { fill: none; stroke: var(--cyan); stroke-width: 2; }
+.wg-losses { font-family: "Share Tech Mono", monospace; font-size: 0.85rem; columns: 2; }

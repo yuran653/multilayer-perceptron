@@ -52,6 +52,10 @@ quiz:
     kind: free-text
     prompt: "What must the training program do at the end of its execution?"
     answer: "Display the two learning-curve graphs (loss and accuracy) and save the model, meaning the network topology and the weights, so the prediction program can load it."
+    rubric:
+      - "Displays the two learning-curve graphs: loss and accuracy"
+      - "Saves the model: the network topology and the weights"
+      - "Saves it so the prediction program can load it"
     explanation: "IV.3 requires the curves at the end of training; IV.4 requires saving topology and weights."
   - id: T24-Q04
     kind: mcq
