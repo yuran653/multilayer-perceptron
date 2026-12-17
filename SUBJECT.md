@@ -10,19 +10,19 @@
 
 ## Contents
 
-- I Introduction — 2
-  - I.1 A bit of history — 2
-  - I.2 Multilayer perceptron — 3
-  - I.3 Perceptron — 4
-- II Objectives — 5
-- III General instructions — 6
-- IV Mandatory part — 7
-  - IV.1 Foreword — 7
-  - IV.2 Dataset — 8
-  - IV.3 Implementation — 9
-  - IV.4 Submission — 10
-- V Bonus part — 11
-- VI Submission and Peer-Evaluation — 12
+- I Introduction
+  - I.1 A bit of history
+  - I.2 Multilayer perceptron
+  - I.3 Perceptron
+- II Objectives
+- III General instructions
+- IV Mandatory part
+  - IV.1 Foreword
+  - IV.2 Dataset
+  - IV.3 Implementation
+  - IV.4 Submission
+- V Bonus part
+- VI Submission and Peer-Evaluation
 
 ---
 
@@ -42,9 +42,9 @@ The perceptron was invented by Frank Rosenblatt in 1957. It is a single-layer li
 
 The multilayer perceptron is a feedforward network (meaning that the data flows from the input layer to the output layer) defined by the presence of one or more hidden layers, as well as an interconnection of all the neurons of one layer to the next.
 
-The diagram above represents a network containing 4 dense layers (also called fully connected layers). Its inputs consist of 4 neurons and its output consists of 2 (perfect for binary classification). The weights of one layer to the next are represented by two-dimensional matrices noted $W_{l_j l_{j+1}}$. The matrix $W_{l_0 l_1}$ is of size $(3, 4)$ for example, as it contains the weights of the connections between layer $l_0$ and layer $l_1$.
+The layers of such a network are dense layers (also called fully connected layers). An output of 2 neurons is perfect for binary classification. The weights of one layer to the next are represented by two-dimensional matrices noted $W_{l_j l_{j+1}}$. For example, the matrix $W_{l_0 l_1}$ is of size $(3, 4)$ when it contains the weights of the connections between a layer $l_0$ of 3 neurons and a layer $l_1$ of 4 neurons.
 
-The bias is often represented as a special neuron which has no inputs and an output always equal to 1. Like a perceptron, it is connected to all the neurons of the following layer (the bias neurons are noted $b_{l_j}$ on the diagram above). The bias is generally useful as it allows one to “control the behavior” of a layer.
+The bias is often represented as a special neuron which has no inputs and an output always equal to 1. Like a perceptron, it is connected to all the neurons of the following layer. The bias is generally useful as it allows one to “control the behavior” of a layer.
 
 ### I.3 Perceptron
 
@@ -84,7 +84,7 @@ A non-negligible part of the evaluation will be based on your understanding of t
 
 The dataset is provided in the resources. It is a csv file with 32 columns, the diagnosis column being the label you want to predict, given all the other features of an example. It can be either the value M or B (for malignant or benign).
 
-The features of the dataset describe the characteristics of a cell nucleus of breast mass extracted with fine-needle aspiration. (For more detailed information, go here).
+The features of the dataset describe the characteristics of a cell nucleus of breast mass extracted with fine-needle aspiration..
 
 As you will see, there is an important data understanding phase before starting to implement the algorithm that will be able to classify it. A good practice would be to begin by exploring the dataset, displaying it with graphs, visualizing, and manipulating its different features.
 
@@ -125,10 +125,7 @@ In order to evaluate the performance of your model in a robust way during traini
 
 You will also implement two learning curve graphs displayed at the end of the training phase (you are free to use any library you want for this purpose).
 
-For example:
-
-Figure IV.1: Loss
-Figure IV.2: Accuracy
+The two curves are the loss and the accuracy.
 
 ### IV.4 Submission
 
@@ -144,7 +141,7 @@ To visualize your model’s performance during training, you will display the tr
 
 For example:
 
-```
+```text
 python mlp.py --dataset data_training.csv
 x_train shape : (342, 30)
 x_valid shape : (85, 30)
