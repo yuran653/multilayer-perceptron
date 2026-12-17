@@ -29,7 +29,7 @@ Local preflight before every push (part of each gate task): `sh scripts/sdd-chec
 |---|---|---|---|---|---|
 | Stage 3 | gemini-4-neon, high | this folder's diff and `tasks.md` | approved | 2026-12-17 | eb1afff |
 | M1 | gemini-4-neon, high | the M1 diff and `tasks.md` only | approved | 2026-12-17 | ba08125 |
-| M2 | gemini-4-neon, high | the M2 diff and `tasks.md` only | pending | | |
+| M2 | gemini-4-neon, high | the M2 diff and `tasks.md` only | approved | 2026-12-17 | 59bf1fb |
 | M3 | gemini-4-neon, high | the M3 diff and `tasks.md` only | pending | | |
 | M4 | gemini-4-neon, high | the M4 diff and `tasks.md` only | pending | | |
 | M5 | gemini-4-hydrogen (else claude-sonnet-5-5, same effort, fresh context, English source + Thai output only) | Thai content | pending | | |
@@ -139,6 +139,6 @@ Then check:
 
 ## Handoff
 
-- **Current step:** M2 tasks 17-21 done on `sim-m2-accounts`; task 22 (gate): PR into `simulator-dev`, CI green, Neon review. Carry-forward: no endpoint removes a whitelist entry; user menu does not close on outside click; a mid-use 401 in Practice or a widget shows an inline message, not the sign-in screen; JS bundle over 500 kB; tick task 22 in the M3 branch; Origin check accepts only https://localhost on the configured port.
+- **Current step:** M2 approved by Neon on 59bf1fb (PR #7); merge into `simulator-dev`, then M3 on `sim-m3-srs` (tick task 22 there). M3/M4 must handle: inject a clock into `httpapi` (time.Now is hardcoded in content.go and account.go) for Leitner due dates and the UTC-day spend rollover; a central 401 handler so mid-use 401s in widgets, admin, placement and mock defense show the sign-in screen; store transactions (`BEGIN IMMEDIATE`) for M4 spend reservation; mux accepts only GET/POST on /api/ (a DELETE route would 405); removing a user from the whitelist must also delete their sessions (no removal endpoint exists yet); a DB error in the whitelist lookup reports not_allowed instead of failed; the admin view still fetches T01 and renders its widget panel. Carry-forward: user menu does not close on outside click; JS bundle over 500 kB; Origin check accepts only https://localhost on the configured port.
 - **Last passing check:** go vet, go test, build.sh, sdd-check, gitleaks (2026-12-17, M2 backend).
 - **Blockers / gotchas:** milestone code must not merge into `main` before archive (see Branching). Simulator commands in `AGENTS.md` work from task 1 on. A content line starting with `skip` (today `simulator/content/topics/T11.yaml:137`, in T11-M01's prompt) trips the C-06 skip detector of `sdd-check.sh --diff` on any PR that changes it; task 7 rewraps it.
