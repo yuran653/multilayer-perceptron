@@ -3,7 +3,7 @@ import { call } from "./widgets";
 
 export type Language = "en" | "th";
 export type Pace = "light" | "normal" | "intense";
-export type Me = { mode: "local" | "google"; email?: string; admin: boolean; language: Language; pace: Pace; llm_notice_ack: boolean };
+export type Me = { mode: "local" | "google"; email?: string; admin: boolean; language: Language; pace: Pace; llm_notice_ack: boolean; llm: boolean };
 export type Caps = { per_user_usd: number; global_usd: number };
 
 const post = <T,>(path: string, body?: unknown) => call<T>(path, { method: "POST", body: body === undefined ? undefined : JSON.stringify(body) });

@@ -2,11 +2,13 @@ import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from
 import { Admin } from "./admin/Admin";
 import { getMe, logout, savePreferences, type Language, type Me, type Pace } from "./api/me";
 import { getPlacement, type PlacementItem } from "./api/placement";
-import type { Result } from "./api/quiz";
+import { ackLlmNotice, type Result } from "./api/quiz";
+import { getDue, type DueItem } from "./api/review";
 import { getRoute, type RouteTopic } from "./api/route";
 import { getTopic, type Topic } from "./api/topic";
 import { ApiError, onSignInRequired } from "./api/widgets";
 import { Lesson } from "./lesson/Lesson";
+import { MockDefense } from "./mock/MockDefense";
 import { Placement } from "./placement/Placement";
 import { Practice } from "./practice/Practice";
 import { Boot, GridDrift, Readout, useClock } from "./shell/fx";
@@ -96,8 +98,13 @@ function Header({ link, done, total, me, onPrefs, onLogout }: {
 }
 
 function Sidebar({ route, current }: { route: RouteTopic[]; current: string }) {
+  const due = route.reduce((n, t) => n + t.due, 0);
   return (
     <nav className="sidebar panel" data-anim="ticks" aria-label="Study route">
+      <ul className="side-links">
+        <li><a href="#/review"><StatusLamp status="due" /> {due} · review queue</a></li>
+        <li><a href="#/mock">▸ Mock defense</a></li>
+      </ul>
       <h2 className="label">Route <span className="serial">// {route.length} TOPICS</span></h2>
       <ol>
         {route.map((t) => {
@@ -127,10 +134,11 @@ function Sidebar({ route, current }: { route: RouteTopic[]; current: string }) {
   );
 }
 
-function TopicView({ topic, onResult, onShowWidget }: {
-  topic: Topic; onResult: (topicId: string, itemId: string, r: Result) => void; onShowWidget: () => void;
+function TopicView({ topic, initialTab, onResult, onShowWidget, notice }: {
+  topic: Topic; initialTab: "lesson" | "practice"; onResult: (topicId: string, itemId: string, r: Result) => void; onShowWidget: () => void;
+  notice?: { onAck: () => Promise<void> };
 }) {
-  const [tab, setTab] = useState<"lesson" | "practice">("lesson");
+  const [tab, setTab] = useState(initialTab);
   // Roving focus: only the selected tab is a tab stop; ArrowLeft/ArrowRight select and focus the other one.
   const onKey = (e: KeyboardEvent) => {
     if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
@@ -156,10 +164,33 @@ function TopicView({ topic, onResult, onShowWidget }: {
         {tab === "lesson" ? (
           <Lesson blocks={topic.lesson} panelWidget={topic.widget} onShowWidget={onShowWidget} />
         ) : (
-          <Practice items={topic.quiz} onResult={(id, r) => onResult(topic.id, id, r)} />
+          <Practice items={topic.quiz} onResult={(id, r) => onResult(topic.id, id, r)} notice={notice} />
         )}
       </div>
     </>
+  );
+}
+
+// Review queue: the items due now (GET /api/review/due), each with a link to its topic's Practice tab.
+function ReviewQueue({ route }: { route: RouteTopic[] }) {
+  const [items, setItems] = useState<DueItem[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => { getDue().then((r) => setItems(r.items), (e: Error) => setError(e.message)); }, []);
+  return (
+    <section aria-labelledby="review-h">
+      <h1 id="review-h" className="label">Review queue <span className="serial">// {items ? items.length : "…"} DUE</span></h1>
+      {error && <p role="alert" className="err">✕ ERROR: {error}</p>}
+      {items?.length === 0 && <p>Nothing is due now.</p>}
+      <ol className="quiz">
+        {items?.map((it) => (
+          <li key={it.itemId} className="quiz-item">
+            <span className="serial">{it.itemId}</span> {route.find((t) => t.id === it.topicId)?.title ?? it.topicId} · <StatusLamp status="due" /> since{" "}
+            <time dateTime={it.due_at}>{new Date(it.due_at).toLocaleString("en-GB", { timeZone: "UTC" })} UTC</time> ·{" "}
+            <a href={`#/${it.topicId}/practice`}>Open {it.topicId} practice</a>
+          </li>
+        ))}
+      </ol>
+    </section>
   );
 }
 
@@ -172,7 +203,7 @@ export function App() {
   const [topic, setTopic] = useState<Topic | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [link, setLink] = useState<Link>("wait");
-  const [placement, setPlacement] = useState<PlacementItem[] | null>(null);
+  const [placement, setPlacement] = useState<PlacementItem[] | null | undefined>(undefined); // undefined: not known yet
   const [events, setEvents] = useState<{ id: number; text: string }[]>([]);
   const eventId = useRef(0);
   const [panelOpen, setPanelOpen] = useState(false);
@@ -183,10 +214,15 @@ export function App() {
   const log = (msg: string) =>
     setEvents((ev) => [{ id: ++eventId.current, text: `${new Date().toLocaleTimeString("en-GB")} ${msg}` }, ...ev].slice(0, 12));
 
-  // #/admin waits for the profile and never loads a topic for the admin.
+  // #/admin waits for the profile and never loads a topic for the admin. #/mock, #/review and
+  // placement (also while it is not known yet) load no topic and show no widget panel.
+  const [hashTopic, hashTab] = hash.split("/");
   const adminView = hash === "admin" && (!me || me.admin);
-  const current = adminView ? ""
-    : route.find((t) => t.id === hash && t.state !== "locked")?.id ?? route.find((t) => t.state !== "locked")?.id ?? "";
+  const mockView = hash === "mock";
+  const reviewView = hash === "review";
+  const noTopic = adminView || mockView || reviewView || placement !== null;
+  const current = noTopic ? ""
+    : route.find((t) => t.id === hashTopic && t.state !== "locked")?.id ?? route.find((t) => t.state !== "locked")?.id ?? "";
 
   // A 401 (google mode, no live session) already switched to the sign-in screen through onSignInRequired.
   const failed = (what: string) => (e: Error) => {
@@ -203,7 +239,8 @@ export function App() {
     onSignInRequired(setLogin);
     getMe().then(setMe, failed("PROFILE"));
     loadRoute().then((r) => log(`ROUTE LOADED: ${r.topics.length} TOPICS`), failed("ROUTE"));
-    getPlacement().then((p) => { if (!p.taken && p.items.length) setPlacement(p.items); }, failed("PLACEMENT"));
+    getPlacement().then((p) => setPlacement(!p.taken && p.items.length ? p.items : null),
+      (e: Error) => { setPlacement(null); failed("PLACEMENT")(e); });
     return () => { window.removeEventListener("hashchange", onHash); onSignInRequired(null); };
   }, []);
 
@@ -232,6 +269,9 @@ export function App() {
     loadRoute().then((rt) => { if (rt.topics.find((t) => t.id === topicId && isDone(t))) log(`✓ ${topicId} DONE`); }, failed("ROUTE"));
   };
 
+  const ackNotice = () =>
+    ackLlmNotice().then(() => { setMe((m) => m && { ...m, llm_notice_ack: true }); log("LLM NOTICE ACKNOWLEDGED"); }, failed("NOTICE"));
+
   const onPlaced = (out: string[]) => {
     setPlacement(null);
     log(out.length ? `✓ PLACED OUT ${out.join(" ")}` : "PLACEMENT: NONE PLACED OUT");
@@ -253,15 +293,15 @@ export function App() {
 
   if (login) return <SignIn login={login} />;
   return (
-    <div className="shell">
+    <div className="shell" data-layout={mockView ? "full" : undefined}>
       <a className="skip" href="#main" onClick={skip}>Skip to lesson</a>
       <GridDrift />
       <Boot />
       <div className="elbow" aria-hidden="true" />
       <Header link={link} done={route.filter(isDone).length} total={route.length} me={me} onPrefs={onPrefs} onLogout={onLogout} />
-      <Sidebar route={route} current={current} />
+      {!mockView && <Sidebar route={route} current={current} />}
       <main id="main" ref={main} tabIndex={-1} className="main panel" data-anim="ticks">
-        {!adminView && (
+        {!noTopic && (
           <button type="button" className="panel-toggle" aria-expanded={panelOpen} aria-controls="widget-panel" onClick={() => setPanelOpen(!panelOpen)}>
             {panelOpen ? "Hide widget panel" : "Show widget panel"}
           </button>
@@ -270,15 +310,20 @@ export function App() {
         {lockedId && <p role="status"><StatusLamp status="locked" /> {lockedId} needs its prerequisites done first.</p>}
         {adminView ? (
           me && <Admin />
+        ) : mockView ? (
+          <MockDefense notice={me?.llm && !me.llm_notice_ack ? { onAck: ackNotice } : undefined} />
+        ) : reviewView ? (
+          <ReviewQueue route={route} />
         ) : placement ? (
           <Placement items={placement} onDone={onPlaced} />
         ) : topic ? (
-          <TopicView key={topic.id} topic={topic} onResult={onResult} onShowWidget={showWidget} />
+          <TopicView key={`${topic.id}/${hashTab ?? ""}`} topic={topic} initialTab={hashTab === "practice" ? "practice" : "lesson"} onResult={onResult} onShowWidget={showWidget}
+            notice={me?.llm && !me.llm_notice_ack ? { onAck: ackNotice } : undefined} />
         ) : (
           !error && !lockedId && <p>Loading…</p>
         )}
       </main>
-      {!adminView && (
+      {!noTopic && (
         <aside id="widget-panel" ref={panel} tabIndex={-1} className="widget-panel panel" data-anim="ticks" data-open={panelOpen} aria-label="Widget panel">
           <h2 className="label">Widget <span className="serial">// {topic?.widget ?? "NONE"}</span></h2>
           {topic?.widget ? <Widget key={topic.widget} id={topic.widget} /> : <p>No live widget for this topic.</p>}

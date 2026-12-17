@@ -2,6 +2,7 @@
 import { vi } from "vitest";
 import type { Me } from "../api/me";
 import type { Placement } from "../api/placement";
+import type { DueItem } from "../api/review";
 import type { RouteTopic } from "../api/route";
 import type { Topic } from "../api/topic";
 import type { Step, Trace } from "../api/widgets";
@@ -35,11 +36,12 @@ const DEFAULT: Step = {
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 
-export const LOCAL_ME: Me = { mode: "local", admin: true, language: "en", pace: "normal", llm_notice_ack: false };
+export const LOCAL_ME: Me = { mode: "local", admin: true, language: "en", pace: "normal", llm_notice_ack: false, llm: false };
 
 // opts.me = null: google mode without a session, so every /api call answers 401 (server/httpapi signedIn);
 // opts.expired lists URLs that answer 401 as if the session ended mid-use. Placement is taken unless opts.placement says otherwise.
-export function fakeApi(opts: { me?: Me | null; route?: RouteTopic[]; locked?: string[]; expired?: string[]; placement?: Placement } = {}) {
+// opts.grade is the free-text answer's grade (default null: LLM grading off).
+export function fakeApi(opts: { me?: Me | null; route?: RouteTopic[]; locked?: string[]; expired?: string[]; placement?: Placement; grade?: unknown; due?: DueItem[] } = {}) {
   let attempt = 0;
   let me = opts.me === undefined ? { ...LOCAL_ME } : opts.me;
   const emails = ["a@example.com"];
@@ -50,6 +52,7 @@ export function fakeApi(opts: { me?: Me | null; route?: RouteTopic[]; locked?: s
     if (url === "/auth/logout") { me = null; return new Response(null, { status: 204 }); }
     if ((url.startsWith("/api/") && !me) || opts.expired?.includes(url)) return json({ error: "sign in required", login: "/auth/login" }, 401);
     if (url === "/api/me") return json(me);
+    if (url === "/api/llm/notice-ack") { me = { ...me!, llm_notice_ack: true }; return json({ ok: true }); }
     if (url === "/api/me/preferences") { me = { ...me!, ...body }; return json({ language: me!.language, pace: me!.pace }); }
     if (url.startsWith("/api/admin/") && !me!.admin) return json({ error: "admin only" }, 403);
     if (url === "/api/admin/whitelist") {
@@ -72,6 +75,7 @@ export function fakeApi(opts: { me?: Me | null; route?: RouteTopic[]; locked?: s
       return json({ ok: true });
     }
     if (url === "/api/route") return json({ topics: opts.route ?? ROUTE });
+    if (url === "/api/review/due") return json({ items: opts.due ?? [] });
     if (topic && opts.locked?.includes(topic[1])) return json({ error: "topic locked" }, 403);
     if (topic && TOPICS[topic[1]]) return json(TOPICS[topic[1]]);
     if (url === "/api/widgets/default") return json(DEFAULT);
@@ -83,7 +87,7 @@ export function fakeApi(opts: { me?: Me | null; route?: RouteTopic[]; locked?: s
       return json({ attempt_id: ++attempt, correct: body.answer === "2", expected: "2", explanation: "2x at 1." });
     }
     if (url === "/api/quiz/T02-Q03/answer")
-      return json({ attempt_id: ++attempt, reference: "It splits a composite.", rubric: ["names composition", "multiplies local derivatives"], explanation: "", grade: null });
+      return json({ attempt_id: ++attempt, reference: "It splits a composite.", rubric: ["names composition", "multiplies local derivatives"], explanation: "", grade: opts.grade ?? null });
     if (url === "/api/quiz/T02-Q03/self-grade") {
       const n = (body.points as boolean[]).filter(Boolean).length;
       return json({ result: n === 2 ? "correct" : n === 0 ? "wrong" : "partial" });

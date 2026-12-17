@@ -69,7 +69,7 @@ func PlacedOut(cat *catalog.Catalog, answers map[string]string) []string {
 // Placement reports whether the user has taken placement and which topics it placed out.
 func Placement(st *store.Store, userID int64) (taken bool, placedOut []string, err error) {
 	placedOut = []string{}
-	err = st.Tx(func(tx *sql.Tx) error {
+	err = st.Tx(func(tx *store.Store) error {
 		var raw string
 		err := tx.QueryRow(`SELECT placed_out_json FROM placement WHERE user_id = ?`, userID).Scan(&raw)
 		if errors.Is(err, sql.ErrNoRows) {
@@ -88,7 +88,7 @@ func Placement(st *store.Store, userID int64) (taken bool, placedOut []string, e
 // topic already done stays done); ok is false when the user has taken placement before.
 func SavePlacement(st *store.Store, userID int64, placedOut []string, now time.Time) (ok bool, err error) {
 	raw, _ := json.Marshal(placedOut)
-	err = st.Tx(func(tx *sql.Tx) error {
+	err = st.Tx(func(tx *store.Store) error {
 		res, err := tx.Exec(`INSERT INTO placement (user_id, taken_at, placed_out_json) VALUES (?, ?, ?)
 			ON CONFLICT DO NOTHING`, userID, now.Unix(), string(raw))
 		if err != nil {

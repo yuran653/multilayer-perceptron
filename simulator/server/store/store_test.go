@@ -3,6 +3,7 @@ package store
 import (
 	"database/sql"
 	"errors"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
@@ -174,7 +175,7 @@ func TestSessionExpiry(t *testing.T) {
 func TestTx(t *testing.T) {
 	s := open(t, filepath.Join(t.TempDir(), "sim.db"))
 	add := func(email string, fail error) error {
-		return s.Tx(func(tx *sql.Tx) error {
+		return s.Tx(func(tx *Store) error {
 			if _, err := tx.Exec(`INSERT INTO whitelist (email, added_at) VALUES (?, 0)`, email); err != nil {
 				return err
 			}
@@ -190,5 +191,72 @@ func TestTx(t *testing.T) {
 	}
 	if w := must(s.Whitelist()); len(w) != 1 || w[0] != "a@example.com" {
 		t.Errorf("whitelist %v; want the committed row only", w)
+	}
+}
+
+// A panic inside Tx rolls back and frees the single connection.
+func TestTxRollsBackOnPanic(t *testing.T) {
+	s := open(t, filepath.Join(t.TempDir(), "sim.db"))
+	func() {
+		defer func() { recover() }()
+		s.Tx(func(tx *Store) error {
+			tx.Exec(`INSERT INTO whitelist (email, added_at) VALUES ('p@example.com', 0)`)
+			panic("boom")
+		})
+	}()
+	done := make(chan []string)
+	go func() { done <- must(s.Whitelist()) }()
+	select {
+	case w := <-done:
+		if len(w) != 0 {
+			t.Errorf("whitelist %v; want the panicked insert rolled back", w)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("connection still held by the panicked transaction")
+	}
+	// Tx inside Tx joins the outer transaction: both inserts roll back together.
+	s.Tx(func(tx *Store) error {
+		tx.Tx(func(in *Store) error { return in.AddWhitelist("n@example.com", now) })
+		return errors.New("outer fails")
+	})
+	if w := must(s.Whitelist()); len(w) != 0 {
+		t.Errorf("whitelist %v; want the nested insert rolled back", w)
+	}
+}
+
+// A database at migration 0001 with rows in it upgrades to 0002 on Open, keeping the rows.
+func TestIncrementalMigration(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "sim.db")
+	if err := os.WriteFile(path, nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	db, err := sql.Open("sqlite", path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	first := must(fs.ReadFile(migrations, "migrations/0001_init.sql"))
+	for _, q := range []string{
+		`CREATE TABLE schema_migrations (name TEXT PRIMARY KEY, applied_at INTEGER NOT NULL)`,
+		string(first),
+		`INSERT INTO schema_migrations VALUES ('migrations/0001_init.sql', 0)`,
+		`INSERT INTO users (email, created_at) VALUES ('a@example.com', 0)`,
+		`INSERT INTO reviews (user_id, item_id, box, due_at) VALUES (2, 'T01-Q01', 3, 99)`,
+	} {
+		if _, err := db.Exec(q); err != nil {
+			t.Fatalf("%.40s: %v", q, err)
+		}
+	}
+	db.Close()
+
+	s := open(t, path)
+	var box, due, attempt, prev int
+	if err := s.QueryRow(`SELECT box, due_at, attempt_id, prev_box FROM reviews WHERE user_id = 2`).Scan(&box, &due, &attempt, &prev); err != nil {
+		t.Fatal(err)
+	}
+	if box != 3 || due != 99 || attempt != 0 || prev != 1 {
+		t.Errorf("review after 0002: box %d due %d attempt %d prev %d", box, due, attempt, prev)
+	}
+	if u := must(s.User(2)); u.Email != "a@example.com" {
+		t.Errorf("user after 0002: %+v", u)
 	}
 }

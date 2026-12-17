@@ -14,11 +14,20 @@ func (s *server) isAdmin(u store.User) bool { return s.auth == nil || s.auth.IsA
 func (s *server) me(w http.ResponseWriter, r *http.Request) {
 	u := user(r)
 	body := map[string]any{"mode": "local", "admin": s.isAdmin(u), "language": u.Language,
-		"pace": u.Pace, "llm_notice_ack": u.LLMNoticeAck}
+		"pace": u.Pace, "llm_notice_ack": u.LLMNoticeAck, "llm": s.llm != nil}
 	if s.auth != nil {
 		body["mode"], body["email"] = "google", u.Email
 	}
 	writeJSON(w, http.StatusOK, body)
+}
+
+// noticeAck records that the user has read, once, that free-text answers go to a third party.
+func (s *server) noticeAck(w http.ResponseWriter, r *http.Request) {
+	if err := s.st.AckLLMNotice(user(r).ID, s.now()); err != nil {
+		fail(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
 }
 
 func (s *server) preferences(w http.ResponseWriter, r *http.Request) {

@@ -7,6 +7,7 @@ import (
 
 	"github.com/yuran653/multilayer-perceptron/simulator/server/catalog"
 	"github.com/yuran653/multilayer-perceptron/simulator/server/grading"
+	"github.com/yuran653/multilayer-perceptron/simulator/server/llm"
 	"github.com/yuran653/multilayer-perceptron/simulator/server/srs"
 	"github.com/yuran653/multilayer-perceptron/simulator/server/store"
 )
@@ -60,14 +61,15 @@ func (s *server) locked(w http.ResponseWriter, r *http.Request, topicID string) 
 	return false
 }
 
-// graded applies an attempt's result (the grade rule's): it schedules the item for review and
-// marks the topic done once its quiz has at least 70% correct latest results.
-func (s *server) graded(u store.User, itemID string, attemptID int64, result string) error {
-	if err := srs.Record(s.st, u.ID, itemID, attemptID, result, s.now()); err != nil {
+// graded applies an attempt's result (the grade rule's), inside the transaction tx that stored
+// it: it schedules the item for review and marks the topic done once its quiz has at least
+// 70% correct latest results.
+func (s *server) graded(tx *store.Store, u store.User, itemID string, attemptID int64, result string) error {
+	if err := srs.Record(tx, u.ID, itemID, attemptID, result, s.now()); err != nil {
 		return err
 	}
 	topicID := s.itemTopic[itemID]
-	results, err := s.st.LatestResults(u.ID)
+	results, err := tx.LatestResults(u.ID)
 	if err != nil {
 		return err
 	}
@@ -81,7 +83,7 @@ func (s *server) graded(u store.User, itemID string, attemptID int64, result str
 	if len(quiz) == 0 || correct*10 < len(quiz)*7 {
 		return nil
 	}
-	return s.st.MarkTopic(u.ID, topicID, "done", s.now())
+	return tx.MarkTopic(u.ID, topicID, "done", s.now())
 }
 
 func (s *server) route(w http.ResponseWriter, r *http.Request) {
@@ -185,13 +187,7 @@ func (s *server) answer(w http.ResponseWriter, r *http.Request) {
 			writeJSON(w, http.StatusUnprocessableEntity, errorBody("answer longer than 4000 characters"))
 			return
 		}
-		id, err := s.st.AddAttempt(u.ID, it.ID, req.Answer, nil, "", s.now()) // graded by self-grade
-		if err != nil {
-			fail(w, err)
-			return
-		}
-		writeJSON(w, http.StatusOK, map[string]any{"attempt_id": id,
-			"reference": it.Answer, "rubric": it.Rubric, "explanation": it.Explanation, "grade": nil})
+		s.freeText(w, r, it, req.Answer)
 		return
 	}
 	correct := req.Answer == it.Answer
@@ -206,10 +202,14 @@ func (s *server) answer(w http.ResponseWriter, r *http.Request) {
 	if correct {
 		result = grading.Correct
 	}
-	id, err := s.st.AddAttempt(u.ID, it.ID, req.Answer, &correct, result, s.now())
-	if err == nil {
-		err = s.graded(u, it.ID, id, result)
-	}
+	var id int64
+	err := s.st.Tx(func(tx *store.Store) error {
+		var err error
+		if id, err = tx.AddAttempt(u.ID, it.ID, req.Answer, &correct, result, s.now()); err != nil {
+			return err
+		}
+		return s.graded(tx, u, it.ID, id, result)
+	})
 	if err != nil {
 		fail(w, err)
 		return
@@ -241,10 +241,13 @@ func (s *server) selfGrade(w http.ResponseWriter, r *http.Request) {
 	u := user(r)
 	points, _ := json.Marshal(req.Points)
 	result := grading.Result(req.Points)
-	ok, err := s.st.GradeAttempt(req.AttemptID, u.ID, it.ID, string(points), result)
-	if err == nil && ok {
-		err = s.graded(u, it.ID, req.AttemptID, result)
-	}
+	err := s.st.Tx(func(tx *store.Store) error {
+		var err error
+		if ok, err = tx.GradeAttempt(req.AttemptID, u.ID, it.ID, string(points), result); err != nil || !ok {
+			return err
+		}
+		return s.graded(tx, u, it.ID, req.AttemptID, result)
+	})
 	if err != nil {
 		fail(w, err)
 		return
@@ -254,4 +257,47 @@ func (s *server) selfGrade(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]string{"result": result})
+}
+
+// freeText stores a free-text attempt and returns the reference, rubric and explanation with the
+// LLM's grade: null when LLM grading is off, {fallback: reason} when the user self-grades. The
+// LLM call (with its spend reservation) runs before the attempt's transaction, never inside it.
+// The user's self-grade, if any, later replaces the LLM's result (R-sim-practice-04.c).
+func (s *server) freeText(w http.ResponseWriter, r *http.Request, it *catalog.Item, answer string) {
+	u := user(r)
+	var grade any
+	var g llm.Grade
+	switch {
+	case s.llm == nil:
+	case !u.LLMNoticeAck:
+		g.Fallback = "third-party notice not acknowledged"
+	default:
+		g = s.llm.Grade(r.Context(), u.ID, llm.Item{Question: it.Prompt, Reference: it.Answer, Rubric: it.Rubric, Answer: answer})
+	}
+	if g.Fallback != "" {
+		grade = map[string]string{"fallback": g.Fallback}
+	}
+	result := ""
+	if g.Points != nil {
+		result = grading.Result(g.Points)
+		grade = map[string]any{"points": g.Points, "result": result, "feedback": g.Feedback, "source": "llm"}
+	}
+	var id int64
+	err := s.st.Tx(func(tx *store.Store) error {
+		var err error
+		if id, err = tx.AddAttempt(u.ID, it.ID, answer, nil, "", s.now()); err != nil || result == "" {
+			return err
+		}
+		points, _ := json.Marshal(g.Points)
+		if err := tx.SetLLMGrade(id, string(points), g.Feedback, result); err != nil {
+			return err
+		}
+		return s.graded(tx, u, it.ID, id, result)
+	})
+	if err != nil {
+		fail(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"attempt_id": id,
+		"reference": it.Answer, "rubric": it.Rubric, "explanation": it.Explanation, "grade": grade})
 }

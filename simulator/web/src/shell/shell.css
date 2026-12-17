@@ -115,6 +115,10 @@ a.route-link:hover { background: var(--bg-2); }
 .field { display: flex; flex-direction: column; gap: var(--space-1); color: var(--text-dim); margin: var(--space-2) 0; }
 .field input { max-width: 12rem; font-family: var(--font-mono); }
 .feedback { margin-top: var(--space-3); }
+.llm-notice { border: 1px solid var(--warn); background: var(--bg-1); padding: var(--space-3); margin-bottom: var(--space-4); }
+.llm-note { color: var(--text-dim); }
+.llm-feedback { color: var(--text); white-space: pre-wrap; }
+.point-mark { font-family: var(--font-mono); color: var(--text-dim); }
 .outcome { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2); border: 1px solid var(--border-strong); }
 .outcome[data-result="correct"] { border-color: var(--ok); }
 .outcome[data-result="wrong"] { border-color: var(--err); }
@@ -169,3 +173,14 @@ a.route-link:hover { background: var(--bg-2); }
 @keyframes boot-out { to { visibility: hidden; } }
 
 .readout { font-family: var(--font-mono); color: var(--text); }
+
+/* Mock defense: full-width screen (no route sidebar, no widget panel); review queue */
+.shell[data-layout="full"] { grid-template-columns: minmax(0, 1fr); grid-template-areas: "header" "main" "foot"; }
+.shell[data-layout="full"] .elbow { display: none; }
+.mock-grid { display: grid; grid-template-columns: minmax(16rem, 1fr) minmax(0, 2fr); gap: var(--space-5); align-items: start; }
+.mock-list { margin: 0; padding-left: var(--space-4); max-height: 70vh; overflow: auto; font-size: 0.9rem; color: var(--text-dim); }
+.mock-list li { padding: var(--space-1) 0; }
+.mock-list [aria-current="step"] { color: var(--text); }
+.side-links { list-style: none; margin: 0 0 var(--space-3); padding: 0; display: grid; gap: var(--space-1); font-family: var(--font-mono); font-size: 0.85rem; }
+.side-links a { color: var(--cyan); }
+@media (max-width: 899px) { .mock-grid { grid-template-columns: minmax(0, 1fr); } }
