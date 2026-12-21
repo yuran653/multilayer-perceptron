@@ -14,6 +14,8 @@ lesson:
       $(x W_1) W_2 = x (W_1 W_2)$. Depth would add nothing.
   - type: text
     body: "The subject names three common choices. Sigmoid squashes $z$ into $(0, 1)$:"
+  - type: widget
+    body: activation-explorer
   - type: formula
     body: |-
       \sigma(z) = \frac{1}{1 + e^{-z}} \qquad \sigma'(z) = \sigma(z)\,\bigl(1 - \sigma(z)\bigr)
@@ -60,7 +62,7 @@ quiz:
     kind: numeric
     prompt: "What is sigmoid(0)?"
     answer: 0.5
-    explanation: "1 / (1 + e^0) = 1 / 2."
+    explanation: "$1 / (1 + e^0) = 1 / 2$."
   - id: T06-Q03
     kind: numeric
     prompt: "What is the derivative of the sigmoid at z = 0?"
@@ -69,9 +71,9 @@ quiz:
   - id: T06-Q04
     kind: mcq
     prompt: "What is the derivative of tanh(z)?"
-    choices: ["1 - tanh^2(z)", "tanh(z)(1 - tanh(z))", "1 + tanh^2(z)", "1 / cosh(z)"]
-    answer: "1 - tanh^2(z)"
-    explanation: "Equivalently 1 / cosh^2(z). tanh(z)(1 - tanh(z)) mimics the sigmoid formula and is wrong."
+    choices: ["$1 - \\tanh^2(z)$", "$\\tanh(z)(1 - \\tanh(z))$", "$1 + \\tanh^2(z)$", "$1 / \\cosh(z)$"]
+    answer: "$1 - \\tanh^2(z)$"
+    explanation: "Equivalently $1 / \\cosh^2(z)$. tanh(z)(1 - tanh(z)) mimics the sigmoid formula and is wrong."
   - id: T06-Q05
     kind: numeric
     prompt: "What is the derivative of ReLU at z = -3?"
@@ -112,7 +114,7 @@ mock_defense:
   - id: T06-M01
     prompt: "Which activation did you choose for your hidden layers, and what is its derivative? Show me where the derivative is used."
     model_answer: >-
-      For example sigmoid, sigma(z) = 1 / (1 + e^-z), output in (0, 1). Its
+      For example sigmoid, $\sigma(z) = 1 / (1 + e^{-z})$, output in (0, 1). Its
       derivative is sigma(z)(1 - sigma(z)), which I compute from the cached
       activation as a(1 - a). In backpropagation the gradient arriving at a
       layer's outputs is multiplied element-wise by this derivative to get
@@ -159,16 +161,16 @@ th:
     - id: T06-Q02
       prompt: "sigmoid(0) คือเท่าไร?"
       answer: 0.5
-      explanation: "1 / (1 + e^0) = 1 / 2"
+      explanation: "$1 / (1 + e^0) = 1 / 2$"
     - id: T06-Q03
       prompt: "อนุพันธ์ของ sigmoid ที่ z = 0 คือเท่าไร?"
       answer: 0.25
       explanation: "sigma(0)(1 - sigma(0)) = 0.5 * 0.5 = 0.25 ซึ่งเป็นค่าสูงสุดของ sigma'"
     - id: T06-Q04
       prompt: "อนุพันธ์ของ tanh(z) คืออะไร?"
-      choices: ["1 - tanh^2(z)", "tanh(z)(1 - tanh(z))", "1 + tanh^2(z)", "1 / cosh(z)"]
-      answer: "1 - tanh^2(z)"
-      explanation: "เทียบเท่ากับ 1 / cosh^2(z) ส่วน tanh(z)(1 - tanh(z)) เลียนแบบสูตรของ sigmoid และผิด"
+      choices: ["$1 - \\tanh^2(z)$", "$\\tanh(z)(1 - \\tanh(z))$", "$1 + \\tanh^2(z)$", "$1 / \\cosh(z)$"]
+      answer: "$1 - \\tanh^2(z)$"
+      explanation: "เทียบเท่ากับ $1 / \\cosh^2(z)$ ส่วน tanh(z)(1 - tanh(z)) เลียนแบบสูตรของ sigmoid และผิด"
     - id: T06-Q05
       prompt: "อนุพันธ์ของ ReLU ที่ z = -3 คือเท่าไร?"
       answer: 0
@@ -200,7 +202,7 @@ th:
     - id: T06-M01
       prompt: "คุณเลือก activation ใดสำหรับ hidden layer และอนุพันธ์ของมันคืออะไร? แสดงให้ดูว่าใช้อนุพันธ์ตรงไหน"
       model_answer: >-
-        เช่น sigmoid, sigma(z) = 1 / (1 + e^-z) ที่ให้ output ใน (0, 1) อนุพันธ์ของมันคือ sigma(z)(1 - sigma(z)) ซึ่งผมคำนวณจาก activation ที่ cache ไว้เป็น a(1 - a) ใน backpropagation gradient ที่มาถึง output ของ layer จะถูกคูณแบบ element-wise ด้วยอนุพันธ์นี้เพื่อให้ได้ delta ของ layer ซึ่งจะนำไปหา gradient ของ weight ผมเลือกมันเพราะเรียบและตรงกับตัวอย่างของ subject ถ้าเป็น ReLU อนุพันธ์จะเป็น 1 เมื่อ z > 0 และเป็น 0 ในกรณีอื่น
+        เช่น sigmoid, $\sigma(z) = 1 / (1 + e^{-z})$ ที่ให้ output ใน (0, 1) อนุพันธ์ของมันคือ sigma(z)(1 - sigma(z)) ซึ่งผมคำนวณจาก activation ที่ cache ไว้เป็น a(1 - a) ใน backpropagation gradient ที่มาถึง output ของ layer จะถูกคูณแบบ element-wise ด้วยอนุพันธ์นี้เพื่อให้ได้ delta ของ layer ซึ่งจะนำไปหา gradient ของ weight ผมเลือกมันเพราะเรียบและตรงกับตัวอย่างของ subject ถ้าเป็น ReLU อนุพันธ์จะเป็น 1 เมื่อ z > 0 และเป็น 0 ในกรณีอื่น
       rubric:
         - "ระบุชื่อฟังก์ชันและเขียนสูตรของมัน"
         - "เขียนอนุพันธ์ที่ถูกต้อง"

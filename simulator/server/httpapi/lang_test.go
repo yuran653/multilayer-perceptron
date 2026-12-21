@@ -71,3 +71,41 @@ func TestThaiRubricSentToLLM(t *testing.T) {
 		t.Errorf("reply %v", m)
 	}
 }
+
+// R-sim-route-06.c and .d: ?lang=th gives Thai route titles (English where a topic has no Thai)
+// and Thai placement items with the same ids; no lang stays English.
+func TestRouteAndPlacementServeThai(t *testing.T) {
+	h := newHandler(t)
+	title := func(lang, id string) string {
+		var m struct {
+			Topics []struct{ ID, Title string } `json:"topics"`
+		}
+		if err := json.Unmarshal([]byte(must(call(t, h, "GET", "/api/route"+lang, ""))), &m); err != nil {
+			t.Fatal(err)
+		}
+		for _, tp := range m.Topics {
+			if tp.ID == id {
+				return tp.Title
+			}
+		}
+		t.Fatalf("no topic %s", id)
+		return ""
+	}
+	for _, c := range []struct{ lang, id, want string }{
+		{"?lang=th", "T01", "ชุดทดสอบหนึ่ง"}, {"?lang=th", "T03", "Fixture three"}, {"", "T01", "Fixture one"}, {"?lang=en", "T01", "Fixture one"},
+	} {
+		if got := title(c.lang, c.id); got != c.want {
+			t.Errorf("route %q %s: %q; want %q", c.lang, c.id, got, c.want)
+		}
+	}
+	prompt := func(lang string) string {
+		m := decode(t, must(call(t, h, "GET", "/api/placement"+lang, "")))
+		return m["items"].([]any)[0].(map[string]any)["prompt"].(string)
+	}
+	if got := prompt("?lang=th"); got != "เลือก ข" {
+		t.Errorf("Thai placement prompt %q", got)
+	}
+	if got := prompt(""); got == "เลือก ข" {
+		t.Errorf("placement without lang is Thai: %q", got)
+	}
+}

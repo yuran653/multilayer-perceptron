@@ -3,7 +3,7 @@ title: "Bonus: optimizers (momentum, Nesterov, RMSprop, Adam)"
 prereqs: [T12]
 depth: 2
 subject_ref: [V]
-widget: null
+widget: optimizer-race
 lesson:
   - type: text
     body: >-
@@ -11,6 +11,8 @@ lesson:
       momentum, RMSprop, Adam, ...)" is a listed bonus (V). Bonuses are assessed only
       if the mandatory part is perfect. Skip this topic until the mandatory topics
       are solid.
+  - type: widget
+    body: optimizer-race
   - type: text
     body: >-
       Plain gradient descent moves each weight against its gradient $g$ with learning
@@ -83,20 +85,20 @@ quiz:
       - "The norm of the weight matrix"
       - "The current epoch number"
     answer: "The square root of a running average of squared gradients"
-    explanation: "s = rho s + (1 - rho) g^2; the step is eta g / (sqrt(s) + eps)."
+    explanation: "$s = \\rho s + (1 - \\rho) g^2$; the step is $\\eta g / (\\sqrt{s} + \\varepsilon)$."
   - id: T27-Q05
     kind: free-text
     prompt: "Why does Adam apply bias correction to m and v?"
-    answer: "m and v are initialised at 0, so during the first steps their running averages are pulled toward 0 and underestimate the real moments. Dividing by 1 - beta1^t and 1 - beta2^t rescales them; the correction fades as t grows because beta^t goes to 0."
+    answer: "m and v are initialised at 0, so during the first steps their running averages are pulled toward 0 and underestimate the real moments. Dividing by $1 - \\beta_1^t$ and $1 - \\beta_2^t$ rescales them; the correction fades as t grows because $\\beta^t$ goes to 0."
     rubric:
       - "m and v start at 0, so during the first steps their running averages are pulled toward 0 and underestimate the real moments"
-      - "The correction divides them by 1 - beta1^t and 1 - beta2^t"
-      - "The correction fades as t grows because beta^t goes to 0"
+      - "The correction divides them by $1 - \\beta_1^t$ and $1 - \\beta_2^t$"
+      - "The correction fades as t grows because $\\beta^t$ goes to 0"
     explanation: "Without it the first updates would be distorted by the zero start."
 mock_defense:
   - id: T27-M01
     prompt: "You implemented Adam as a bonus. Explain what each of its two moving averages does and how the update differs from plain gradient descent."
-    model_answer: "m is a moving average of gradients, like momentum: it keeps direction and smooths noise. v is a moving average of squared gradients, like RMSprop: it measures each weight's typical gradient size. Both start at 0, so I divide them by 1 - beta^t. The update is eta times m-hat over sqrt(v-hat) plus eps, so each weight gets its own adaptive step, about eta in size, instead of plain gradient descent's eta times the raw gradient for every weight."
+    model_answer: "m is a moving average of gradients, like momentum: it keeps direction and smooths noise. v is a moving average of squared gradients, like RMSprop: it measures each weight's typical gradient size. Both start at 0, so I divide them by $1 - \\beta^t$. The update is eta times m-hat over sqrt(v-hat) plus eps, so each weight gets its own adaptive step, about eta in size, instead of plain gradient descent's eta times the raw gradient for every weight."
     rubric:
       - "m: average of gradients, momentum role"
       - "v: average of squared gradients, per-weight scaling role"
@@ -157,19 +159,19 @@ th:
         - "norm ของ weight matrix"
         - "หมายเลข epoch ปัจจุบัน"
       answer: "รากที่สองของค่าเฉลี่ยสะสมของ gradients ยกกำลังสอง"
-      explanation: "s = rho s + (1 - rho) g^2; ก้าวคือ eta g / (sqrt(s) + eps)"
+      explanation: "$s = \\rho s + (1 - \\rho) g^2$; ก้าวคือ $\\eta g / (\\sqrt{s} + \\varepsilon)$"
     - id: T27-Q05
       prompt: "ทำไม Adam จึงใช้ bias correction กับ m และ v?"
-      answer: "m และ v ถูกกำหนดค่าเริ่มต้นเป็น 0 ดังนั้นในไม่กี่ก้าวแรกค่าเฉลี่ยสะสมของมันถูกดึงไปทาง 0 และประเมิน moments ที่แท้จริงต่ำเกินไป การหารด้วย 1 - beta1^t และ 1 - beta2^t ปรับสเกลให้ถูกต้อง; การแก้ไขนี้จางลงเมื่อ t โตขึ้นเพราะ beta^t เข้าใกล้ 0"
+      answer: "m และ v ถูกกำหนดค่าเริ่มต้นเป็น 0 ดังนั้นในไม่กี่ก้าวแรกค่าเฉลี่ยสะสมของมันถูกดึงไปทาง 0 และประเมิน moments ที่แท้จริงต่ำเกินไป การหารด้วย $1 - \\beta_1^t$ และ $1 - \\beta_2^t$ ปรับสเกลให้ถูกต้อง; การแก้ไขนี้จางลงเมื่อ t โตขึ้นเพราะ $\\beta^t$ เข้าใกล้ 0"
       rubric:
         - "m และ v เริ่มที่ 0 ดังนั้นในไม่กี่ก้าวแรกค่าเฉลี่ยสะสมของมันถูกดึงไปทาง 0 และประเมิน moments ที่แท้จริงต่ำเกินไป"
-        - "การแก้ไขหารมันด้วย 1 - beta1^t และ 1 - beta2^t"
-        - "การแก้ไขจางลงเมื่อ t โตขึ้นเพราะ beta^t เข้าใกล้ 0"
+        - "การแก้ไขหารมันด้วย $1 - \\beta_1^t$ และ $1 - \\beta_2^t$"
+        - "การแก้ไขจางลงเมื่อ t โตขึ้นเพราะ $\\beta^t$ เข้าใกล้ 0"
       explanation: "ถ้าไม่มีมัน การอัปเดตช่วงแรกจะเพี้ยนเพราะเริ่มจากศูนย์"
   mock_defense:
     - id: T27-M01
       prompt: "คุณ implement Adam เป็น bonus จงอธิบายว่า moving average ทั้งสองของมันทำอะไร และการอัปเดตต่างจาก gradient descent ธรรมดาอย่างไร"
-      model_answer: "m เป็น moving average ของ gradients เหมือน momentum: มันรักษาทิศทางและทำให้ noise เรียบขึ้น v เป็น moving average ของ gradients ยกกำลังสอง เหมือน RMSprop: มันวัดขนาด gradient ทั่วไปของแต่ละ weight ทั้งสองเริ่มที่ 0 ผมจึงหารด้วย 1 - beta^t การอัปเดตคือ eta คูณ m-hat หารด้วย sqrt(v-hat) บวก eps ดังนั้นแต่ละ weight ได้ก้าวแบบ adaptive ของตัวเอง มีขนาดประมาณ eta แทนที่จะเป็น eta คูณ gradient ดิบสำหรับทุก weight แบบ gradient descent ธรรมดา"
+      model_answer: "m เป็น moving average ของ gradients เหมือน momentum: มันรักษาทิศทางและทำให้ noise เรียบขึ้น v เป็น moving average ของ gradients ยกกำลังสอง เหมือน RMSprop: มันวัดขนาด gradient ทั่วไปของแต่ละ weight ทั้งสองเริ่มที่ 0 ผมจึงหารด้วย $1 - \\beta^t$ การอัปเดตคือ eta คูณ m-hat หารด้วย sqrt(v-hat) บวก eps ดังนั้นแต่ละ weight ได้ก้าวแบบ adaptive ของตัวเอง มีขนาดประมาณ eta แทนที่จะเป็น eta คูณ gradient ดิบสำหรับทุก weight แบบ gradient descent ธรรมดา"
       rubric:
         - "m: ค่าเฉลี่ยของ gradients ทำหน้าที่แบบ momentum"
         - "v: ค่าเฉลี่ยของ gradients ยกกำลังสอง ทำหน้าที่ปรับสเกลต่อ weight"

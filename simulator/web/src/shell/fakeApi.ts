@@ -72,6 +72,7 @@ export function fakeApi(opts: { me?: Me | null; route?: RouteTopic[]; locked?: s
       emails.splice(emails.indexOf(body.email), 1);
       return json({ ok: true });
     }
+    if (url === "/api/placement?lang=th") return json(!opts.placement ? { taken: true, placed_out: [], items: [] } : { taken: false, placed_out: [], items: [{ id: "T01-P1", kind: "mcq", prompt: "เลือกขนาดของ A·B", choices: ["(2, 5)", "(3, 3)"], topic: "T01" }] });
     if (url === "/api/placement") {
       if (init?.method !== "POST") return json(opts.placement ?? { taken: true, placed_out: [], items: [] });
       const a = body.answers as Record<string, string>;
@@ -82,6 +83,7 @@ export function fakeApi(opts: { me?: Me | null; route?: RouteTopic[]; locked?: s
       caps = body;
       return json({ ok: true });
     }
+    if (url === "/api/route?lang=th") return json({ topics: (opts.route ?? ROUTE).map((t) => ({ ...t, title: t.id === "T01" ? "เวกเตอร์" : t.title })) });
     if (url === "/api/route") return json({ topics: opts.route ?? ROUTE });
     if (url === "/api/review/due") return json({ items: opts.due ?? [] });
     if (topic && opts.locked?.includes(topic[1])) return json({ error: "topic locked" }, 403);

@@ -3,7 +3,7 @@ title: "Bonus: early stopping, metric history, multiple curves on one graph"
 prereqs: [T19, T20]
 depth: 2
 subject_ref: [V]
-widget: null
+widget: learning-curves
 lesson:
   - type: text
     body: >-
@@ -12,6 +12,8 @@ lesson:
       of multiple learning curves on the same graph (really useful to compare
       different models)". Bonuses are assessed only if the mandatory part is
       perfect.
+  - type: widget
+    body: learning-curves
   - type: text
     body: |-
       Early stopping, the usual version:
@@ -39,14 +41,14 @@ lesson:
 quiz:
   - id: T28-Q01
     kind: numeric
-    prompt: "Early stopping with patience 2. val_loss per epoch: 0.60, 0.45, 0.38, 0.39, 0.37, 0.38, 0.40, 0.41. After which epoch does training stop?"
+    prompt: "Early stopping with patience 2. `val_loss` per epoch: 0.60, 0.45, 0.38, 0.39, 0.37, 0.38, 0.40, 0.41. After which epoch does training stop?"
     answer: 7
     explanation: "Best values at epochs 1, 2, 3, then epoch 4 does not improve (count 1), epoch 5 sets a new best 0.37 (count reset), epochs 6 and 7 do not improve (count 2): stop after epoch 7."
   - id: T28-Q02
     kind: numeric
-    prompt: "Same run: val_loss 0.60, 0.45, 0.38, 0.39, 0.37, 0.38, 0.40, 0.41 with patience 2. Which epoch's weights are restored?"
+    prompt: "Same run: `val_loss` 0.60, 0.45, 0.38, 0.39, 0.37, 0.38, 0.40, 0.41 with patience 2. Which epoch's weights are restored?"
     answer: 5
-    explanation: "Epoch 5 has the lowest val_loss seen before stopping, 0.37."
+    explanation: "Epoch 5 has the lowest `val_loss` seen before stopping, 0.37."
   - id: T28-Q03
     kind: mcq
     prompt: "Which value should early stopping usually monitor?"
@@ -65,7 +67,7 @@ quiz:
 mock_defense:
   - id: T28-M01
     prompt: "Your early stopping stopped at epoch 23. Why there, and which weights are in the saved model?"
-    model_answer: "With patience p, epoch 23 was the p-th epoch in a row without a new best validation loss, so the best was at epoch 23 - p. Each time val_loss improved I copied the weights; at the stop I restored that copy, so the saved model holds the weights from the best epoch, not from epoch 23."
+    model_answer: "With patience p, epoch 23 was the p-th epoch in a row without a new best validation loss, so the best was at epoch $23 - p$. Each time `val_loss` improved I copied the weights; at the stop I restored that copy, so the saved model holds the weights from the best epoch, not from epoch 23."
     rubric:
       - "Explains patience: count of epochs without improvement"
       - "Monitored value is validation loss"
@@ -101,13 +103,13 @@ th:
         จะมองเห็นได้ในพริบตา
   quiz:
     - id: T28-Q01
-      prompt: "Early stopping ด้วย patience 2 val_loss ต่อ epoch: 0.60, 0.45, 0.38, 0.39, 0.37, 0.38, 0.40, 0.41 training หยุดหลัง epoch ใด?"
+      prompt: "Early stopping ด้วย patience 2 `val_loss` ต่อ epoch: 0.60, 0.45, 0.38, 0.39, 0.37, 0.38, 0.40, 0.41 training หยุดหลัง epoch ใด?"
       answer: 7
       explanation: "ค่าที่ดีที่สุดใหม่ที่ epoch 1, 2, 3 จากนั้น epoch 4 ไม่ดีขึ้น (ตัวนับ 1), epoch 5 ตั้งค่าที่ดีที่สุดใหม่ 0.37 (รีเซ็ตตัวนับ), epoch 6 และ 7 ไม่ดีขึ้น (ตัวนับ 2): หยุดหลัง epoch 7"
     - id: T28-Q02
-      prompt: "การรันเดียวกัน: val_loss 0.60, 0.45, 0.38, 0.39, 0.37, 0.38, 0.40, 0.41 ด้วย patience 2 weights ของ epoch ใดถูกคืนค่า?"
+      prompt: "การรันเดียวกัน: `val_loss` 0.60, 0.45, 0.38, 0.39, 0.37, 0.38, 0.40, 0.41 ด้วย patience 2 weights ของ epoch ใดถูกคืนค่า?"
       answer: 5
-      explanation: "Epoch 5 มี val_loss ต่ำที่สุดที่เห็นก่อนหยุด คือ 0.37"
+      explanation: "Epoch 5 มี `val_loss` ต่ำที่สุดที่เห็นก่อนหยุด คือ 0.37"
     - id: T28-Q03
       prompt: "โดยทั่วไป early stopping ควรติดตามค่าใด?"
       choices: ["Validation loss", "Training loss", "Learning rate", "จำนวน weights"]
@@ -124,7 +126,7 @@ th:
   mock_defense:
     - id: T28-M01
       prompt: "early stopping ของคุณหยุดที่ epoch 23 ทำไมจึงหยุดที่นั่น และ weights ใดอยู่ในโมเดลที่บันทึก?"
-      model_answer: "ด้วย patience p, epoch 23 เป็น epoch ที่ p ติดต่อกันที่ไม่มี validation loss ดีที่สุดใหม่ ดังนั้นค่าที่ดีที่สุดอยู่ที่ epoch 23 - p ทุกครั้งที่ val_loss ดีขึ้นผมคัดลอก weights ไว้ เมื่อหยุดผมคืนค่าสำเนานั้น ดังนั้นโมเดลที่บันทึกจึงมี weights จาก epoch ที่ดีที่สุด ไม่ใช่จาก epoch 23"
+      model_answer: "ด้วย patience p, epoch 23 เป็น epoch ที่ p ติดต่อกันที่ไม่มี validation loss ดีที่สุดใหม่ ดังนั้นค่าที่ดีที่สุดอยู่ที่ epoch $23 - p$ ทุกครั้งที่ `val_loss` ดีขึ้นผมคัดลอก weights ไว้ เมื่อหยุดผมคืนค่าสำเนานั้น ดังนั้นโมเดลที่บันทึกจึงมี weights จาก epoch ที่ดีที่สุด ไม่ใช่จาก epoch 23"
       rubric:
         - "อธิบาย patience: จำนวน epochs ที่ไม่ดีขึ้น"
         - "ค่าที่ติดตามคือ validation loss"

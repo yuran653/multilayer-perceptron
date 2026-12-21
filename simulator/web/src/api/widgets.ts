@@ -45,3 +45,7 @@ export const getDefault = (): Promise<Step> => call<Step>("/api/widgets/default"
 
 export const runStep = (step: Step): Promise<Trace> =>
   call<Trace>("/api/widgets/step", { method: "POST", body: JSON.stringify(step) });
+
+// Registry route (R-sim-widgets-05): the body is the widget's params, the result its own document.
+export const runWidget = <R>(id: string, params: unknown): Promise<R> =>
+  call<R>(`/api/widgets/${id}`, { method: "POST", body: JSON.stringify(params) });

@@ -93,3 +93,14 @@ describe("Practice UI", () => {
     expect(screen.queryByRole("region", { name: "Third-party grading notice" })).toBeNull(); // no free text, no notice
   });
 });
+
+// R-sim-route-08.b: Practice shows math between $ typeset like lessons, and backtick spans as code.
+describe("R-sim-route-08.b typeset quiz text", () => {
+  it("quiz text is typeset like lessons", () => {
+    const item = { id: "Tx-Q01", kind: "mcq" as const, prompt: "What is $f'(2)$ for $f(x) = x^3$? Use `np.exp`.", choices: ["$x^2$", "$3x^2$"] };
+    const { container } = render(<Practice items={[item]} onResult={() => {}} />);
+    expect(container.querySelectorAll(".katex").length).toBe(4);
+    expect(container.querySelector("p.prompt code")?.textContent).toBe("np.exp");
+    expect(container.textContent).not.toContain("$");
+  });
+});

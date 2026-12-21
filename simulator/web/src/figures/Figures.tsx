@@ -8,26 +8,26 @@ import { metrics, type Counts } from "./confusion";
 const W = 320;
 const H = 200;
 const P = 32;
-type Pt = [number, number];
+export type Pt = [number, number];
 type Scale = { x: (v: number) => number; y: (v: number) => number };
 
-const scale = ([x0, x1]: Pt, [y0, y1]: Pt): Scale => ({
+export const scale = ([x0, x1]: Pt, [y0, y1]: Pt): Scale => ({
   x: (v) => P + ((v - x0) / (x1 - x0)) * (W - 2 * P),
   y: (v) => H - P - ((v - y0) / (y1 - y0)) * (H - 2 * P),
 });
-const line = (pts: Pt[], s: Scale) =>
+export const line = (pts: Pt[], s: Scale) =>
   pts.map(([x, y], i) => `${i ? "L" : "M"}${s.x(x).toFixed(1)},${s.y(y).toFixed(1)}`).join("");
-const sample = (x0: number, x1: number, n: number, f: (x: number) => number): Pt[] =>
+export const sample = (x0: number, x1: number, n: number, f: (x: number) => number): Pt[] =>
   Array.from({ length: n + 1 }, (_, i) => {
     const x = x0 + ((x1 - x0) * i) / n;
     return [x, f(x)];
   });
 
 const text: CSSProperties = { fill: "var(--text-dim)", fontSize: 10, fontFamily: "Share Tech Mono, monospace" };
-const solid = (color: string): CSSProperties => ({ fill: "none", stroke: `var(${color})`, strokeWidth: 2 });
-const dashed = (color: string): CSSProperties => ({ ...solid(color), strokeDasharray: "6 4" });
+export const solid = (color: string): CSSProperties => ({ fill: "none", stroke: `var(${color})`, strokeWidth: 2 });
+export const dashed = (color: string): CSSProperties => ({ ...solid(color), strokeDasharray: "6 4" });
 
-function Plot({ label, s, xs, ys, xLabel, yLabel, children }: {
+export function Plot({ label, s, xs, ys, xLabel, yLabel, children }: {
   label: string; s: Scale; xs: Pt; ys: Pt; xLabel: string; yLabel: string; children: ReactNode;
 }) {
   const clip = useId();
@@ -50,7 +50,7 @@ function Plot({ label, s, xs, ys, xLabel, yLabel, children }: {
   );
 }
 
-function Legend({ items }: { items: [string, CSSProperties][] }) {
+export function Legend({ items }: { items: [string, CSSProperties][] }) {
   return (
     <ul style={{ display: "flex", gap: 16, listStyle: "none", padding: 0, margin: "4px 0", color: "var(--text)" }}>
       {items.map(([name, style]) => (
@@ -71,7 +71,7 @@ function Frame({ title, desc, children }: { title: string; desc: string; childre
       style={{ margin: "16px 0", padding: 12, background: "var(--bg-1)", border: "1px solid var(--border)", color: "var(--text)" }}
     >
       <figcaption>
-        <strong id={`${id}t`} style={{ fontFamily: "Share Tech Mono, monospace", color: "var(--cyan)" }}>{title}</strong>
+        <strong id={`${id}t`} style={{ fontFamily: "Share Tech Mono, monospace", color: "var(--accent)" }}>{title}</strong>
         <p id={`${id}d`} style={{ color: "var(--text-dim)", margin: "4px 0 8px" }}>{desc}</p>
       </figcaption>
       {children}
@@ -105,10 +105,10 @@ function Activations() {
       <Choice legend="Activation" value={name} onChange={setName}
         options={(Object.keys(ACTIVATIONS) as ActivationName[]).map((k) => [k, ACTIVATIONS[k].label])} />
       <Plot label={`${a.label} (solid) and its derivative (dashed) for x from -5 to 5. ${a.desc}`} s={s} xs={xs} ys={a.y} xLabel="x" yLabel="y">
-        <path d={line(sample(-5, 5, 200, a.f), s)} style={solid("--cyan")} />
+        <path d={line(sample(-5, 5, 200, a.f), s)} style={solid("--accent")} />
         <path d={line(sample(-5, 5, 200, a.df), s)} style={dashed("--violet")} />
       </Plot>
-      <Legend items={[[`${a.label} f(x), solid`, solid("--cyan")], [`derivative f'(x), dashed`, dashed("--violet")]]} />
+      <Legend items={[[`${a.label} f(x), solid`, solid("--accent")], [`derivative f'(x), dashed`, dashed("--violet")]]} />
     </Frame>
   );
 }
@@ -137,7 +137,7 @@ function GdBowl() {
       <Plot label={`Loss bowl L(w) = w² with ${path.length - 1} gradient-descent steps at η = ${lr.toFixed(2)}: ${o.say}.`} s={s} xs={xs} ys={ys} xLabel="w" yLabel="L(w)">
         <path d={line(sample(-5, 5, 100, loss), s)} style={solid("--text-dim")} />
         <path d={line(path.map((w) => [w, loss(w)]), s)} style={dashed("--violet")} />
-        {path.map((w, i) => <circle key={i} cx={s.x(w)} cy={s.y(loss(w))} r={3.5} style={{ fill: "var(--cyan)" }} />)}
+        {path.map((w, i) => <circle key={i} cx={s.x(w)} cy={s.y(loss(w))} r={3.5} style={{ fill: "var(--accent)" }} />)}
       </Plot>
       <p role="status" style={{ margin: "4px 0" }}>
         <strong style={{ color: `var(${o.color})` }}>{o.cue}</strong>: {o.say}.
@@ -180,10 +180,10 @@ function FitCurves() {
     <Frame title="Learning curves: underfit, good fit, overfit" desc={f.desc}>
       <Choice legend="Fit" value={fit} onChange={setFit} options={(Object.keys(FITS) as Fit[]).map((k) => [k, FITS[k].label])} />
       <Plot label={`Training loss (solid) and validation loss (dashed) over training epochs. ${f.desc}`} s={s} xs={xs} ys={ys} xLabel="epochs (normalized)" yLabel="loss">
-        <path d={line(sample(0, 1, 100, f.train), s)} style={solid("--cyan")} />
+        <path d={line(sample(0, 1, 100, f.train), s)} style={solid("--accent")} />
         <path d={line(sample(0, 1, 100, f.val), s)} style={dashed("--violet")} />
       </Plot>
-      <Legend items={[["training loss, solid", solid("--cyan")], ["validation loss, dashed", dashed("--violet")]]} />
+      <Legend items={[["training loss, solid", solid("--accent")], ["validation loss, dashed", dashed("--violet")]]} />
     </Frame>
   );
 }

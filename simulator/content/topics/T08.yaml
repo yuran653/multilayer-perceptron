@@ -68,7 +68,7 @@ quiz:
     kind: numeric
     prompt: "One sigmoid neuron: inputs (0.5, 1), weights (2, -1), bias 0.5. What is its output, rounded to 3 decimals?"
     answer: 0.622
-    explanation: "z = 1 - 1 + 0.5 = 0.5; sigmoid(0.5) = 1 / (1 + e^-0.5) = 1 / 1.6065 ≈ 0.62246."
+    explanation: "z = 1 - 1 + 0.5 = 0.5; sigmoid(0.5) = $1 / (1 + e^{-0.5}) = 1 / 1.6065 ≈ 0.62246$."
   - id: T08-Q05
     kind: numeric
     prompt: "How many weight-matrix products does one feedforward pass make through the subject's example network: input, three hidden layers of 24, output?"
@@ -83,7 +83,7 @@ quiz:
       - "The prediction program reloads them"
       - "Softmax needs every layer's output"
     answer: "Backpropagation needs them for activation derivatives and weight gradients"
-    explanation: "dL/dW of a layer uses the previous activations A^(l-1); f'(z) uses Z or A."
+    explanation: "$dL/dW$ of a layer uses the previous activations $A^{(l-1)}$; $f'(z)$ uses $Z$ or $A$."
   - id: T08-Q07
     kind: mcq
     prompt: "Why process a batch with one matrix product per layer instead of looping over examples?"
@@ -113,7 +113,7 @@ mock_defense:
     prompt: "Explain feedforward on your network."
     model_answer: >-
       Feedforward turns an input batch into predictions. X has shape (B, 30).
-      For each layer I compute the weighted sums Z = A_prev W + b, one matrix
+      For each layer I compute the weighted sums $Z = A_{\text{prev}} W + b$, one matrix
       product for the whole batch, then apply the activation: my hidden
       activation in the hidden layers, softmax in the output layer. The output
       is (B, 2): per example, the probabilities of malignant and benign, which
@@ -189,7 +189,7 @@ th:
     - id: T08-Q04
       prompt: "sigmoid neuron หนึ่งตัว: input (0.5, 1), weight (2, -1), bias 0.5 output ของมันคือเท่าใด ปัดเป็นทศนิยม 3 ตำแหน่ง?"
       answer: 0.622
-      explanation: "z = 1 - 1 + 0.5 = 0.5; sigmoid(0.5) = 1 / (1 + e^-0.5) = 1 / 1.6065 ≈ 0.62246"
+      explanation: "z = 1 - 1 + 0.5 = 0.5; sigmoid(0.5) = $1 / (1 + e^{-0.5}) = 1 / 1.6065 ≈ 0.62246$"
     - id: T08-Q05
       prompt: "feedforward pass หนึ่งครั้งผ่าน network ตัวอย่างของโจทย์ (input, hidden layer 24 ตัว 3 ชั้น, output) ทำการคูณ weight matrix กี่ครั้ง?"
       answer: 4
@@ -202,7 +202,7 @@ th:
         - "โปรแกรม prediction โหลดกลับมาใช้"
         - "softmax ต้องใช้ output ของทุก layer"
       answer: "backpropagation ต้องใช้สำหรับอนุพันธ์ของ activation และ gradient ของ weight"
-      explanation: "dL/dW ของ layer ใช้ activation ก่อนหน้า A^(l-1); f'(z) ใช้ Z หรือ A"
+      explanation: "$dL/dW$ ของ layer ใช้ activation ก่อนหน้า $A^{(l-1)}$; $f'(z)$ ใช้ $Z$ หรือ $A$"
     - id: T08-Q07
       prompt: "ทำไมจึงประมวลผล batch ด้วยการคูณ matrix หนึ่งครั้งต่อ layer แทนการวน loop ทีละตัวอย่าง?"
       choices:
@@ -229,7 +229,7 @@ th:
       prompt: "อธิบาย feedforward บน network ของคุณ"
       model_answer: >-
         Feedforward เปลี่ยน input batch เป็น prediction X มีขนาด (B, 30)
-        ในแต่ละ layer ผมคำนวณผลรวมถ่วงน้ำหนัก Z = A_prev W + b ด้วยการคูณ matrix
+        ในแต่ละ layer ผมคำนวณผลรวมถ่วงน้ำหนัก $Z = A_{\text{prev}} W + b$ ด้วยการคูณ matrix
         หนึ่งครั้งสำหรับทั้ง batch แล้วใช้ activation: activation ของ hidden ใน hidden
         layer และ softmax ใน output layer output มีขนาด (B, 2): ต่อหนึ่งตัวอย่างคือ
         probability ของ malignant และ benign ซึ่งรวมกันได้ 1 ข้อมูลเคลื่อนไปข้างหน้า

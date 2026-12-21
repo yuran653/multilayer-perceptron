@@ -29,7 +29,7 @@ function Points({ rubric, initial, llm, label, busy, onSubmit }: {
         {rubric.map((pt, k) => (
           <label key={k} className="check">
             <input type="checkbox" checked={points[k] ?? false} onChange={(e) => setPoints(points.map((v, j) => (j === k ? e.target.checked : v)))} />{" "}
-            {llm && <span className="point-mark">{points[k] ? "✓ MET" : "✕ MISSED"}{points[k] !== llm[k] && " (changed by you)"} </span>}
+            {llm && <span className="point-mark">{points[k] ? tr.met : tr.missed}{points[k] !== llm[k] && ` ${tr.changedByYou}`} </span>}
             <MathText text={pt} />
           </label>
         ))}
@@ -74,14 +74,14 @@ export function MockDefense({ notice }: { notice?: { onAck: () => Promise<void> 
   const last = prev && latest(prev);
   return (
     <section aria-labelledby="mock-h" className="mock">
-      <h1 id="mock-h" className="label">{tr.mockDefense} <span className="serial">// {view ? `${Math.min(view.current + 1, view.questions.length)} / ${view.questions.length}` : "STANDBY"}</span></h1>
+      <h1 id="mock-h" className="label">{tr.mockDefense} <span className="serial">// {view ? `${Math.min(view.current + 1, view.questions.length)} / ${view.questions.length}` : tr.standby}</span></h1>
       <p className="llm-notice" role="note">
         <StatusLamp status="warning" /> {tr.unverified}
       </p>
       {notice && <Notice onAck={notice.onAck} />}
       <p><a href="#/">{tr.back}</a></p>
       <label className="check"><input type="checkbox" checked={timer} onChange={(e) => setTimer(e.target.checked)} /> {tr.showTimer}</label>
-      {error && <p role="alert" className="err">✕ ERROR: {error}</p>}
+      {error && <p role="alert" className="err">{tr.errorLabel} {error}</p>}
       {!view ? (
         <>
           <p>{tr.mockIntro}</p>
@@ -102,7 +102,7 @@ export function MockDefense({ notice }: { notice?: { onAck: () => Promise<void> 
               <div className="feedback" aria-label="Previous question">
                 <p className="label">{tr.modelAnswer} // {prev.id}</p>
                 <p><MathText text={prev.model_answer ?? ""} /></p>
-                {prev.result && <p>Result: <StatusLamp status={LAMP[prev.result]} /></p>}
+                {prev.result && <p>{tr.result} <StatusLamp status={LAMP[prev.result]} /></p>}
                 {last?.feedback && <p className="llm-feedback">{last.feedback}</p>}
                 {last && (view.step === "answer" || view.step === "finished") && (
                   <Points key={`${prev.id}-${String(last.initial)}`} rubric={last.rubric} initial={last.initial} llm={last.llm}
@@ -119,7 +119,7 @@ export function MockDefense({ notice }: { notice?: { onAck: () => Promise<void> 
                   <>
                     {r.feedback && <p className="llm-feedback">{r.feedback}</p>}
                     <Points key={`${r.id}-${String(r.points)}`} rubric={r.rubric} initial={r.points ?? []} llm={r.llm_points} busy={busy} label={tr.confirmGrade} onSubmit={grade} />
-                    <p className="prompt"><span className="serial">FOLLOW-UP</span> <MathText text={r.followup!.prompt} /></p>
+                    <p className="prompt"><span className="serial">{tr.followUp}</span> <MathText text={r.followup!.prompt} /></p>
                   </>
                 )}
                 {(view.step === "answer" || view.step === "followup") && (
@@ -134,7 +134,7 @@ export function MockDefense({ notice }: { notice?: { onAck: () => Promise<void> 
                 {r && view.step === "grade" && (
                   <div className="feedback">
                     <p className="llm-note">
-                      <StatusLamp status="warning" /> {view.fallback ? `LLM grading unavailable: ${view.fallback}.` : "No LLM grade."} {tr.gradeYourself}
+                      <StatusLamp status="warning" /> {view.fallback ? tr.llmUnavailable.replace("{reason}", view.fallback) : tr.noLlmGrade} {tr.gradeYourself}
                     </p>
                     <p className="label">{tr.modelAnswer}</p>
                     <p><MathText text={r.model_answer ?? ""} /></p>

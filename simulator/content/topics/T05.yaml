@@ -95,8 +95,8 @@ mock_defense:
     model_answer: >-
       It is the single neuron the MLP is made of. It has input connections,
       each with a learned weight, a bias, an activation function and one
-      output. First it computes the weighted sum z = sum of x_k w_k + bias,
-      then it applies the activation, a = f(z), for example a sigmoid. In my
+      output. First it computes the weighted sum $z = \sum_k x_k w_k + \text{bias}$,
+      then it applies the activation, $a = f(z)$, for example a sigmoid. In my
       network every hidden and output neuron does this.
     rubric:
       - "Inputs with one learned weight each, plus a bias"
@@ -172,7 +172,7 @@ th:
     - id: T05-M01
       prompt: "perceptron คืออะไร และคำนวณ output ของมันอย่างไร?"
       model_answer: >-
-        มันคือ neuron เดี่ยวที่ MLP ประกอบขึ้นจากมัน มี connection ขาเข้า แต่ละเส้นมี weight ที่เรียนรู้ได้ มี bias มี activation function และมี output เดียว ขั้นแรกมันคำนวณ weighted sum z = ผลรวมของ x_k w_k + bias แล้วใช้ activation a = f(z) เช่น sigmoid ใน network ของผม hidden neuron และ output neuron ทุกตัวทำแบบนี้
+        มันคือ neuron เดี่ยวที่ MLP ประกอบขึ้นจากมัน มี connection ขาเข้า แต่ละเส้นมี weight ที่เรียนรู้ได้ มี bias มี activation function และมี output เดียว ขั้นแรกมันคำนวณ weighted sum $z = \sum_k x_k w_k + \text{bias}$ แล้วใช้ activation $a = f(z)$ เช่น sigmoid ใน network ของผม hidden neuron และ output neuron ทุกตัวทำแบบนี้
       rubric:
         - "input ที่มี weight ที่เรียนรู้ได้ตัวละหนึ่งตัว พร้อม bias"
         - "สูตร weighted sum"

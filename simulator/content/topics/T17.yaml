@@ -3,12 +3,14 @@ title: 'Preprocessing: label encoding, feature normalization (fit on train only)
 prereqs: [T01, T16, T18]
 depth: 3
 subject_ref: [IV.2]
-widget: null
+widget: normalize
 lesson:
   - type: text
     body: >-
       The subject says the data is raw and should be preprocessed before training. Two steps are
       needed: turn the label into numbers, and put the 30 features on a common scale.
+  - type: widget
+    body: normalize
   - type: text
     body: >-
       Label encoding. The network outputs numbers, so map M to 1 and B to 0. For a 2-neuron softmax
@@ -90,13 +92,13 @@ quiz:
     prompt: How do you encode the label for a 2-neuron softmax output, and what goes wrong if training and prediction use different orders?
     answer: >-
       One-hot rows: for example M = (1, 0) and B = (0, 1), so y has shape (N, 2) and matches the two
-      softmax outputs. For the subject's BCE, y_n = 1 for M and p_n is the M output. If prediction
+      softmax outputs. For the subject's BCE, $y_n = 1$ for M and $p_n$ is the M output. If prediction
       assumes the other order, it reads the B probability as the M probability: the predicted classes
       flip and the reported BCE becomes very high even though the model is good. The order must be
       fixed in code or saved with the model.
     rubric:
       - "One-hot rows, for example M = (1, 0) and B = (0, 1), so y has shape (N, 2) and matches the two softmax outputs"
-      - "For the subject's BCE, y_n = 1 for M and p_n is the M output"
+      - "For the subject's BCE, $y_n = 1$ for M and $p_n$ is the M output"
       - "A different order at prediction reads the B probability as the M probability: predicted classes flip and the BCE becomes very high"
       - "The order must be fixed in code or saved with the model"
     explanation: A silent order mismatch is a classic bug that a corrector may probe.
@@ -201,12 +203,12 @@ th:
       prompt: คุณเข้ารหัส label อย่างไรสำหรับ output แบบ softmax 2 neuron และจะเกิดอะไรขึ้นถ้า training กับ prediction ใช้ลำดับต่างกัน
       answer: >-
         แถวแบบ one-hot: เช่น M = (1, 0) และ B = (0, 1) ดังนั้น y มี shape (N, 2) และตรงกับ output ของ softmax
-        สองตัว สำหรับ BCE ของ subject y_n = 1 สำหรับ M และ p_n คือ output ของ M ถ้า prediction
+        สองตัว สำหรับ BCE ของ subject $y_n = 1$ สำหรับ M และ $p_n$ คือ output ของ M ถ้า prediction
         สมมติลำดับอีกแบบ มันจะอ่านความน่าจะเป็นของ B เป็นความน่าจะเป็นของ M: คลาสที่ทำนายจะสลับกัน
         และ BCE ที่รายงานจะสูงมากทั้งที่โมเดลดี ต้องกำหนดลำดับให้แน่นอนในโค้ดหรือบันทึกไว้กับโมเดล
       rubric:
         - "แถวแบบ one-hot เช่น M = (1, 0) และ B = (0, 1) ดังนั้น y มี shape (N, 2) และตรงกับ output ของ softmax สองตัว"
-        - "สำหรับ BCE ของ subject y_n = 1 สำหรับ M และ p_n คือ output ของ M"
+        - "สำหรับ BCE ของ subject $y_n = 1$ สำหรับ M และ $p_n$ คือ output ของ M"
         - "ลำดับที่ต่างกันตอน prediction จะอ่านความน่าจะเป็นของ B เป็นความน่าจะเป็นของ M: คลาสที่ทำนายจะสลับกันและ BCE สูงมาก"
         - "ต้องกำหนดลำดับให้แน่นอนในโค้ดหรือบันทึกไว้กับโมเดล"
       explanation: ลำดับที่ไม่ตรงกันโดยไม่มีข้อความเตือนเป็นบั๊กคลาสสิกที่ผู้ตรวจอาจทดสอบ

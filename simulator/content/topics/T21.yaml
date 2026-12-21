@@ -3,7 +3,7 @@ title: "Metrics: accuracy, precision, recall, F1, confusion matrix"
 prereqs: [T09, T18]
 depth: 2
 subject_ref: [IV.3, V]
-widget: null
+widget: threshold-lab
 lesson:
   - type: text
     body: >-
@@ -11,6 +11,8 @@ lesson:
       the learning phase with multiple metrics is a listed bonus (V). Take malignant
       (M) as the positive class. The predicted class is the softmax output with the
       higher probability; with two outputs that is the same as $p(M) \ge 0.5$.
+  - type: widget
+    body: threshold-lab
   - type: text
     body: |-
       The confusion matrix counts four cases:

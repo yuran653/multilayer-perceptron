@@ -3,7 +3,7 @@ title: "Overfitting, underfitting, generalisation"
 prereqs: [T19]
 depth: 2
 subject_ref: [IV.3, IV.4]
-widget: null
+widget: fit-lab
 lesson:
   - type: text
     body: >-
@@ -12,6 +12,8 @@ lesson:
       to determine the accuracy of your model on unknown examples" (IV.3). Training
       loss alone cannot tell you this, because a network with enough weights can
       memorise its training rows.
+  - type: widget
+    body: fit-lab
   - type: text
     body: |-
       Three situations, read from the loss curves:
@@ -47,19 +49,19 @@ lesson:
 quiz:
   - id: T20-Q01
     kind: mcq
-    prompt: "After 80 epochs: loss 0.05, val_loss 0.40 and still rising. What is happening?"
+    prompt: "After 80 epochs: loss 0.05, `val_loss` 0.40 and still rising. What is happening?"
     choices: ["Overfitting", "Underfitting", "Good fit", "The learning rate is too low"]
     answer: "Overfitting"
     explanation: "Low training loss with high and rising validation loss means the model memorises the training set."
   - id: T20-Q02
     kind: mcq
-    prompt: "After 80 epochs: loss 0.65, val_loss 0.66, both flat since epoch 5. What is happening?"
+    prompt: "After 80 epochs: loss 0.65, `val_loss` 0.66, both flat since epoch 5. What is happening?"
     choices: ["Overfitting", "Underfitting", "Good fit", "Data leakage"]
     answer: "Underfitting"
     explanation: "Both losses stay near 0.69 (a 50/50 guess). The model has not learned the training set itself."
   - id: T20-Q03
     kind: numeric
-    prompt: "In the subject's output, val_loss is 0.0400 at epoch 41 and 0.0474 at epoch 70. By how much did it rise? Give 4 decimals."
+    prompt: "In the subject's output, `val_loss` is 0.0400 at epoch 41 and 0.0474 at epoch 70. By how much did it rise? Give 4 decimals."
     answer: 0.0074
     explanation: "0.0474 - 0.0400 = 0.0074, while training loss fell from 0.0747 to 0.0640."
   - id: T20-Q04
@@ -143,17 +145,17 @@ th:
         ให้ fit preprocessing บนส่วน training เท่านั้น (T17)
   quiz:
     - id: T20-Q01
-      prompt: "หลัง 80 epoch: loss 0.05, val_loss 0.40 และยังเพิ่มขึ้น เกิดอะไรขึ้น"
+      prompt: "หลัง 80 epoch: loss 0.05, `val_loss` 0.40 และยังเพิ่มขึ้น เกิดอะไรขึ้น"
       choices: ["Overfitting", "Underfitting", "Good fit", "learning rate ต่ำเกินไป"]
       answer: "Overfitting"
       explanation: "training loss ต่ำกับ validation loss ที่สูงและเพิ่มขึ้นหมายความว่าโมเดลจดจำ training set"
     - id: T20-Q02
-      prompt: "หลัง 80 epoch: loss 0.65, val_loss 0.66 ทั้งสองแบนมาตั้งแต่ epoch 5 เกิดอะไรขึ้น"
+      prompt: "หลัง 80 epoch: loss 0.65, `val_loss` 0.66 ทั้งสองแบนมาตั้งแต่ epoch 5 เกิดอะไรขึ้น"
       choices: ["Overfitting", "Underfitting", "Good fit", "Data leakage"]
       answer: "Underfitting"
       explanation: "loss ทั้งสองอยู่ใกล้ 0.69 (การเดา 50/50) โมเดลยังไม่ได้เรียนรู้แม้แต่ training set เอง"
     - id: T20-Q03
-      prompt: "ใน output ของ subject val_loss เป็น 0.0400 ที่ epoch 41 และ 0.0474 ที่ epoch 70 มันเพิ่มขึ้นเท่าใด ตอบเป็นทศนิยม 4 ตำแหน่ง"
+      prompt: "ใน output ของ subject `val_loss` เป็น 0.0400 ที่ epoch 41 และ 0.0474 ที่ epoch 70 มันเพิ่มขึ้นเท่าใด ตอบเป็นทศนิยม 4 ตำแหน่ง"
       answer: 0.0074
       explanation: "0.0474 - 0.0400 = 0.0074 ขณะที่ training loss ลดจาก 0.0747 เป็น 0.0640"
     - id: T20-Q04

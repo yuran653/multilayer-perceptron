@@ -49,7 +49,7 @@ func PlacedOut(cat *catalog.Catalog, answers map[string]string) []string {
 			order = append(order, p.Topic)
 		}
 		a, ok := answers[p.Item.ID]
-		correct := ok && a == p.Item.Answer
+		correct := ok && (a == p.Item.Answer || a == p.Item.In("th").Answer) // the shown choice may be the Thai text
 		if ok && p.Item.Kind == "numeric" {
 			correct, _ = grading.Numeric(a, p.Item.Answer)
 		}

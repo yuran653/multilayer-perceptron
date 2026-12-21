@@ -1,9 +1,11 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, test, vi } from "vitest";
 import golden from "./testdata/golden_trace.json";
 import type { Step, Trace } from "../api/widgets";
 import { Widget } from "./Widget";
+import { LangContext } from "../i18n";
+import { MotionProvider } from "../shell/motion";
 
 // Copy of the Go backend golden trace (server/widgets testdata); refresh it when the trace shape changes.
 const DEFAULT: Step = {
@@ -167,4 +169,52 @@ test("weight-update runs N steps and lists the backend losses", async () => {
   expect([...list.querySelectorAll("li")].map((li) => li.textContent)).toEqual(["0.6000", "0.5000", "0.4000"]);
   // the second request starts from the first response's updated weights
   expect(stepBodies(fn).at(-2)!.net.W1).toEqual(GOLDEN.update.W1);
+});
+
+// R-sim-widgets-03.d
+test("signal animates only under full motion", async () => {
+  mockFetch();
+  for (const motion of ["full", "off"] as const) {
+    localStorage.setItem("motion", motion);
+    const { container, unmount } = render(<MotionProvider><Widget id="forward-pass" /></MotionProvider>);
+    await screen.findByText(/Step 1 \/ 6/);
+    fireEvent.click(screen.getByRole("button", { name: /Next/ }));
+    await waitFor(() => expect(container.querySelectorAll(".wg-pulse").length).toBeGreaterThan(0));
+    // The theme rules key off data-motion on <html>; the pulses carry data-anim and a staggered delay.
+    expect(document.documentElement.dataset.motion).toBe(motion);
+    const pulses = [...container.querySelectorAll<SVGElement>(".wg-pulse")];
+    expect(pulses.every((p) => p.getAttribute("data-anim") === "pulse")).toBe(true);
+    expect(new Set(pulses.map((p) => p.style.animationDelay)).size).toBeGreaterThan(1);
+    unmount();
+  }
+  localStorage.removeItem("motion");
+});
+
+// R-sim-widgets-03.e
+test("play steps to the last phase and pause holds", async () => {
+  mockFetch();
+  render(<Widget id="forward-pass" />);
+  await screen.findByText(/Step 1 \/ 6/);
+  vi.useFakeTimers();
+  fireEvent.click(screen.getByRole("button", { name: /Play/ }));
+  act(() => { vi.advanceTimersByTime(1000); });
+  expect(screen.getByText(/Step 2 \/ 6/)).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: /Pause/ }));
+  act(() => { vi.advanceTimersByTime(5000); });
+  expect(screen.getByText(/Step 2 \/ 6/)).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: /Play/ }));
+  act(() => { vi.advanceTimersByTime(10000); });
+  expect(screen.getByText(/Step 6 \/ 6/)).toBeTruthy();
+  expect(screen.getByRole("button", { name: /Play/ })).toBeTruthy();
+  vi.useRealTimers();
+});
+
+// R-sim-widgets-03.f
+test("widget labels follow the language", async () => {
+  mockFetch();
+  render(<LangContext.Provider value="th"><Widget id="forward-pass" /></LangContext.Provider>);
+  await screen.findByText(/ขั้นที่ 1 \/ 6/);
+  expect(screen.getByRole("button", { name: /ถัดไป/ })).toBeTruthy();
+  expect(screen.getByRole("button", { name: /เล่น/ })).toBeTruthy();
+  expect(screen.getByLabelText("W1[1,1]")).toBeTruthy();
 });

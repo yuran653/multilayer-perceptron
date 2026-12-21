@@ -109,7 +109,9 @@ type Catalog struct {
 
 var (
 	figures   = []string{"activations", "gd-bowl", "fit-curves", "confusion-matrix"}
-	widgetIDs = []string{"forward-pass", "backward-pass", "weight-update"}
+	widgetIDs = []string{"forward-pass", "backward-pass", "weight-update",
+		"activation-explorer", "softmax-lab", "bce-curve", "learning-curves", "fit-lab", "threshold-lab", "gd-lab",
+		"optimizer-race", "minibatch", "init-lab", "normalize", "split-seed"}
 	// Same shape as the C-06 skip detector of scripts/sdd-check.sh.
 	skipLine = regexp.MustCompile(`(?m)^[ \t]*skip([ \t(]|$)`)
 )
@@ -281,6 +283,48 @@ func (p *problems) checkTopic(file string, t *Topic) {
 	for _, m := range t.MockDefense {
 		if n := len(m.Rubric); n < 2 || n > 5 {
 			p.add(file, "rubric needs 2-5 points", "%s has %d", m.ID, n)
+		}
+	}
+	p.checkTypeset(file, t.Quiz, t.MockDefense)
+	if t.Th != nil {
+		p.checkTypeset(file, t.Th.Quiz, t.Th.MockDefense)
+	}
+}
+
+// checkTypeset enforces R-sim-route-08.a: math in learner-visible quiz and mock text is written
+// between $ and shown typeset, so ^, \ and _ may appear only inside $...$ or a backtick span.
+func (p *problems) checkTypeset(file string, quiz []Item, mock []MockItem) {
+	check := func(id, field, s string) {
+		if s == "" {
+			return
+		}
+		parts := strings.Split(s, "`")
+		var outside strings.Builder
+		for i := 0; i < len(parts); i += 2 { // even parts are outside backtick spans
+			outside.WriteString(parts[i])
+			outside.WriteByte(' ')
+		}
+		text, ok := stripMath(outside.String())
+		if !ok || strings.ContainsAny(text, "^\\_") {
+			p.add(file, "math not typeset", "%s %s: %q", id, field, s)
+		}
+	}
+	for _, it := range quiz {
+		check(it.ID, "prompt", it.Prompt)
+		check(it.ID, "answer", it.Answer)
+		check(it.ID, "explanation", it.Explanation)
+		for _, c := range it.Choices {
+			check(it.ID, "choice", c)
+		}
+		for _, r := range it.Rubric {
+			check(it.ID, "rubric", r)
+		}
+	}
+	for _, m := range mock {
+		check(m.ID, "prompt", m.Prompt)
+		check(m.ID, "model answer", m.ModelAnswer)
+		for _, r := range m.Rubric {
+			check(m.ID, "rubric", r)
 		}
 	}
 }
