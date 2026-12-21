@@ -9,7 +9,7 @@ Stack: Python, numpy, matplotlib; CSV in, .npy model out (`mlp/`). Study simulat
 - Build: `sh simulator/build.sh`
 - Lint: `(cd simulator && go vet ./...)`
 - Type-check: `(cd simulator/web && npx tsc --noEmit)`
-- Test: `(cd simulator && go test ./...) && (cd simulator/web && npm test)`; Python tests: `.venv/bin/python -m pytest mlp` (setup: `python3 -m venv .venv && .venv/bin/pip install -r mlp/requirements.txt`)
+- Test: `(cd simulator && go test ./...) && (cd simulator/web && npm test && npm run e2e)` (e2e needs `sh simulator/build.sh` first and Google Chrome installed); Python tests: `.venv/bin/python -m pytest mlp` (setup: `python3 -m venv .venv && .venv/bin/pip install -r mlp/requirements.txt`)
 - SDD check: `sh scripts/sdd-check.sh` (before a PR: `sh scripts/sdd-check.sh --strict --diff origin/main`)
 
 Run all of them before reporting code changes as done; docs-only edits need only the SDD check, plus lint if applicable. Use these exact commands.

@@ -359,6 +359,7 @@ export function App() {
       </main>
       {!noTopic && (
         <aside id="widget-panel" ref={panel} tabIndex={-1} className="widget-panel panel" data-anim="spot" data-open={panelOpen} aria-label={STRINGS[lang].widgetPanel}>
+          <button type="button" className="panel-close" onClick={() => setPanelOpen(false)}>{STRINGS[lang].hideWidget}</button>
           <h2 className="label">{STRINGS[lang].widget} <span className="serial">· {topic?.widget ?? "—"}</span></h2>
           {topic?.widget ? <Widget key={topic.widget} id={topic.widget} /> : <p>{STRINGS[lang].noWidget}</p>}
         </aside>

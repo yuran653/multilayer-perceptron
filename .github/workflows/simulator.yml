@@ -36,6 +36,9 @@ jobs:
         run: (cd simulator/web && npx tsc --noEmit)
       - name: Test
         run: (cd simulator && go test ./...) && (cd simulator/web && npm test)
+      # R-sim-route-07.f, R-sim-route-08.c, R-sim-widgets-03.d in the runner's preinstalled Google Chrome; no browser download.
+      - name: E2E
+        run: (cd simulator/web && npm run e2e)
 
       # Milestone PRs target simulator-dev, where sdd-check.yml does not run; keep the spec links checked.
       - name: SDD integrity check

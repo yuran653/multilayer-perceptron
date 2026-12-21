@@ -135,7 +135,8 @@ a.route-link:hover { background: var(--bg-2); border-color: var(--border); trans
 .tabs [aria-selected="true"] { background: var(--text); color: var(--bg-0); font-weight: 600; }
 .formula { overflow-x: auto; overflow-y: hidden; }
 .figure { margin: var(--space-4) 0; }
-.panel-toggle { display: none; float: right; }
+.panel-close { display: none; float: right; z-index: 2; } /* narrow screens: the open panel covers .panel-toggle */
+.panel-toggle { display: none; float: right; z-index: 2; } /* above the title that wraps around it (.panel > * is z-index 1) */
 
 .shell[data-wide] .main { grid-column: 2 / -1; } /* no widget tile on this screen */
 .widget-panel { --d: 0.3s; grid-area: panel; position: sticky; top: var(--space-3); align-self: start; max-height: calc(100vh - 2 * var(--space-3)); overflow: auto; }
@@ -145,6 +146,7 @@ a.route-link:hover { background: var(--bg-2); border-color: var(--border); trans
   .shell { grid-template-columns: 15rem minmax(0, 1fr); grid-template-areas: "header header" "side main" "foot foot"; }
   .panel-toggle { display: inline-block; }
   .widget-panel { display: none; }
+  .widget-panel[data-open="true"] .panel-close { display: inline-block; }
   .widget-panel[data-open="true"] {
     display: block; position: fixed; top: var(--space-3); right: var(--space-3); bottom: var(--space-3); width: min(30rem, calc(100vw - 2 * var(--space-3))); max-height: none; z-index: 20;
     box-sizing: border-box; border-color: var(--accent);
