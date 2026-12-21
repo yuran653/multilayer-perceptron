@@ -15,6 +15,8 @@ lesson:
     body: |-
       W \leftarrow W - \eta \frac{\partial L}{\partial W}, \qquad
       b \leftarrow b - \eta \frac{\partial L}{\partial b}
+  - type: widget
+    body: gd-lab
   - type: text
     body: >-
       Worked example on $L(w) = w^2$, whose gradient is $2w$ and minimum is $w = 0$. Start at $w = 3$.
@@ -46,26 +48,26 @@ lesson:
 quiz:
   - id: T12-Q01
     kind: numeric
-    prompt: A weight is w = 0.5, its gradient is dL/dw = -2, and the learning rate is 0.1. What is w after one update?
+    prompt: A weight is $w = 0.5$, its gradient is $dL/dw = -2$, and the learning rate is 0.1. What is w after one update?
     answer: 0.7
-    explanation: w = 0.5 - 0.1 x (-2) = 0.5 + 0.2 = 0.7. A negative gradient means the loss falls as w grows.
+    explanation: "$w = 0.5 - 0.1 \\times (-2) = 0.5 + 0.2 = 0.7$. A negative gradient means the loss falls as w grows."
   - id: T12-Q02
     kind: numeric
-    prompt: Gradient descent on L(w) = w^2 starts at w = 3 with learning rate 0.1. What is w after one step?
+    prompt: Gradient descent on $L(w) = w^2$ starts at $w = 3$ with learning rate 0.1. What is w after one step?
     answer: 2.4
-    explanation: The gradient is 2w = 6. w = 3 - 0.1 x 6 = 2.4.
+    explanation: The gradient is $2w = 6$. $w = 3 - 0.1 \times 6 = 2.4$.
   - id: T12-Q03
     kind: mcq
-    prompt: Gradient descent on L(w) = w^2 starts at w = 3 with learning rate 1.1. What happens?
+    prompt: Gradient descent on $L(w) = w^2$ starts at $w = 3$ with learning rate 1.1. What happens?
     choices:
-      - "w diverges: 3, -3.6, 4.32, ... with growing size"
-      - "w converges to 0 faster than with 0.1"
-      - "w stays at 3"
-      - "w oscillates between 3 and -3 forever"
-    answer: "w diverges: 3, -3.6, 4.32, ... with growing size"
+      - "$w$ diverges: 3, -3.6, 4.32, ... with growing size"
+      - "$w$ converges to 0 faster than with 0.1"
+      - "$w$ stays at 3"
+      - "$w$ oscillates between 3 and -3 forever"
+    answer: "$w$ diverges: 3, -3.6, 4.32, ... with growing size"
     explanation: >-
-      Each step multiplies w by 1 - 2 x 1.1 = -1.2, whose size is above 1. Oscillation between 3 and
-      -3 is what eta = 1 gives.
+      Each step multiplies $w$ by $1 - 2 \times 1.1 = -1.2$, whose size is above 1. Oscillation between 3 and
+      -3 is what $\eta = 1$ gives.
   - id: T12-Q04
     kind: mcq
     prompt: Why does the update subtract the gradient instead of adding it?
@@ -113,19 +115,19 @@ quiz:
     explanation: The loss of a network with hidden layers is not convex, so the end point depends on the start.
   - id: T12-Q08
     kind: numeric
-    prompt: A bias is b = 0.1, its gradient is 0.5, and the learning rate is 0.0314. What is b after one update? Give 4 decimals.
+    prompt: A bias is $b = 0.1$, its gradient is 0.5, and the learning rate is 0.0314. What is b after one update? Give 4 decimals.
     answer: 0.0843
-    explanation: b = 0.1 - 0.0314 x 0.5 = 0.1 - 0.0157 = 0.0843. Biases are updated with the same rule as weights.
+    explanation: "$b = 0.1 - 0.0314 \\times 0.5 = 0.1 - 0.0157 = 0.0843$. Biases are updated with the same rule as weights."
 mock_defense:
   - id: T12-M01
     prompt: Explain gradient descent in your training, and what your learning rate does.
     model_answer: >-
-      After backpropagation I have dL/dW and dL/db for every layer. The gradient points where the loss
-      grows fastest, so I move each parameter a small step the other way: W = W - eta dL/dW, and the
-      same for b. eta is the learning rate. I do this once per mini-batch: forward, loss, backward,
-      update; one pass over the training data is an epoch. For L = w^2 from w = 3 with eta = 0.1 the
-      weight goes to 2.4, then 1.92, towards 0; with eta = 1.1 it diverges. In my network a too large
-      eta makes the loss jump or go to nan, a too small one makes the curve fall slowly. It only
+      After backpropagation I have $dL/dW$ and $dL/db$ for every layer. The gradient points where the loss
+      grows fastest, so I move each parameter a small step the other way: $W = W - \eta \, dL/dW$, and the
+      same for b. $\eta$ is the learning rate. I do this once per mini-batch: forward, loss, backward,
+      update; one pass over the training data is an epoch. For $L = w^2$ from $w = 3$ with $\eta = 0.1$ the
+      weight goes to 2.4, then 1.92, towards 0; with $\eta = 1.1$ it diverges. In my network a too large
+      $\eta$ makes the loss jump or go to nan, a too small one makes the curve fall slowly. It only
       finds a local minimum because the loss is not convex.
     rubric:
       - "Gives the update rule with the minus sign and explains why"
@@ -141,7 +143,7 @@ mock_defense:
       would lower the learning rate first, for example by a factor of 10. I would also check that the
       softmax subtracts the row max, that probabilities are clipped before the log, that the update
       uses minus the gradient, and that the gradient is averaged over the batch rather than summed,
-      since a sum makes the effective step batch_size times larger.
+      since a sum makes the effective step `batch_size` times larger.
     rubric:
       - "Names a too large learning rate as the first suspect and explains the mechanism"
       - "Mentions numerical causes: softmax overflow, log(0)"
@@ -176,24 +178,24 @@ th:
         และ gradient descent; optimizer ที่ดีกว่า (momentum, RMSprop, Adam) เป็นงานโบนัส
   quiz:
     - id: T12-Q01
-      prompt: weight คือ w = 0.5 gradient ของมันคือ dL/dw = -2 และ learning rate คือ 0.1 หลังอัปเดตหนึ่งครั้ง w คือเท่าใด?
+      prompt: weight คือ $w = 0.5$ gradient ของมันคือ $dL/dw = -2$ และ learning rate คือ 0.1 หลังอัปเดตหนึ่งครั้ง w คือเท่าใด?
       answer: 0.7
-      explanation: w = 0.5 - 0.1 x (-2) = 0.5 + 0.2 = 0.7 gradient ที่เป็นลบหมายความว่า loss ลดลงเมื่อ w เพิ่ม
+      explanation: "$w = 0.5 - 0.1 \\times (-2) = 0.5 + 0.2 = 0.7$ gradient ที่เป็นลบหมายความว่า loss ลดลงเมื่อ w เพิ่ม"
     - id: T12-Q02
-      prompt: gradient descent บน L(w) = w^2 เริ่มที่ w = 3 ด้วย learning rate 0.1 หลังหนึ่งก้าว w คือเท่าใด?
+      prompt: gradient descent บน $L(w) = w^2$ เริ่มที่ $w = 3$ ด้วย learning rate 0.1 หลังหนึ่งก้าว w คือเท่าใด?
       answer: 2.4
-      explanation: gradient คือ 2w = 6 w = 3 - 0.1 x 6 = 2.4
+      explanation: gradient คือ $2w = 6$ $w = 3 - 0.1 \times 6 = 2.4$
     - id: T12-Q03
-      prompt: gradient descent บน L(w) = w^2 เริ่มที่ w = 3 ด้วย learning rate 1.1 เกิดอะไรขึ้น?
+      prompt: gradient descent บน $L(w) = w^2$ เริ่มที่ $w = 3$ ด้วย learning rate 1.1 เกิดอะไรขึ้น?
       choices:
-        - "w diverge: 3, -3.6, 4.32, ... โดยขนาดเพิ่มขึ้นเรื่อย ๆ"
-        - "w converge ไปที่ 0 เร็วกว่าเมื่อใช้ 0.1"
-        - "w คงอยู่ที่ 3"
-        - "w แกว่งระหว่าง 3 และ -3 ตลอดไป"
-      answer: "w diverge: 3, -3.6, 4.32, ... โดยขนาดเพิ่มขึ้นเรื่อย ๆ"
+        - "$w$ diverge: 3, -3.6, 4.32, ... โดยขนาดเพิ่มขึ้นเรื่อย ๆ"
+        - "$w$ converge ไปที่ 0 เร็วกว่าเมื่อใช้ 0.1"
+        - "$w$ คงอยู่ที่ 3"
+        - "$w$ แกว่งระหว่าง 3 และ -3 ตลอดไป"
+      answer: "$w$ diverge: 3, -3.6, 4.32, ... โดยขนาดเพิ่มขึ้นเรื่อย ๆ"
       explanation: >-
-        แต่ละก้าวคูณ w ด้วย 1 - 2 x 1.1 = -1.2 ซึ่งขนาดมากกว่า 1 การแกว่งระหว่าง 3 และ
-        -3 คือสิ่งที่ eta = 1 ให้
+        แต่ละก้าวคูณ $w$ ด้วย $1 - 2 \times 1.1 = -1.2$ ซึ่งขนาดมากกว่า 1 การแกว่งระหว่าง 3 และ
+        -3 คือสิ่งที่ $\eta = 1$ ให้
     - id: T12-Q04
       prompt: ทำไมการอัปเดตจึงลบ gradient แทนที่จะบวก?
       choices:
@@ -235,18 +237,18 @@ th:
       answer: "สำหรับ learning rate ที่เล็กพอ loss ลดลงเฉพาะที่; อาจหยุดที่ local minimum ซึ่งไม่จำเป็นต้องเป็น global"
       explanation: loss ของ network ที่มี hidden layer ไม่เป็น convex ดังนั้นจุดสิ้นสุดขึ้นกับจุดเริ่มต้น
     - id: T12-Q08
-      prompt: bias คือ b = 0.1 gradient ของมันคือ 0.5 และ learning rate คือ 0.0314 หลังอัปเดตหนึ่งครั้ง b คือเท่าใด? ตอบ 4 ตำแหน่งทศนิยม
+      prompt: bias คือ $b = 0.1$ gradient ของมันคือ 0.5 และ learning rate คือ 0.0314 หลังอัปเดตหนึ่งครั้ง b คือเท่าใด? ตอบ 4 ตำแหน่งทศนิยม
       answer: 0.0843
-      explanation: b = 0.1 - 0.0314 x 0.5 = 0.1 - 0.0157 = 0.0843 bias อัปเดตด้วยกฎเดียวกับ weight
+      explanation: "$b = 0.1 - 0.0314 \\times 0.5 = 0.1 - 0.0157 = 0.0843$ bias อัปเดตด้วยกฎเดียวกับ weight"
   mock_defense:
     - id: T12-M01
       prompt: อธิบาย gradient descent ในการ train ของคุณ และ learning rate ของคุณทำหน้าที่อะไร
       model_answer: >-
-        หลัง backpropagation ผมมี dL/dW และ dL/db ของทุก layer gradient ชี้ไปทางที่ loss
-        โตเร็วที่สุด ผมจึงเลื่อนทุก parameter ไปก้าวเล็ก ๆ ในทางตรงข้าม: W = W - eta dL/dW และ
-        เช่นเดียวกับ b eta คือ learning rate ผมทำสิ่งนี้หนึ่งครั้งต่อ mini-batch: forward, loss, backward,
-        อัปเดต; การผ่านข้อมูล train หนึ่งรอบคือ epoch สำหรับ L = w^2 จาก w = 3 ด้วย eta = 0.1
-        weight ไปที่ 2.4 แล้ว 1.92 เข้าหา 0; ด้วย eta = 1.1 มัน diverge ใน network ของผม eta ที่ใหญ่เกินไป
+        หลัง backpropagation ผมมี $dL/dW$ และ $dL/db$ ของทุก layer gradient ชี้ไปทางที่ loss
+        โตเร็วที่สุด ผมจึงเลื่อนทุก parameter ไปก้าวเล็ก ๆ ในทางตรงข้าม: $W = W - \eta \, dL/dW$ และ
+        เช่นเดียวกับ b $\eta$ คือ learning rate ผมทำสิ่งนี้หนึ่งครั้งต่อ mini-batch: forward, loss, backward,
+        อัปเดต; การผ่านข้อมูล train หนึ่งรอบคือ epoch สำหรับ $L = w^2$ จาก $w = 3$ ด้วย $\eta = 0.1$
+        weight ไปที่ 2.4 แล้ว 1.92 เข้าหา 0; ด้วย $\eta = 1.1$ มัน diverge ใน network ของผม $\eta$ ที่ใหญ่เกินไป
         ทำให้ loss กระโดดหรือไปที่ nan ส่วนที่เล็กเกินไปทำให้เส้นโค้งลดลงช้า มันหาได้เพียง
         local minimum เพราะ loss ไม่เป็น convex
       rubric:
@@ -263,7 +265,7 @@ th:
         จะลด learning rate ก่อน เช่นลง 10 เท่า ผมจะตรวจด้วยว่า
         softmax ลบ max ของแถวหรือไม่ probability ถูก clip ก่อน log หรือไม่ การอัปเดต
         ใช้ลบ gradient หรือไม่ และ gradient ถูกเฉลี่ยบน batch แทนที่จะถูกรวมหรือไม่
-        เพราะการรวมทำให้ก้าวที่มีผลจริงใหญ่ขึ้น batch_size เท่า
+        เพราะการรวมทำให้ก้าวที่มีผลจริงใหญ่ขึ้น `batch_size` เท่า
       rubric:
         - "ระบุ learning rate ที่ใหญ่เกินไปเป็นผู้ต้องสงสัยแรกและอธิบายกลไก"
         - "กล่าวถึงสาเหตุเชิงตัวเลข: softmax overflow, log(0)"

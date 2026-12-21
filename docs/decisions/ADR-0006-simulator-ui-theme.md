@@ -1,6 +1,6 @@
 # ADR-0006: Simulator UI: hand-rolled SVG, one dark theme, accessible motion
 
-- Status: accepted
+- Status: superseded by ADR-0008
 - Date: 2026-12-17
 - Supersedes: none
 - Change: `changes/archive/2026-12-17-build-study-simulator/`

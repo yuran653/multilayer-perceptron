@@ -74,7 +74,7 @@ function Item({ item, n, lang, onResult }: { item: QuizItem; n: number; lang: La
         </p>
         {item.kind === "mcq" ? (
           <fieldset className="choices" disabled={done}>
-            <legend className="sr-only">Choices</legend>
+            <legend className="sr-only">{tr.choices}</legend>
             {(item.choices ?? []).map((c) => (
               <label key={c}>
                 <input type="radio" name={name} value={c} checked={draft === c} onChange={() => setDraft(c)} /> <MathText text={c} />
@@ -94,7 +94,7 @@ function Item({ item, n, lang, onResult }: { item: QuizItem; n: number; lang: La
         )}
         {!done && <button type="submit" disabled={busy || !draft.trim()}>{tr.submit}</button>}
       </form>
-      {error && <p role="alert" className="err">✕ ERROR: {error}</p>}
+      {error && <p role="alert" className="err">{tr.errorLabel} {error}</p>}
       {reply && "correct" in reply && (
         <div className="feedback" aria-live="polite">
           <Outcome result={reply.correct ? "correct" : "wrong"} score={reply.correct ? 1 : 0} />
@@ -108,11 +108,11 @@ function Item({ item, n, lang, onResult }: { item: QuizItem; n: number; lang: La
           <p><MathText text={reply.reference} /></p>
           {reply.explanation && <p><MathText text={reply.explanation} /></p>}
           {reply.grade && "fallback" in reply.grade && (
-            <p className="llm-note"><StatusLamp status="warning" /> LLM grading unavailable: {reply.grade.fallback}. Grade yourself.</p>
+            <p className="llm-note"><StatusLamp status="warning" /> {tr.llmUnavailable.replace("{reason}", reply.grade.fallback)} {tr.gradeYourselfShort}</p>
           )}
           {llm(reply) && (
             <div className="llm-note">
-              <p>LLM grade: <StatusLamp status={LAMP[llm(reply)!.result]} /></p>
+              <p>{tr.llmGrade} <StatusLamp status={LAMP[llm(reply)!.result]} /></p>
               {llm(reply)!.feedback && <p className="llm-feedback">{llm(reply)!.feedback}</p>}
             </div>
           )}
@@ -127,8 +127,8 @@ function Item({ item, n, lang, onResult }: { item: QuizItem; n: number; lang: La
                 />{" "}
                 {llm(reply) && (
                   <span className="point-mark">
-                    {points[k] ? "✓ MET" : "✕ MISSED"}
-                    {points[k] !== llm(reply)!.points[k] && " (changed by you)"}{" "}
+                    {points[k] ? tr.met : tr.missed}
+                    {points[k] !== llm(reply)!.points[k] && ` ${tr.changedByYou}`}{" "}
                   </span>
                 )}
                 <MathText text={pt} />
@@ -153,15 +153,14 @@ const llm = (r: FreeText): LlmGrade | null => (r.grade && "points" in r.grade ? 
 // One-time notice (R-sim-practice-05.c): until acknowledged, free-text answers are self-graded only.
 export function Notice({ onAck }: { onAck: () => Promise<void> }) {
   const [busy, setBusy] = useState(false);
+  const tr = useT();
   return (
     <section className="llm-notice" aria-label="Third-party grading notice">
       <p>
-        <StatusLamp status="warning" /> Free-text answers are graded by an LLM: your answer text, the question, its reference answer
-        and rubric are sent to OpenRouter and the provider serving the model. No name, email or account data is sent. Until you
-        accept, you grade free-text answers yourself.
+        <StatusLamp status="warning" /> {tr.noticeText}
       </p>
       <button type="button" disabled={busy} onClick={() => { setBusy(true); void onAck().finally(() => setBusy(false)); }}>
-        I understand, grade with the LLM
+        {tr.noticeAccept}
       </button>
     </section>
   );

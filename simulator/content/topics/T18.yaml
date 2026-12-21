@@ -3,7 +3,7 @@ title: Train/validation split, seed, reproducibility
 prereqs: [T16]
 depth: 3
 subject_ref: [IV.2, IV.3, IV.4]
-widget: null
+widget: split-seed
 lesson:
   - type: text
     body: >-
@@ -11,6 +11,8 @@ lesson:
       part, with a separate program for it (or one program with a mode switch). The training part is
       used for gradient descent. The validation part is never used for updates; it measures how the
       model does on unknown examples, every epoch (val_loss in the subject's output).
+  - type: widget
+    body: split-seed
   - type: text
     body: >-
       How to split. Shuffle the rows first: a file may be sorted in some way, and cutting it without
@@ -41,7 +43,7 @@ lesson:
 quiz:
   - id: T18-Q01
     kind: numeric
-    prompt: The subject's example shows x_train with 342 rows and x_valid with 85 rows. What fraction of the rows is validation? Give 2 decimals.
+    prompt: The subject's example shows `x_train` with 342 rows and `x_valid` with 85 rows. What fraction of the rows is validation? Give 2 decimals.
     answer: 0.2
     explanation: 85 / (342 + 85) = 85 / 427 = 0.199, about 0.20.
   - id: T18-Q02
@@ -79,13 +81,13 @@ quiz:
     prompt: May the validation set influence training? Explain where the line is.
     answer: >-
       It must never be used for gradient updates or to compute normalization statistics. It is used to
-      evaluate the model, for example val_loss and validation accuracy each epoch, and may be used to
+      evaluate the model, for example `val_loss` and validation accuracy each epoch, and may be used to
       choose hyperparameters or for early stopping (a bonus). Every such choice uses validation
       information, so with heavy tuning the validation score becomes optimistic; a third, untouched
       test set would then give the honest estimate.
     rubric:
       - "Never used for gradient updates or to compute normalization statistics"
-      - "Used to evaluate the model, for example val_loss and validation accuracy each epoch"
+      - "Used to evaluate the model, for example `val_loss` and validation accuracy each epoch"
       - "May be used to choose hyperparameters or for early stopping"
       - "Heavy tuning on it makes its score optimistic; an untouched test set then gives the honest estimate"
     explanation: Monitoring is allowed; training on it is not.
@@ -94,7 +96,7 @@ mock_defense:
     prompt: Why do you need a validation set, and how exactly did you split the data?
     model_answer: >-
       Training loss only shows how well the model fits data it has seen. The validation set measures
-      it on unknown examples, which is what matters, and comparing loss with val_loss per epoch shows
+      it on unknown examples, which is what matters, and comparing loss with `val_loss` per epoch shows
       overfitting. My split program shuffles the rows with a fixed seed, then puts about 80 percent in
       training and 20 percent in validation, as in the subject's 342 / 85 example, and writes them to
       two CSV files. Optionally I stratify so both keep the same M/B ratio. Normalization statistics
@@ -147,7 +149,7 @@ th:
         คะแนนของมันจะมองในแง่ดีเกินจริง
   quiz:
     - id: T18-Q01
-      prompt: ตัวอย่างของ subject แสดง x_train 342 แถว และ x_valid 85 แถว validation เป็นสัดส่วนเท่าใดของแถวทั้งหมด ตอบเป็นทศนิยม 2 ตำแหน่ง
+      prompt: ตัวอย่างของ subject แสดง `x_train` 342 แถว และ `x_valid` 85 แถว validation เป็นสัดส่วนเท่าใดของแถวทั้งหมด ตอบเป็นทศนิยม 2 ตำแหน่ง
       answer: 0.2
       explanation: 85 / (342 + 85) = 85 / 427 = 0.199 ประมาณ 0.20
     - id: T18-Q02
@@ -181,12 +183,12 @@ th:
       prompt: validation set มีอิทธิพลต่อการเทรนได้หรือไม่ อธิบายว่าเส้นแบ่งอยู่ตรงไหน
       answer: >-
         ห้ามใช้มันในการอัปเดต gradient หรือในการคำนวณสถิติ normalization เด็ดขาด ใช้มันเพื่อประเมินโมเดล
-        เช่น val_loss และ validation accuracy ในแต่ละ epoch และอาจใช้เลือก hyperparameter หรือทำ early stopping
+        เช่น `val_loss` และ validation accuracy ในแต่ละ epoch และอาจใช้เลือก hyperparameter หรือทำ early stopping
         (เป็น bonus) ทุกการเลือกเช่นนี้ใช้ข้อมูลจาก validation ดังนั้นเมื่อปรับจูนมาก
         คะแนน validation จะมองในแง่ดีเกินจริง จากนั้น test set ที่ไม่ถูกแตะต้องชุดที่สามจะให้การประเมินที่ตรงไปตรงมา
       rubric:
         - "ไม่เคยใช้ในการอัปเดต gradient หรือคำนวณสถิติ normalization"
-        - "ใช้ประเมินโมเดล เช่น val_loss และ validation accuracy ในแต่ละ epoch"
+        - "ใช้ประเมินโมเดล เช่น `val_loss` และ validation accuracy ในแต่ละ epoch"
         - "อาจใช้เลือก hyperparameter หรือทำ early stopping"
         - "การปรับจูนมากบนมันทำให้คะแนนของมันมองในแง่ดีเกินจริง จากนั้น test set ที่ไม่ถูกแตะต้องจะให้การประเมินที่ตรงไปตรงมา"
       explanation: การติดตามผลทำได้ แต่การเทรนบนมันทำไม่ได้
@@ -195,7 +197,7 @@ th:
       prompt: ทำไมคุณจึงต้องมี validation set และคุณแบ่งข้อมูลอย่างไรแน่ ๆ
       model_answer: >-
         training loss แสดงเพียงว่าโมเดล fit ข้อมูลที่เคยเห็นได้ดีเพียงใด validation set วัดบนตัวอย่างที่ไม่เคยเห็น
-        ซึ่งเป็นสิ่งที่สำคัญ และการเปรียบเทียบ loss กับ val_loss ในแต่ละ epoch แสดง overfitting
+        ซึ่งเป็นสิ่งที่สำคัญ และการเปรียบเทียบ loss กับ `val_loss` ในแต่ละ epoch แสดง overfitting
         โปรแกรม split ของผม shuffle แถวด้วย seed คงที่ แล้วใส่ประมาณ 80 เปอร์เซ็นต์ใน training และ 20 เปอร์เซ็นต์ใน
         validation ตามตัวอย่าง 342 / 85 ของ subject และเขียนลงไฟล์ CSV สองไฟล์ จะ stratify ก็ได้
         เพื่อให้ทั้งสองมีสัดส่วน M/B เท่ากัน สถิติ normalization คำนวณจากส่วน training เท่านั้น

@@ -9,7 +9,7 @@ function osReduce(reduce: boolean) {
 }
 
 const wrapper = ({ children }: { children: ReactNode }) => createElement(MotionProvider, null, children);
-const ANIMS = ["boot", "ticks", "pulse", "readout", "meter", "grid"]; // ADR-0006
+const ANIMS = ["spot", "orbs", "ring", "pulse", "readout", "meter"]; // ADR-0008
 
 afterEach(() => {
   vi.unstubAllGlobals();

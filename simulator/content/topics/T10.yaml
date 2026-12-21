@@ -14,6 +14,8 @@ lesson:
   - type: formula
     body: |-
       L = -\frac{1}{N} \sum_{n=1}^{N} \sum_{k} y_{n,k} \log p_{n,k}
+  - type: widget
+    body: bce-curve
   - type: text
     body: >-
       Worked example: the true class is M. If $p_M = 0.8$, the loss is $-\ln 0.8 = 0.223$. If $p_M = 0.1$,
@@ -51,7 +53,7 @@ lesson:
 quiz:
   - id: T10-Q01
     kind: numeric
-    prompt: An example is malignant and the network outputs p_M = 0.8. What is its cross-entropy loss (natural log)? Give 3 decimals.
+    prompt: An example is malignant and the network outputs $p_M = 0.8$. What is its cross-entropy loss (natural log)? Give 3 decimals.
     answer: 0.223
     explanation: -ln(0.8) = 0.2231.
   - id: T10-Q02
@@ -65,7 +67,7 @@ quiz:
       Mean: (0.1054 + 0.2231) / 2 = 0.1643.
   - id: T10-Q03
     kind: mcq
-    prompt: A network outputs p_M = 0.5 for every example. What is its cross-entropy loss?
+    prompt: A network outputs $p_M = 0.5$ for every example. What is its cross-entropy loss?
     choices: ["ln 2, about 0.693", "0.5", "0", "1"]
     answer: "ln 2, about 0.693"
     explanation: >-
@@ -73,33 +75,33 @@ quiz:
       of 0.6882 is close to this baseline.
   - id: T10-Q04
     kind: mcq
-    prompt: Your output layer is a 2-neuron softmax (M, B). In the subject's BCE formula, what are p_n and y_n?
+    prompt: Your output layer is a 2-neuron softmax (M, B). In the subject's BCE formula, what are $p_n$ and $y_n$?
     choices:
-      - "p_n is the softmax output for M, y_n is 1 if the example is M and 0 if B"
-      - "p_n is the larger of the two softmax outputs, y_n is always 1"
-      - "p_n is the raw logit of M, y_n is 1 for M"
-      - "p_n is the sum of the two outputs, y_n is the label"
-    answer: "p_n is the softmax output for M, y_n is 1 if the example is M and 0 if B"
+      - "$p_n$ is the softmax output for M, $y_n$ is 1 if the example is M and 0 if B"
+      - "$p_n$ is the larger of the two softmax outputs, $y_n$ is always 1"
+      - "$p_n$ is the raw logit of M, $y_n$ is 1 for M"
+      - "$p_n$ is the sum of the two outputs, $y_n$ is the label"
+    answer: "$p_n$ is the softmax output for M, $y_n$ is 1 if the example is M and 0 if B"
     explanation: >-
-      The formula needs the probability of the positive class. The B output is then 1 - p_n,
-      which is the (1 - p_n) term.
+      The formula needs the probability of the positive class. The B output is then $1 - p_n$,
+      which is the $(1 - p_n)$ term.
   - id: T10-Q05
     kind: free-text
     prompt: Show that with 2 softmax outputs, categorical cross-entropy equals the subject's binary cross-entropy.
     answer: >-
-      For one example, categorical CE is -(y_M log p_M + y_B log p_B). One-hot labels give
-      y_B = 1 - y_M, and softmax gives p_B = 1 - p_M. Substituting y_n = y_M and p_n = p_M gives
-      -(y_n log p_n + (1 - y_n) log(1 - p_n)), the term inside the subject's sum. Averaging over N
+      For one example, categorical CE is $-(y_M \log p_M + y_B \log p_B)$. One-hot labels give
+      $y_B = 1 - y_M$, and softmax gives $p_B = 1 - p_M$. Substituting $y_n = y_M$ and $p_n = p_M$ gives
+      $-(y_n \log p_n + (1 - y_n) \log(1 - p_n))$, the term inside the subject's sum. Averaging over N
       examples gives E.
     rubric:
-      - "Writes the two-class categorical CE: -(y_M log p_M + y_B log p_B)"
-      - "Uses y_B = 1 - y_M (one-hot labels) and p_B = 1 - p_M (softmax outputs sum to 1)"
-      - "Substitutes y_n = y_M and p_n = p_M to get -(y_n log p_n + (1 - y_n) log(1 - p_n))"
+      - "Writes the two-class categorical CE: $-(y_M \\log p_M + y_B \\log p_B)$"
+      - "Uses $y_B = 1 - y_M$ (one-hot labels) and $p_B = 1 - p_M$ (softmax outputs sum to 1)"
+      - "Substitutes $y_n = y_M$ and $p_n = p_M$ to get $-(y_n \\log p_n + (1 - y_n) \\log(1 - p_n))$"
       - "Averaging over N examples gives the subject's E"
     explanation: Two substitutions, both coming from the outputs and labels summing to 1.
   - id: T10-Q06
     kind: mcq
-    prompt: A malignant example gets p_M = 0 exactly (in floating point). What happens to the loss, and what is the fix?
+    prompt: A malignant example gets $p_M = 0$ exactly (in floating point). What happens to the loss, and what is the fix?
     choices:
       - "-log(0) is infinite, so the loss becomes inf or nan; clip p to [eps, 1 - eps] before the log"
       - "The loss is 0 because the network is confident"
@@ -111,7 +113,7 @@ quiz:
       finite.
   - id: T10-Q07
     kind: numeric
-    prompt: A benign example (y = 0) gets p_M = 0.3. What is its BCE term? Give 3 decimals.
+    prompt: A benign example (y = 0) gets $p_M = 0.3$. What is its BCE term? Give 3 decimals.
     answer: 0.357
     explanation: With y = 0 only the second term remains, -ln(1 - 0.3) = -ln(0.7) = 0.3567.
   - id: T10-Q08
@@ -141,7 +143,7 @@ mock_defense:
       confident the correct predictions are. I clip p to avoid log(0).
     rubric:
       - "Names the training loss and gives its formula"
-      - "Identifies p_n as the M softmax output and y_n = 1 for M"
+      - "Identifies $p_n$ as the M softmax output and $y_n = 1$ for M"
       - "Interprets the value: 0 is perfect, about 0.693 is chance, lower is better"
       - "Mentions clipping to avoid log(0)"
   - id: T10-M02
@@ -150,13 +152,13 @@ mock_defense:
       Are you measuring two different things? Prove your answer.
     model_answer: >-
       No, for a 2-output softmax they are identical. Categorical CE per example is
-      -(y_M log p_M + y_B log p_B). One-hot labels give y_B = 1 - y_M; softmax outputs sum to 1, so
-      p_B = 1 - p_M. Substituting gives -(y log p + (1 - y) log(1 - p)) with y = y_M and p = p_M,
-      which is the subject's term. Averaging over N gives E. For example a B example with p_M = 0.3
+      $-(y_M \log p_M + y_B \log p_B)$. One-hot labels give $y_B = 1 - y_M$; softmax outputs sum to 1, so
+      $p_B = 1 - p_M$. Substituting gives $-(y \log p + (1 - y) \log(1 - p))$ with $y = y_M$ and $p = p_M$,
+      which is the subject's term. Averaging over N gives E. For example a B example with $p_M = 0.3$
       costs -ln 0.7 = 0.357 under both.
     rubric:
       - "Writes the categorical CE for two classes"
-      - "Uses y_B = 1 - y_M and p_B = 1 - p_M with the reason for each"
+      - "Uses $y_B = 1 - y_M$ and $p_B = 1 - p_M$ with the reason for each"
       - "Arrives at the BCE term and the 1/N average"
       - "Checks with a numeric example or states the values match"
 th:
@@ -192,7 +194,7 @@ th:
         network ที่ผิดแต่มั่นใจจึงเรียนรู้ช้า
   quiz:
     - id: T10-Q01
-      prompt: ตัวอย่างหนึ่งเป็น malignant และ network output p_M = 0.8 cross-entropy loss (log ธรรมชาติ) ของมันคือเท่าใด? ตอบ 3 ตำแหน่งทศนิยม
+      prompt: ตัวอย่างหนึ่งเป็น malignant และ network output $p_M = 0.8$ cross-entropy loss (log ธรรมชาติ) ของมันคือเท่าใด? ตอบ 3 ตำแหน่งทศนิยม
       answer: 0.223
       explanation: -ln(0.8) = 0.2231.
     - id: T10-Q02
@@ -204,38 +206,38 @@ th:
         ตัวอย่างที่ 1: -ln(0.9) = 0.1054 ตัวอย่างที่ 2: -ln(1 - 0.2) = -ln(0.8) = 0.2231
         ค่าเฉลี่ย: (0.1054 + 0.2231) / 2 = 0.1643
     - id: T10-Q03
-      prompt: network output p_M = 0.5 ให้ทุกตัวอย่าง cross-entropy loss ของมันคือเท่าใด?
+      prompt: network output $p_M = 0.5$ ให้ทุกตัวอย่าง cross-entropy loss ของมันคือเท่าใด?
       choices: ["ln 2 ประมาณ 0.693", "0.5", "0", "1"]
       answer: "ln 2 ประมาณ 0.693"
       explanation: >-
         -ln(0.5) = ln 2 = 0.693 สำหรับทุกตัวอย่าง ไม่ว่า label จะเป็นอะไร loss ของ epoch แรกในโจทย์
         คือ 0.6882 ใกล้เคียงค่าฐานนี้
     - id: T10-Q04
-      prompt: output layer ของคุณเป็น softmax 2 neuron (M, B) ในสูตร BCE ของโจทย์ p_n และ y_n คืออะไร?
+      prompt: output layer ของคุณเป็น softmax 2 neuron (M, B) ในสูตร BCE ของโจทย์ $p_n$ และ $y_n$ คืออะไร?
       choices:
-        - "p_n คือ softmax output ของ M, y_n เป็น 1 ถ้าตัวอย่างเป็น M และ 0 ถ้าเป็น B"
-        - "p_n คือค่าที่มากกว่าของ softmax output ทั้งสอง, y_n เป็น 1 เสมอ"
-        - "p_n คือ logit ดิบของ M, y_n เป็น 1 สำหรับ M"
-        - "p_n คือผลรวมของ output ทั้งสอง, y_n คือ label"
-      answer: "p_n คือ softmax output ของ M, y_n เป็น 1 ถ้าตัวอย่างเป็น M และ 0 ถ้าเป็น B"
+        - "$p_n$ คือ softmax output ของ M, $y_n$ เป็น 1 ถ้าตัวอย่างเป็น M และ 0 ถ้าเป็น B"
+        - "$p_n$ คือค่าที่มากกว่าของ softmax output ทั้งสอง, $y_n$ เป็น 1 เสมอ"
+        - "$p_n$ คือ logit ดิบของ M, $y_n$ เป็น 1 สำหรับ M"
+        - "$p_n$ คือผลรวมของ output ทั้งสอง, $y_n$ คือ label"
+      answer: "$p_n$ คือ softmax output ของ M, $y_n$ เป็น 1 ถ้าตัวอย่างเป็น M และ 0 ถ้าเป็น B"
       explanation: >-
-        สูตรต้องใช้ probability ของ positive class ส่วน output ของ B คือ 1 - p_n
-        ซึ่งก็คือพจน์ (1 - p_n)
+        สูตรต้องใช้ probability ของ positive class ส่วน output ของ B คือ $1 - p_n$
+        ซึ่งก็คือพจน์ $(1 - p_n)$
     - id: T10-Q05
       prompt: แสดงว่าเมื่อมี softmax output 2 ตัว categorical cross-entropy เท่ากับ binary cross-entropy ของโจทย์
       answer: >-
-        สำหรับหนึ่งตัวอย่าง categorical CE คือ -(y_M log p_M + y_B log p_B) label แบบ one-hot ให้
-        y_B = 1 - y_M และ softmax ให้ p_B = 1 - p_M แทน y_n = y_M และ p_n = p_M จะได้
-        -(y_n log p_n + (1 - y_n) log(1 - p_n)) ซึ่งเป็นพจน์ภายในผลรวมของโจทย์ การเฉลี่ยบน N
+        สำหรับหนึ่งตัวอย่าง categorical CE คือ $-(y_M \log p_M + y_B \log p_B)$ label แบบ one-hot ให้
+        $y_B = 1 - y_M$ และ softmax ให้ $p_B = 1 - p_M$ แทน $y_n = y_M$ และ $p_n = p_M$ จะได้
+        $-(y_n \log p_n + (1 - y_n) \log(1 - p_n))$ ซึ่งเป็นพจน์ภายในผลรวมของโจทย์ การเฉลี่ยบน N
         ตัวอย่างให้ E
       rubric:
-        - "เขียน CE แบบ categorical สองคลาส: -(y_M log p_M + y_B log p_B)"
-        - "ใช้ y_B = 1 - y_M (label แบบ one-hot) และ p_B = 1 - p_M (softmax output รวมกันได้ 1)"
-        - "แทน y_n = y_M และ p_n = p_M เพื่อให้ได้ -(y_n log p_n + (1 - y_n) log(1 - p_n))"
+        - "เขียน CE แบบ categorical สองคลาส: $-(y_M \\log p_M + y_B \\log p_B)$"
+        - "ใช้ $y_B = 1 - y_M$ (label แบบ one-hot) และ $p_B = 1 - p_M$ (softmax output รวมกันได้ 1)"
+        - "แทน $y_n = y_M$ และ $p_n = p_M$ เพื่อให้ได้ $-(y_n \\log p_n + (1 - y_n) \\log(1 - p_n))$"
         - "การเฉลี่ยบน N ตัวอย่างให้ E ของโจทย์"
       explanation: แทนค่าสองครั้ง ซึ่งทั้งสองมาจากการที่ output และ label รวมกันได้ 1
     - id: T10-Q06
-      prompt: ตัวอย่าง malignant ได้ p_M = 0 พอดี (ใน floating point) loss เกิดอะไรขึ้น และวิธีแก้คืออะไร?
+      prompt: ตัวอย่าง malignant ได้ $p_M = 0$ พอดี (ใน floating point) loss เกิดอะไรขึ้น และวิธีแก้คืออะไร?
       choices:
         - "-log(0) เป็นอนันต์ ดังนั้น loss กลายเป็น inf หรือ nan; clip p ไว้ที่ [eps, 1 - eps] ก่อน log"
         - "loss เป็น 0 เพราะ network มั่นใจ"
@@ -246,7 +248,7 @@ th:
         numpy คืน -inf สำหรับ log(0) พร้อมคำเตือน และ 0 * -inf ให้ nan การ clip ทำให้ loss
         มีค่าจำกัด
     - id: T10-Q07
-      prompt: ตัวอย่าง benign (y = 0) ได้ p_M = 0.3 พจน์ BCE ของมันคือเท่าใด? ตอบ 3 ตำแหน่งทศนิยม
+      prompt: ตัวอย่าง benign (y = 0) ได้ $p_M = 0.3$ พจน์ BCE ของมันคือเท่าใด? ตอบ 3 ตำแหน่งทศนิยม
       answer: 0.357
       explanation: เมื่อ y = 0 เหลือเพียงพจน์ที่สอง -ln(1 - 0.3) = -ln(0.7) = 0.3567
     - id: T10-Q08
@@ -275,7 +277,7 @@ th:
         การทำนายที่ถูกมั่นใจเพียงใด ผม clip p เพื่อหลีกเลี่ยง log(0)
       rubric:
         - "ระบุ loss ที่ใช้ train และให้สูตร"
-        - "ระบุว่า p_n คือ softmax output ของ M และ y_n = 1 สำหรับ M"
+        - "ระบุว่า $p_n$ คือ softmax output ของ M และ $y_n = 1$ สำหรับ M"
         - "ตีความค่า: 0 คือสมบูรณ์แบบ ประมาณ 0.693 คือระดับสุ่ม ยิ่งต่ำยิ่งดี"
         - "กล่าวถึงการ clip เพื่อหลีกเลี่ยง log(0)"
     - id: T10-M02
@@ -284,12 +286,12 @@ th:
         คุณกำลังวัดสองสิ่งที่ต่างกันหรือไม่? พิสูจน์คำตอบของคุณ
       model_answer: >-
         ไม่ใช่ สำหรับ softmax 2 output ทั้งสองเหมือนกัน Categorical CE ต่อหนึ่งตัวอย่างคือ
-        -(y_M log p_M + y_B log p_B) label แบบ one-hot ให้ y_B = 1 - y_M; softmax output รวมกันได้ 1 จึงได้
-        p_B = 1 - p_M แทนค่าจะได้ -(y log p + (1 - y) log(1 - p)) โดย y = y_M และ p = p_M
-        ซึ่งเป็นพจน์ของโจทย์ การเฉลี่ยบน N ให้ E ตัวอย่างเช่น ตัวอย่าง B ที่ p_M = 0.3
+        $-(y_M \log p_M + y_B \log p_B)$ label แบบ one-hot ให้ $y_B = 1 - y_M$; softmax output รวมกันได้ 1 จึงได้
+        $p_B = 1 - p_M$ แทนค่าจะได้ $-(y \log p + (1 - y) \log(1 - p))$ โดย $y = y_M$ และ $p = p_M$
+        ซึ่งเป็นพจน์ของโจทย์ การเฉลี่ยบน N ให้ E ตัวอย่างเช่น ตัวอย่าง B ที่ $p_M = 0.3$
         มีต้นทุน -ln 0.7 = 0.357 ทั้งสองแบบ
       rubric:
         - "เขียน categorical CE สำหรับสองคลาส"
-        - "ใช้ y_B = 1 - y_M และ p_B = 1 - p_M พร้อมเหตุผลของแต่ละอย่าง"
+        - "ใช้ $y_B = 1 - y_M$ และ $p_B = 1 - p_M$ พร้อมเหตุผลของแต่ละอย่าง"
         - "ได้พจน์ BCE และค่าเฉลี่ย 1/N"
         - "ตรวจสอบด้วยตัวอย่างตัวเลขหรือระบุว่าค่าตรงกัน"

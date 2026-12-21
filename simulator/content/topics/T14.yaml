@@ -3,7 +3,7 @@ title: Weight initialization (heUniform, symmetry breaking)
 prereqs: [T06, T07]
 depth: 2
 subject_ref: [IV.3]
-widget: null
+widget: init-lab
 lesson:
   - type: text
     body: >-
@@ -12,6 +12,8 @@ lesson:
       same delta in backpropagation and gets the same update. They stay identical forever, so 24
       neurons behave like 1. Random initial weights break this symmetry. Biases can start at 0
       because the random weights already make the neurons different.
+  - type: widget
+    body: init-lab
   - type: text
     body: >-
       Why not large random weights? Each neuron sums fan_in terms, where fan_in is the number of
@@ -53,41 +55,41 @@ quiz:
       like a single neuron.
   - id: T14-Q02
     kind: numeric
-    prompt: With heUniform, what is the limit for a layer whose fan_in is 24?
+    prompt: With `heUniform`, what is the limit for a layer whose `fan_in` is 24?
     answer: 0.5
-    explanation: sqrt(6 / 24) = sqrt(0.25) = 0.5, so weights are drawn from U(-0.5, 0.5).
+    explanation: "$\\sqrt{6 / 24} = \\sqrt{0.25} = 0.5$, so weights are drawn from $U(-0.5, 0.5)$."
   - id: T14-Q03
     kind: numeric
-    prompt: With heUniform, what is the limit for the first hidden layer, which receives the 30 input features? Give 3 decimals.
+    prompt: With `heUniform`, what is the limit for the first hidden layer, which receives the 30 input features? Give 3 decimals.
     answer: 0.447
-    explanation: sqrt(6 / 30) = sqrt(0.2) = 0.4472.
+    explanation: "$\\sqrt{6 / 30} = \\sqrt{0.2} = 0.4472$."
   - id: T14-Q04
     kind: free-text
-    prompt: Why does the initialization range shrink with fan_in instead of always using U(-1, 1)?
+    prompt: Why does the initialization range shrink with `fan_in` instead of always using $U(-1, 1)$?
     answer: >-
-      A neuron's z is a sum of fan_in products w x a. Its variance grows roughly with fan_in times the
-      weight variance. Large z saturates sigmoid or tanh, where the derivative is near 0, so gradients
-      vanish and training stalls. Scaling the weight variance as 1/fan_in (He uses 2/fan_in) keeps the
-      variance of z roughly constant from layer to layer.
+      A neuron's $z$ is a sum of `fan_in` products $w \times a$. Its variance grows roughly with `fan_in` times the
+      weight variance. Large $z$ saturates sigmoid or tanh, where the derivative is near 0, so gradients
+      vanish and training stalls. Scaling the weight variance as $1/\text{fan\_in}$ (He uses $2/\text{fan\_in}$) keeps the
+      variance of $z$ roughly constant from layer to layer.
     rubric:
-      - "A neuron's z is a sum of fan_in products, so its variance grows roughly with fan_in times the weight variance"
-      - "Large z saturates sigmoid or tanh, where the derivative is near 0, so gradients vanish and training stalls"
-      - "Scaling the weight variance as 1/fan_in (He uses 2/fan_in) keeps the variance of z roughly constant from layer to layer"
+      - "A neuron's $z$ is a sum of `fan_in` products, so its variance grows roughly with `fan_in` times the weight variance"
+      - "Large $z$ saturates sigmoid or tanh, where the derivative is near 0, so gradients vanish and training stalls"
+      - "Scaling the weight variance as $1/\\text{fan\\_in}$ (He uses $2/\\text{fan\\_in}$) keeps the variance of $z$ roughly constant from layer to layer"
     explanation: The goal is a stable scale of activations and gradients through the depth of the network.
 mock_defense:
   - id: T14-M01
     prompt: How are your weights initialized, and why not simply all zeros?
     model_answer: >-
-      I use heUniform as in the subject's example: each weight is drawn from U(-limit, limit) with
-      limit = sqrt(6 / fan_in), for example 0.447 for the first layer with 30 inputs; biases start
+      I use `heUniform` as in the subject's example: each weight is drawn from $U(-\text{limit}, \text{limit})$ with
+      $\text{limit} = \sqrt{6 / \text{fan\_in}}$, for example 0.447 for the first layer with 30 inputs; biases start
       at 0. All zeros would not work: every neuron of a layer would compute the same value, get the
       same gradient and the same update, so they would stay identical and the layer would act like
-      one neuron. Random values break that symmetry. Scaling by fan_in keeps the weighted sums small
+      one neuron. Random values break that symmetry. Scaling by `fan_in` keeps the weighted sums small
       enough that the activations do not saturate. A seed makes the random draw repeatable.
     rubric:
       - "Names the initializer and its formula or range"
       - "Explains the symmetry problem with zero (or equal) weights"
-      - "Explains why the scale depends on fan_in (saturation / vanishing gradients)"
+      - "Explains why the scale depends on `fan_in` (saturation / vanishing gradients)"
       - "Mentions randomness and the seed for reproducibility"
 th:
   title: การกำหนดค่าเริ่มต้นของ weight (heUniform, การทำลาย symmetry)
@@ -129,37 +131,37 @@ th:
         weight เท่ากันให้ output เท่ากันและ delta เท่ากัน ดังนั้น symmetry ไม่เคยถูกทำลาย;
         layer ทำตัวเหมือน neuron ตัวเดียว
     - id: T14-Q02
-      prompt: เมื่อใช้ heUniform limit ของ layer ที่มี fan_in เท่ากับ 24 คือเท่าใด?
+      prompt: เมื่อใช้ `heUniform` limit ของ layer ที่มี `fan_in` เท่ากับ 24 คือเท่าใด?
       answer: 0.5
-      explanation: sqrt(6 / 24) = sqrt(0.25) = 0.5 ดังนั้น weight ถูกสุ่มจาก U(-0.5, 0.5)
+      explanation: "$\\sqrt{6 / 24} = \\sqrt{0.25} = 0.5$ ดังนั้น weight ถูกสุ่มจาก $U(-0.5, 0.5)$"
     - id: T14-Q03
-      prompt: เมื่อใช้ heUniform limit ของ hidden layer แรกซึ่งรับ 30 input feature คือเท่าใด? ตอบ 3 ตำแหน่งทศนิยม
+      prompt: เมื่อใช้ `heUniform` limit ของ hidden layer แรกซึ่งรับ 30 input feature คือเท่าใด? ตอบ 3 ตำแหน่งทศนิยม
       answer: 0.447
-      explanation: sqrt(6 / 30) = sqrt(0.2) = 0.4472
+      explanation: "$\\sqrt{6 / 30} = \\sqrt{0.2} = 0.4472$"
     - id: T14-Q04
-      prompt: ทำไมช่วงของการกำหนดค่าเริ่มต้นจึงหดลงตาม fan_in แทนที่จะใช้ U(-1, 1) เสมอ?
+      prompt: ทำไมช่วงของการกำหนดค่าเริ่มต้นจึงหดลงตาม `fan_in` แทนที่จะใช้ $U(-1, 1)$ เสมอ?
       answer: >-
-        z ของ neuron คือผลรวมของผลคูณ w x a จำนวน fan_in พจน์ variance ของมันโตโดยประมาณตาม fan_in คูณ
-        variance ของ weight z ที่ใหญ่ทำให้ sigmoid หรือ tanh อิ่มตัว ซึ่งอนุพันธ์ใกล้ 0 ดังนั้น gradient
-        หายไป (vanish) และการ train หยุดชะงัก การปรับสเกล variance ของ weight เป็น 1/fan_in (He ใช้ 2/fan_in) ทำให้
-        variance ของ z คงที่โดยประมาณจาก layer สู่ layer
+        $z$ ของ neuron คือผลรวมของผลคูณ $w \times a$ จำนวน `fan_in` พจน์ variance ของมันโตโดยประมาณตาม `fan_in` คูณ
+        variance ของ weight $z$ ที่ใหญ่ทำให้ sigmoid หรือ tanh อิ่มตัว ซึ่งอนุพันธ์ใกล้ 0 ดังนั้น gradient
+        หายไป (vanish) และการ train หยุดชะงัก การปรับสเกล variance ของ weight เป็น $1/\text{fan\_in}$ (He ใช้ $2/\text{fan\_in}$) ทำให้
+        variance ของ $z$ คงที่โดยประมาณจาก layer สู่ layer
       rubric:
-        - "z ของ neuron คือผลรวมของผลคูณ fan_in พจน์ ดังนั้น variance ของมันโตโดยประมาณตาม fan_in คูณ variance ของ weight"
-        - "z ที่ใหญ่ทำให้ sigmoid หรือ tanh อิ่มตัว ซึ่งอนุพันธ์ใกล้ 0 ดังนั้น gradient หายไป (vanish) และการ train หยุดชะงัก"
-        - "การปรับสเกล variance ของ weight เป็น 1/fan_in (He ใช้ 2/fan_in) ทำให้ variance ของ z คงที่โดยประมาณจาก layer สู่ layer"
+        - "$z$ ของ neuron คือผลรวมของผลคูณ `fan_in` พจน์ ดังนั้น variance ของมันโตโดยประมาณตาม `fan_in` คูณ variance ของ weight"
+        - "$z$ ที่ใหญ่ทำให้ sigmoid หรือ tanh อิ่มตัว ซึ่งอนุพันธ์ใกล้ 0 ดังนั้น gradient หายไป (vanish) และการ train หยุดชะงัก"
+        - "การปรับสเกล variance ของ weight เป็น $1/\\text{fan\\_in}$ (He ใช้ $2/\\text{fan\\_in}$) ทำให้ variance ของ $z$ คงที่โดยประมาณจาก layer สู่ layer"
       explanation: เป้าหมายคือสเกลที่เสถียรของ activation และ gradient ตลอดความลึกของ network
   mock_defense:
     - id: T14-M01
       prompt: weight ของคุณถูกกำหนดค่าเริ่มต้นอย่างไร และทำไมไม่ใช้ศูนย์ทั้งหมดอย่างง่าย ๆ?
       model_answer: >-
-        ผมใช้ heUniform ตามตัวอย่างของโจทย์: แต่ละ weight ถูกสุ่มจาก U(-limit, limit) โดย
-        limit = sqrt(6 / fan_in) เช่น 0.447 สำหรับ layer แรกที่มี 30 input; bias เริ่มที่
+        ผมใช้ `heUniform` ตามตัวอย่างของโจทย์: แต่ละ weight ถูกสุ่มจาก $U(-\text{limit}, \text{limit})$ โดย
+        $\text{limit} = \sqrt{6 / \text{fan\_in}}$ เช่น 0.447 สำหรับ layer แรกที่มี 30 input; bias เริ่มที่
         0 ศูนย์ทั้งหมดใช้ไม่ได้: ทุก neuron ของ layer จะคำนวณค่าเดียวกัน ได้ gradient
         เดียวกันและการอัปเดตเดียวกัน จึงเหมือนกันตลอดไปและ layer จะทำตัวเหมือน
-        neuron ตัวเดียว ค่าสุ่มทำลาย symmetry นั้น การปรับสเกลด้วย fan_in ทำให้ผลรวมถ่วงน้ำหนักเล็กพอ
+        neuron ตัวเดียว ค่าสุ่มทำลาย symmetry นั้น การปรับสเกลด้วย `fan_in` ทำให้ผลรวมถ่วงน้ำหนักเล็กพอ
         ที่ activation ไม่อิ่มตัว seed ทำให้การสุ่มทำซ้ำได้
       rubric:
         - "ระบุ initializer และสูตรหรือช่วงของมัน"
         - "อธิบายปัญหา symmetry เมื่อ weight เป็นศูนย์ (หรือเท่ากัน)"
-        - "อธิบายว่าทำไมสเกลขึ้นกับ fan_in (การอิ่มตัว / vanishing gradient)"
+        - "อธิบายว่าทำไมสเกลขึ้นกับ `fan_in` (การอิ่มตัว / vanishing gradient)"
         - "กล่าวถึงความสุ่มและ seed เพื่อการทำซ้ำ"

@@ -1,6 +1,10 @@
 import type { Step, Trace } from "../api/widgets";
 
-export type WidgetId = "forward-pass" | "backward-pass" | "weight-update";
+import type { ExplorerId } from "./explorers/Explorers";
+import type { ServerId } from "./explorers/ServerWidgets";
+
+export type WidgetId = "forward-pass" | "backward-pass" | "weight-update" | ExplorerId | ServerId;
+export type NetworkWidgetId = "forward-pass" | "backward-pass" | "weight-update";
 
 // One stop of the step-through. Every number comes from the backend's trace; this file only formats.
 export type Phase = {
@@ -18,7 +22,7 @@ export const fmt = (v: number) => v.toFixed(4);
 const vec = (v: number[]) => `\\begin{bmatrix}${v.map(fmt).join(" & ")}\\end{bmatrix}`;
 const mat = (m: number[][]) => `\\begin{bmatrix}${m.map((r) => r.map(fmt).join(" & ")).join(" \\\\ ")}\\end{bmatrix}`;
 
-export function phases(id: WidgetId, s: Step, t: Trace): Phase[] {
+export function phases(id: NetworkWidgetId, s: Step, t: Trace): Phase[] {
   const { forward: f, backward: b, update: u } = t;
   const y = s.label === "M" ? "\\begin{bmatrix}1 & 0\\end{bmatrix}" : "\\begin{bmatrix}0 & 1\\end{bmatrix}";
   const list: Phase[] = [

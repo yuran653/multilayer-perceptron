@@ -250,3 +250,29 @@ test("user menu closes on a click outside it", async () => {
   fireEvent.mouseDown(screen.getByRole("heading", { name: /Vectors/ }));
   expect(profile.getAttribute("aria-expanded")).toBe("false");
 });
+
+// R-sim-route-06.c, R-sim-route-06.e: switching to Thai translates the route titles and the app labels, and back.
+test("switching to Thai translates the app labels", async () => {
+  fakeApi();
+  render(<MotionProvider><App /></MotionProvider>);
+  await screen.findByRole("heading", { name: /Vectors/ });
+  fireEvent.click(screen.getByRole("button", { name: "TH" }));
+  const nav = await screen.findByRole("navigation", { name: "เส้นทางการเรียน" });
+  expect(await screen.findByText("เวกเตอร์", { selector: ".route-link .title" })).toBeTruthy();
+  expect(nav.textContent).toContain("นาที");
+  expect(screen.getByText("● เชื่อมต่อแล้ว")).toBeTruthy();
+  expect(screen.getByText("ข้ามไปที่บทเรียน")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "EN" }));
+  expect(await screen.findByRole("navigation", { name: "Study route" })).toBeTruthy();
+  await waitFor(() => expect(screen.getByText("Vectors", { selector: ".route-link .title" })).toBeTruthy());
+});
+
+// R-sim-route-06.d: the placement quiz is re-fetched in Thai when the language changes before it is taken.
+test("placement items follow the language", async () => {
+  fakeApi({ placement: { taken: false, placed_out: [], items: [{ id: "T01-P1", kind: "mcq", prompt: "Pick the shape of A·B", choices: ["(2, 5)", "(3, 3)"], topic: "T01" }] } });
+  render(<MotionProvider><App /></MotionProvider>);
+  await screen.findByText(/Pick the shape/);
+  fireEvent.click(screen.getByRole("button", { name: "TH" }));
+  expect(await screen.findByText(/เลือกขนาดของ A·B/)).toBeTruthy();
+  expect(screen.getByRole("button", { name: "ข้ามการทดสอบ" })).toBeTruthy();
+});

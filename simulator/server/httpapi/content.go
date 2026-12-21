@@ -104,7 +104,8 @@ func (s *server) route(w http.ResponseWriter, r *http.Request) {
 	topics := []routeTopic{}
 	for _, e := range s.cat.Route {
 		prereqs := append([]string{}, e.Prereqs...)
-		topics = append(topics, routeTopic{e.ID, s.cat.Topics[e.ID].Title, prereqs, e.Minutes, e.Skippable, states[e.ID], dueBy[e.ID]})
+		title, _ := s.cat.Topics[e.ID].In(r.URL.Query().Get("lang")) // Thai title where the topic has Thai (R-sim-route-06.c)
+		topics = append(topics, routeTopic{e.ID, title.Title, prereqs, e.Minutes, e.Skippable, states[e.ID], dueBy[e.ID]})
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"topics": topics})
 }

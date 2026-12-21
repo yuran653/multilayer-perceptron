@@ -127,10 +127,49 @@ func TestRouteOrder(t *testing.T) {
 }
 
 // R-sim-widgets-03.c: content names only known widgets, on T05-T10, T11 and T12.
+// Explorer widgets that a lesson may show inline although the topic's panel widget is another one.
+var inlineOnly = []string{"activation-explorer", "softmax-lab", "bce-curve", "gd-lab"}
+
+// R-sim-widgets-04.a
+func TestExplorerWidgetsPlaced(t *testing.T) {
+	want := map[string][]string{"activation-explorer": {"T06", "T15"}, "softmax-lab": {"T09"}, "bce-curve": {"T10", "T23"},
+		"learning-curves": {"T19", "T28"}, "fit-lab": {"T20"}, "threshold-lab": {"T21"}, "gd-lab": {"T12", "T22"}}
+	got := map[string][]string{}
+	files, _ := fs.Glob(content.FS, "topics/*.yaml")
+	for _, f := range files {
+		raw, _ := fs.ReadFile(content.FS, f)
+		var tp Topic
+		if err := decodeStrict(raw, &tp); err != nil {
+			t.Fatalf("%s: %v", f, err)
+		}
+		seen := map[string]bool{tp.Widget: true}
+		for _, b := range tp.Lesson {
+			if b.Type == "widget" {
+				seen[b.Body] = true
+			}
+		}
+		for id := range want {
+			if seen[id] {
+				got[id] = append(got[id], tp.ID)
+			}
+		}
+	}
+	for id, topics := range want {
+		slices.Sort(got[id])
+		if !slices.Equal(got[id], topics) {
+			t.Errorf("%s in %v; want %v", id, got[id], topics)
+		}
+	}
+}
+
+// R-sim-widgets-05.i (T13, T14, T17, T18, T27 name their server widgets)
 func TestWidgetIdsKnown(t *testing.T) {
 	want := map[string]string{"T05": "forward-pass", "T06": "forward-pass", "T07": "forward-pass",
 		"T08": "forward-pass", "T09": "forward-pass", "T10": "forward-pass",
-		"T11": "backward-pass", "T12": "weight-update"}
+		"T11": "backward-pass", "T12": "weight-update", "T15": "forward-pass",
+		"T22": "weight-update", "T23": "forward-pass", "T19": "learning-curves", "T20": "fit-lab",
+		"T21": "threshold-lab", "T28": "learning-curves", "T13": "minibatch", "T14": "init-lab",
+		"T17": "normalize", "T18": "split-seed", "T27": "optimizer-race"}
 	files, _ := fs.Glob(content.FS, "topics/*.yaml")
 	for _, f := range files {
 		raw, _ := fs.ReadFile(content.FS, f)
@@ -142,9 +181,40 @@ func TestWidgetIdsKnown(t *testing.T) {
 			t.Errorf("%s: widget %q; want %q", f, tp.Widget, want[tp.ID])
 		}
 		for _, b := range tp.Lesson {
-			if b.Type == "widget" && b.Body != tp.Widget {
+			if b.Type == "widget" && b.Body != tp.Widget && !slices.Contains(inlineOnly, b.Body) {
 				t.Errorf("%s: widget block %q differs from topic widget %q", f, b.Body, tp.Widget)
 			}
 		}
+	}
+}
+
+// R-sim-route-08.a: math in quiz and mock text must sit inside $...$ or a backtick span.
+func TestQuizMathMustBeTypeset(t *testing.T) {
+	const t1, t2 = "topics/T01.yaml", "topics/T02.yaml"
+	bad := []struct{ name, file, old, new string }{
+		{"english prompt", t1, "prompt: Pick b.", "prompt: Pick x^2."},
+		{"english choice", t1, `choices: ["a", "b", "c", "d"]`, `choices: ["a", "b", "c", "e^x"]`},
+		{"english explanation", t1, "explanation: It is b.", "explanation: It is w_1."},
+		{"thai prompt", t1, "prompt: เลือก ข", "prompt: เลือก x^2"},
+		{"mock model answer", t2, "model_answer: Layer by layer.", `model_answer: "Layer by layer, \\sigma."`},
+		{"unbalanced dollar", t1, "prompt: Pick b.", "prompt: Pick $b."},
+	}
+	for _, c := range bad {
+		t.Run(c.name, func(t *testing.T) {
+			m := fixture(t)
+			text := string(m[c.file].Data)
+			if !strings.Contains(text, c.old) {
+				t.Fatalf("fixture %s lacks %q", c.file, c.old)
+			}
+			m[c.file].Data = []byte(strings.Replace(text, c.old, c.new, 1))
+			if _, err := Load(m); err == nil || !strings.Contains(err.Error(), c.file+": math not typeset") {
+				t.Errorf("error %v; want %s: math not typeset", err, c.file)
+			}
+		})
+	}
+	ok := fixture(t)
+	ok[t1].Data = []byte(strings.Replace(string(ok[t1].Data), "prompt: Pick b.", "prompt: Pick $x^2$ or `a_b`.", 1))
+	if _, err := Load(ok); err != nil {
+		t.Errorf("typeset math rejected: %v", err)
 	}
 }

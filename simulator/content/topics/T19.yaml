@@ -3,7 +3,7 @@ title: "Learning curves: loss and accuracy, train vs validation per epoch"
 prereqs: [T10, T13, T18]
 depth: 2
 subject_ref: [IV.3, IV.4]
-widget: null
+widget: learning-curves
 lesson:
   - type: text
     body: >-
@@ -13,6 +13,8 @@ lesson:
       `epoch 40/70 - loss: 0.0749 - val_loss: 0.0404`. Both numbers are the mean
       cross-entropy over their set. The validation set is only measured, never used
       to update the weights.
+  - type: widget
+    body: learning-curves
   - type: text
     body: >-
       At the end of training the subject requires two learning-curve graphs: loss
@@ -60,14 +62,14 @@ quiz:
     explanation: "81 / 85 = 0.95294..., rounded 0.953."
   - id: T19-Q03
     kind: mcq
-    prompt: "How is val_loss computed at the end of an epoch?"
+    prompt: "How is `val_loss` computed at the end of an epoch?"
     choices:
       - "Forward pass on the validation set with the current weights, no weight update"
       - "Forward and backward pass on the validation set, then a weight update"
       - "Training loss multiplied by the validation ratio"
       - "Forward pass on the training set with dropout off"
     answer: "Forward pass on the validation set with the current weights, no weight update"
-    explanation: "The validation set only measures the model. Updating on it would turn it into training data and make val_loss meaningless as an estimate on unseen data."
+    explanation: "The validation set only measures the model. Updating on it would turn it into training data and make `val_loss` meaningless as an estimate on unseen data."
   - id: T19-Q04
     kind: numeric
     prompt: "An untrained network outputs 0.5 for the true class of every sample. What is its mean cross-entropy loss? Use natural log, round to 3 decimals."
@@ -75,7 +77,7 @@ quiz:
     explanation: "-ln(0.5) = ln 2 = 0.6931. This is why the subject's epoch 01 loss is 0.6882."
   - id: T19-Q05
     kind: numeric
-    prompt: "The training set has 342 rows and batch_size is 8; a last, smaller batch is still used. How many points per epoch would a per-batch loss curve have?"
+    prompt: "The training set has 342 rows and `batch_size` is 8; a last, smaller batch is still used. How many points per epoch would a per-batch loss curve have?"
     answer: 43
     explanation: "342 / 8 = 42.75, so 42 full batches plus 1 batch of 6 rows: 43. The mandatory curves have one point per epoch, not per batch."
   - id: T19-Q06
@@ -108,7 +110,7 @@ mock_defense:
       - "Links a rising validation loss to overfitting and high flat losses to underfitting"
   - id: T19-M02
     prompt: "How do you compute the validation metrics each epoch, and why must the validation set never change the weights?"
-    model_answer: "After the epoch's weight updates I run only a forward pass on the validation set, take the mean cross-entropy for val_loss and the share of argmax predictions equal to the label for accuracy. No gradient is computed and no weight changes. The validation set stands in for unseen data; if it influenced the weights, its loss would become optimistic and could no longer detect overfitting."
+    model_answer: "After the epoch's weight updates I run only a forward pass on the validation set, take the mean cross-entropy for `val_loss` and the share of argmax predictions equal to the label for accuracy. No gradient is computed and no weight changes. The validation set stands in for unseen data; if it influenced the weights, its loss would become optimistic and could no longer detect overfitting."
     rubric:
       - "Forward pass only, with the current weights"
       - "Same loss function as training, averaged over the validation rows"
@@ -154,20 +156,20 @@ th:
       answer: 0.953
       explanation: "81 / 85 = 0.95294..., ปัดเป็น 0.953"
     - id: T19-Q03
-      prompt: "val_loss ถูกคำนวณอย่างไรเมื่อสิ้นสุด epoch"
+      prompt: "`val_loss` ถูกคำนวณอย่างไรเมื่อสิ้นสุด epoch"
       choices:
         - "forward pass บน validation set ด้วย weight ปัจจุบัน โดยไม่อัปเดต weight"
         - "forward และ backward pass บน validation set แล้วอัปเดต weight"
         - "training loss คูณด้วยสัดส่วน validation"
         - "forward pass บน training set โดยปิด dropout"
       answer: "forward pass บน validation set ด้วย weight ปัจจุบัน โดยไม่อัปเดต weight"
-      explanation: "validation set ใช้เพียงวัดโมเดล การอัปเดตบนมันจะทำให้มันกลายเป็นข้อมูล training และทำให้ val_loss ไม่มีความหมายในฐานะการประมาณบนข้อมูลที่ไม่เคยเห็น"
+      explanation: "validation set ใช้เพียงวัดโมเดล การอัปเดตบนมันจะทำให้มันกลายเป็นข้อมูล training และทำให้ `val_loss` ไม่มีความหมายในฐานะการประมาณบนข้อมูลที่ไม่เคยเห็น"
     - id: T19-Q04
       prompt: "เครือข่ายที่ยังไม่ได้เทรนให้ output 0.5 สำหรับคลาสจริงของทุกตัวอย่าง cross-entropy loss เฉลี่ยของมันเป็นเท่าใด ใช้ natural log ปัดเป็นทศนิยม 3 ตำแหน่ง"
       answer: 0.693
       explanation: "-ln(0.5) = ln 2 = 0.6931 นี่คือเหตุผลที่ loss ของ epoch 01 ใน subject คือ 0.6882"
     - id: T19-Q05
-      prompt: "training set มี 342 แถว และ batch_size เป็น 8 โดยยังใช้ batch สุดท้ายที่เล็กกว่า curve ของ loss ต่อ batch จะมีกี่จุดต่อ epoch"
+      prompt: "training set มี 342 แถว และ `batch_size` เป็น 8 โดยยังใช้ batch สุดท้ายที่เล็กกว่า curve ของ loss ต่อ batch จะมีกี่จุดต่อ epoch"
       answer: 43
       explanation: "342 / 8 = 42.75 ดังนั้นมี 42 batch เต็มบวก 1 batch ขนาด 6 แถว: 43 curve ที่ต้องมีมีหนึ่งจุดต่อ epoch ไม่ใช่ต่อ batch"
     - id: T19-Q06
@@ -198,7 +200,7 @@ th:
         - "เชื่อมโยง validation loss ที่เพิ่มขึ้นกับ overfitting และ loss ที่สูงและแบนกับ underfitting"
     - id: T19-M02
       prompt: "คุณคำนวณ validation metric ในแต่ละ epoch อย่างไร และทำไม validation set ต้องไม่เปลี่ยน weight เด็ดขาด"
-      model_answer: "หลังการอัปเดต weight ของ epoch ผมรันเฉพาะ forward pass บน validation set หา cross-entropy เฉลี่ยสำหรับ val_loss และสัดส่วนของการทำนาย argmax ที่เท่ากับ label สำหรับ accuracy ไม่มีการคำนวณ gradient และไม่มี weight เปลี่ยน validation set เป็นตัวแทนของข้อมูลที่ไม่เคยเห็น ถ้ามันมีอิทธิพลต่อ weight loss ของมันจะมองในแง่ดีเกินจริงและจะตรวจจับ overfitting ไม่ได้อีกต่อไป"
+      model_answer: "หลังการอัปเดต weight ของ epoch ผมรันเฉพาะ forward pass บน validation set หา cross-entropy เฉลี่ยสำหรับ `val_loss` และสัดส่วนของการทำนาย argmax ที่เท่ากับ label สำหรับ accuracy ไม่มีการคำนวณ gradient และไม่มี weight เปลี่ยน validation set เป็นตัวแทนของข้อมูลที่ไม่เคยเห็น ถ้ามันมีอิทธิพลต่อ weight loss ของมันจะมองในแง่ดีเกินจริงและจะตรวจจับ overfitting ไม่ได้อีกต่อไป"
       rubric:
         - "เฉพาะ forward pass ด้วย weight ปัจจุบัน"
         - "ใช้ loss function เดียวกับตอน training เฉลี่ยบนแถวของ validation"

@@ -44,15 +44,15 @@ lesson:
 quiz:
   - id: T03-Q01
     kind: mcq
-    prompt: "What is the partial derivative of f(x, y) = x y^2 with respect to x?"
-    choices: ["y^2", "2xy", "x y^2", "2y"]
-    answer: "y^2"
-    explanation: "Treat y as a constant: the derivative of x * (constant) is the constant y^2. 2xy is the partial with respect to y."
+    prompt: "What is the partial derivative of $f(x, y) = x y^2$ with respect to $x$?"
+    choices: ["$y^2$", "$2xy$", "$x y^2$", "$2y$"]
+    answer: "$y^2$"
+    explanation: "Treat y as a constant: the derivative of x * (constant) is the constant $y^2$. 2xy is the partial with respect to y."
   - id: T03-Q02
     kind: numeric
-    prompt: "f(x, y) = 3x^2 + 2xy. What is the partial derivative with respect to y at (2, 5)?"
+    prompt: "$f(x, y) = 3x^2 + 2xy$. What is the partial derivative with respect to $y$ at $(2, 5)$?"
     answer: 4
-    explanation: "df/dy = 2x (3x^2 does not depend on y); at x = 2 this is 4."
+    explanation: "$df/dy = 2x$ ($3x^2$ does not depend on $y$); at $x = 2$ this is 4."
   - id: T03-Q03
     kind: mcq
     prompt: "In which direction does the gradient of a function point?"
@@ -67,7 +67,7 @@ quiz:
     explanation: "One partial derivative per weight, arranged like the weights."
   - id: T03-Q05
     kind: numeric
-    prompt: "L(w) = (w - 3)^2, current w = 5, learning rate 0.1. What is w after one step w <- w - 0.1 * dL/dw?"
+    prompt: "$L(w) = (w - 3)^2$, current $w = 5$, learning rate 0.1. What is $w$ after one step $w <- w - 0.1 * dL/dw$?"
     answer: 4.6
     explanation: "dL/dw = 2(w - 3) = 4. w = 5 - 0.1 * 4 = 4.6, closer to the minimum at 3."
   - id: T03-Q06
@@ -75,12 +75,12 @@ quiz:
     prompt: "A hidden activation a feeds two output units u1 and u2, and both affect the loss L. How do you compute dL/da?"
     answer: >-
       Add the contributions of both paths:
-      dL/da = dL/du1 * du1/da + dL/du2 * du2/da. If u_i = a * w_i + ...,
-      then du_i/da = w_i, so dL/da = dL/du1 * w1 + dL/du2 * w2.
+      $dL/da = dL/du1 \cdot du1/da + dL/du2 \cdot du2/da$. If $u_i = a \cdot w_i + \dots$,
+      then $du_i/da = w_i$, so $dL/da = dL/du1 \cdot w1 + dL/du2 \cdot w2$.
     rubric:
       - "Adds the contributions of both paths (multivariable chain rule)"
       - "Writes dL/da = dL/du1 * du1/da + dL/du2 * du2/da"
-      - "Uses du_i/da = w_i to get dL/da = dL/du1 * w1 + dL/du2 * w2"
+      - "Uses $du_i/da = w_i$ to get $dL/da = dL/du1 \\cdot w1 + dL/du2 \\cdot w2$"
     explanation: "Multivariable chain rule. In matrix form this sum is the product of the next layer's deltas with the transposed weights."
 mock_defense:
   - id: T03-M01
@@ -110,14 +110,14 @@ th:
         chain rule หลายตัวแปร: เมื่อตัวแปรหนึ่งมีอิทธิพลต่อผลลัพธ์ผ่านหลายเส้นทาง ให้บวกส่วนที่มาจากทุกเส้นทาง ใน dense network hidden neuron หนึ่งตัวส่งไปยังทุก neuron ของ layer ถัดไป ดังนั้น gradient ของมันจึงเป็นผลรวมเหนือ neuron เหล่านั้น:
   quiz:
     - id: T03-Q01
-      prompt: "อนุพันธ์ย่อยของ f(x, y) = x y^2 เทียบกับ x คืออะไร?"
-      choices: ["y^2", "2xy", "x y^2", "2y"]
-      answer: "y^2"
-      explanation: "ถือ y เป็นค่าคงที่: อนุพันธ์ของ x * (ค่าคงที่) คือค่าคงที่ y^2 ส่วน 2xy คืออนุพันธ์ย่อยเทียบกับ y"
+      prompt: "อนุพันธ์ย่อยของ $f(x, y) = x y^2$ เทียบกับ $x$ คืออะไร?"
+      choices: ["$y^2$", "$2xy$", "$x y^2$", "$2y$"]
+      answer: "$y^2$"
+      explanation: "ถือ y เป็นค่าคงที่: อนุพันธ์ของ x * (ค่าคงที่) คือค่าคงที่ $y^2$ ส่วน 2xy คืออนุพันธ์ย่อยเทียบกับ y"
     - id: T03-Q02
-      prompt: "f(x, y) = 3x^2 + 2xy อนุพันธ์ย่อยเทียบกับ y ที่ (2, 5) คือเท่าไร?"
+      prompt: "$f(x, y) = 3x^2 + 2xy$ อนุพันธ์ย่อยเทียบกับ $y$ ที่ $(2, 5)$ คือเท่าไร?"
       answer: 4
-      explanation: "df/dy = 2x (3x^2 ไม่ขึ้นกับ y) ที่ x = 2 ได้ 4"
+      explanation: "$df/dy = 2x$ ($3x^2$ ไม่ขึ้นกับ $y$) ที่ $x = 2$ ได้ 4"
     - id: T03-Q03
       prompt: "gradient ของฟังก์ชันชี้ไปในทิศทางใด?"
       choices: ["เพิ่มขึ้นชันที่สุด", "ลดลงชันที่สุด", "ไปทางค่าต่ำสุด", "ไปตามเส้นระดับ"]
@@ -129,17 +129,17 @@ th:
       answer: "(24, 2)"
       explanation: "หนึ่งอนุพันธ์ย่อยต่อหนึ่ง weight จัดเรียงเหมือน weight"
     - id: T03-Q05
-      prompt: "L(w) = (w - 3)^2, w ปัจจุบัน = 5, learning rate 0.1 หลังก้าวหนึ่งครั้ง w <- w - 0.1 * dL/dw w เป็นเท่าไร?"
+      prompt: "$L(w) = (w - 3)^2$, $w$ ปัจจุบัน = 5, learning rate 0.1 หลังก้าวหนึ่งครั้ง $w <- w - 0.1 * dL/dw$ $w$ เป็นเท่าไร?"
       answer: 4.6
       explanation: "dL/dw = 2(w - 3) = 4 w = 5 - 0.1 * 4 = 4.6 เข้าใกล้ค่าต่ำสุดที่ 3 มากขึ้น"
     - id: T03-Q06
       prompt: "hidden activation a ส่งไปยัง output unit สองตัวคือ u1 และ u2 และทั้งสองมีผลต่อ loss L คุณคำนวณ dL/da อย่างไร?"
       answer: >-
-        บวกส่วนที่มาจากทั้งสองเส้นทาง: dL/da = dL/du1 * du1/da + dL/du2 * du2/da ถ้า u_i = a * w_i + ... แล้ว du_i/da = w_i ดังนั้น dL/da = dL/du1 * w1 + dL/du2 * w2
+        บวกส่วนที่มาจากทั้งสองเส้นทาง: $dL/da = dL/du1 \cdot du1/da + dL/du2 \cdot du2/da$ ถ้า $u_i = a \cdot w_i + \dots$ แล้ว $du_i/da = w_i$ ดังนั้น $dL/da = dL/du1 \cdot w1 + dL/du2 \cdot w2$
       rubric:
         - "บวกส่วนที่มาจากทั้งสองเส้นทาง (chain rule หลายตัวแปร)"
         - "เขียน dL/da = dL/du1 * du1/da + dL/du2 * du2/da"
-        - "ใช้ du_i/da = w_i เพื่อได้ dL/da = dL/du1 * w1 + dL/du2 * w2"
+        - "ใช้ $du_i/da = w_i$ เพื่อได้ $dL/da = dL/du1 \\cdot w1 + dL/du2 \\cdot w2$"
       explanation: "chain rule หลายตัวแปร ในรูปเมทริกซ์ ผลรวมนี้คือผลคูณของ delta ของ layer ถัดไปกับ weight ที่ transpose แล้ว"
   mock_defense:
     - id: T03-M01

@@ -82,7 +82,7 @@ describe("R-sim-route-07.d keyboard", () => {
 
     // Every stop was a real control, and the focus ring is never switched off for controls.
     expect(reached.every((el) => el !== document.body)).toBe(true);
-    expect(css).toMatch(/:focus-visible {\s*outline: 2px solid var\(--cyan\)/);
+    expect(css).toMatch(/:focus-visible {\s*outline: 2px solid var\(--accent\)/);
     expect(shellCss.match(/[^\n]*outline: none[^\n]*/g)).toEqual([
       expect.stringMatching(/^\.main:focus/),
       expect.stringMatching(/^\.widget-panel:focus/),

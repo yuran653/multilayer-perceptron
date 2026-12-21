@@ -66,7 +66,7 @@ quiz:
 mock_defense:
   - id: T24-M01
     prompt: "Walk me through your three phases: what goes in and what comes out of each?"
-    model_answer: "Split takes the raw CSV and a seed and writes a training CSV and a validation CSV. Train takes the training data and validation data plus the network and training settings, prints loss and val_loss each epoch, shows the loss and accuracy curves and writes the saved model with topology and weights. Predict takes the saved model and a CSV, prints the binary cross-entropy of its predictions."
+    model_answer: "Split takes the raw CSV and a seed and writes a training CSV and a validation CSV. Train takes the training data and validation data plus the network and training settings, prints loss and `val_loss` each epoch, shows the loss and accuracy curves and writes the saved model with topology and weights. Predict takes the saved model and a CSV, prints the binary cross-entropy of its predictions."
     rubric:
       - "Split: raw CSV in, training and validation files out, seed for repeatability"
       - "Train: per-epoch metrics, two curves, model file with topology and weights"
@@ -134,7 +134,7 @@ th:
   mock_defense:
     - id: T24-M01
       prompt: "อธิบายสามขั้นของคุณ: แต่ละขั้นรับอะไรเข้าและให้อะไรออก?"
-      model_answer: "Split รับ CSV ดิบและ seed แล้วเขียน CSV ของ training และ CSV ของ validation Train รับข้อมูล training และ validation พร้อมค่าตั้งของ network และของการ training พิมพ์ loss และ val_loss ทุก epoch แสดงเส้นโค้ง loss และ accuracy และเขียนโมเดลที่บันทึกพร้อม topology และ weights Predict รับโมเดลที่บันทึกและ CSV แล้วพิมพ์ binary cross-entropy ของการทำนาย"
+      model_answer: "Split รับ CSV ดิบและ seed แล้วเขียน CSV ของ training และ CSV ของ validation Train รับข้อมูล training และ validation พร้อมค่าตั้งของ network และของการ training พิมพ์ loss และ `val_loss` ทุก epoch แสดงเส้นโค้ง loss และ accuracy และเขียนโมเดลที่บันทึกพร้อม topology และ weights Predict รับโมเดลที่บันทึกและ CSV แล้วพิมพ์ binary cross-entropy ของการทำนาย"
       rubric:
         - "Split: CSV ดิบเข้า, ไฟล์ training และ validation ออก, seed เพื่อให้ทำซ้ำได้"
         - "Train: metrics ต่อ epoch, สองเส้นโค้ง, ไฟล์โมเดลพร้อม topology และ weights"

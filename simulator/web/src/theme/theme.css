@@ -1,4 +1,4 @@
-/* The only place colors live (design.md "Theme tokens", ADR-0006). A new color token must be
+/* The only place colors live (design.md "Theme tokens", ADR-0008). A new color token must be
    added to the roles in contrast.test.ts, which checks it against WCAG. */
 
 /* Fonts: bundled woff2 only, never a system font or a remote URL (R-sim-route-07.e). */
@@ -35,22 +35,24 @@
 }
 
 :root {
-  /* Palette */
-  --bg-0: #0A0F14;
-  --bg-1: #111A22;
-  --bg-2: #1A2631;
-  --border: #23394A; /* decorative lines only */
-  --border-strong: #56778F; /* control and input boundaries */
-  --text: #E6F4FA;
-  --text-dim: #8FA6B5;
-  --cyan: #00E5FF; /* accent, focus ring */
+  /* Palette: neutral near-black tiles, one indigo accent, mint for success */
+  --bg-0: #07080A;
+  --bg-1: #0C0D11;
+  --bg-2: #14161D;
+  --border: #20232C; /* decorative lines only */
+  --border-strong: #6A7080; /* control and input boundaries */
+  --text: #ECECF1;
+  --text-dim: #9498A6;
+  --accent: #8FA2FF; /* accent, focus ring */
   --violet: #B388FF;
   --w-pos: #3B82F6; /* positive weight line, solid */
   --w-neg: #FF8C1A; /* negative weight line, dashed */
   --w-pos-text: #60A5FA; /* positive weight numbers */
-  --ok: #5BE3A0;
+  --ok: #5FE3C6;
   --warn: #FFA629;
-  --err: #FF4D5E;
+  --err: #FF8F9B;
+  --radius: 22px;
+  --radius-sm: 12px;
 
   /* Fonts: Thai falls through to Noto Sans Thai by unicode-range */
   --font-mono: "Share Tech Mono", "Noto Sans Thai", ui-monospace, monospace;
@@ -80,22 +82,22 @@ body {
 }
 
 :focus-visible {
-  outline: 2px solid var(--cyan);
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 
 /* Status lamp: color plus glyph and word (R-sim-route-07.b) */
-.lamp { font-family: var(--font-mono); letter-spacing: 0.05em; }
+.lamp { font-family: var(--font-ui); font-weight: 600; font-size: 0.85em; }
 .lamp[data-status="correct"] { color: var(--ok); }
 .lamp[data-status="warning"] { color: var(--warn); }
 .lamp[data-status="wrong"] { color: var(--err); }
-.lamp[data-status="due"] { color: var(--cyan); }
+.lamp[data-status="due"] { color: var(--accent); }
 .lamp[data-status="locked"] { color: var(--text-dim); }
 .lamp[data-status="done"] { color: var(--ok); }
 
 /* Motion setting (R-sim-route-07.c): MotionProvider sets data-motion on <html>.
-   The six animations of ADR-0006 mark their element with data-anim="boot | ticks | pulse |
-   readout | meter | grid"; they run only under "full". */
+   The animations of ADR-0008 mark their element with data-anim="spot | orbs | ring | pulse |
+   readout | meter"; they run only under "full". */
 :root[data-motion="off"] *,
 :root[data-motion="off"] *::before,
 :root[data-motion="off"] *::after {

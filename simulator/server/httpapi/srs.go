@@ -31,7 +31,7 @@ type placementItem struct {
 	Topic string `json:"topic"`
 }
 
-// placement offers the placement items until the user has taken (or skipped) it once.
+// placement offers the placement items, in ?lang=en|th, until the user has taken (or skipped) it once.
 func (s *server) placement(w http.ResponseWriter, r *http.Request) {
 	taken, placedOut, err := srs.Placement(s.st, user(r).ID)
 	if err != nil {
@@ -41,7 +41,7 @@ func (s *server) placement(w http.ResponseWriter, r *http.Request) {
 	items := []placementItem{}
 	if !taken {
 		for _, p := range srs.PlacementItems(s.cat) {
-			items = append(items, placementItem{s.public(p.Item), p.Topic})
+			items = append(items, placementItem{s.public(p.Item.In(r.URL.Query().Get("lang"))), p.Topic})
 		}
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"taken": taken, "placed_out": placedOut, "items": items})

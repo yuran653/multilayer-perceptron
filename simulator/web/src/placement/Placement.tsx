@@ -1,10 +1,12 @@
 import { useState, type FormEvent } from "react";
 import { takePlacement, type PlacementItem } from "../api/placement";
+import { useT } from "../i18n";
 import { MathText } from "../lesson/Lesson";
 
 // Placement quiz (R-sim-route-05.a): two auto-graded items per math topic; both right places the topic out.
 // Offered once: submitting or skipping stores the result on the server.
 export function Placement({ items, onDone }: { items: PlacementItem[]; onDone: (placedOut: string[]) => void }) {
+  const tr = useT();
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -23,9 +25,8 @@ export function Placement({ items, onDone }: { items: PlacementItem[]; onDone: (
 
   return (
     <section aria-labelledby="placement-h">
-      <h1 id="placement-h" className="label">Placement <span className="serial">// {topics.join(" ")}</span></h1>
-      <p>Already know the math? Answer two questions per topic: both right places that topic out, and it counts as done.
-        This is offered once; skip it to learn every topic.</p>
+      <h1 id="placement-h" className="label">{tr.placement} <span className="serial">· {topics.join(" ")}</span></h1>
+      <p>{tr.placementIntro}</p>
       <form onSubmit={submit}>
         <ol className="quiz">
           {items.map((it) => (
@@ -41,17 +42,17 @@ export function Placement({ items, onDone }: { items: PlacementItem[]; onDone: (
                 </fieldset>
               ) : (
                 <label className="field">
-                  <span>Number</span>
+                  <span>{tr.number}</span>
                   <input inputMode="decimal" aria-describedby={`pl-${it.id}`} value={answers[it.id] ?? ""} onChange={(e) => set(it.id, e.target.value)} />
                 </label>
               )}
             </li>
           ))}
         </ol>
-        <button type="submit" disabled={busy}>Submit placement</button>{" "}
-        <button type="button" disabled={busy} onClick={() => send({})}>Skip placement</button>
+        <button type="submit" disabled={busy}>{tr.submitPlacement}</button>{" "}
+        <button type="button" disabled={busy} onClick={() => send({})}>{tr.skipPlacement}</button>
       </form>
-      {error && <p role="alert" className="err">✕ ERROR: {error}</p>}
+      {error && <p role="alert" className="err">{tr.errorLabel} {error}</p>}
     </section>
   );
 }

@@ -14,6 +14,8 @@ lesson:
   - type: formula
     body: |-
       \mathrm{softmax}(z)_i = \frac{e^{z_i}}{\sum_{j} e^{z_j}}
+  - type: widget
+    body: softmax-lab
   - type: text
     body: >-
       Worked example: $z = (2, 0)$. $e^2 = 7.389$ and $e^0 = 1$, the sum is 8.389, so $p = (0.881, 0.119)$.
@@ -65,49 +67,49 @@ quiz:
     prompt: The output logits are z = (2, 0). What is the softmax probability of the first class? Give 3 decimals.
     answer: 0.881
     explanation: >-
-      e^2 = 7.389, e^0 = 1. p_1 = 7.389 / (7.389 + 1) = 7.389 / 8.389 = 0.881.
+      $e^2 = 7.389$, $e^0 = 1$. $p_1 = 7.389 / (7.389 + 1) = 7.389 / 8.389 = 0.881$.
   - id: T09-Q03
     kind: numeric
     prompt: The output logits are z = (1002, 1000). What is the softmax probability of the first class? Give 3 decimals.
     answer: 0.881
     explanation: >-
       Subtract the max (1002): z becomes (0, -2), which has the same differences as (2, 0).
-      p_1 = 1 / (1 + e^{-2}) = 1 / 1.1353 = 0.881. A naive implementation returns nan here.
+      $p_1 = 1 / (1 + e^{-2}) = 1 / 1.1353 = 0.881$. A naive implementation returns nan here.
   - id: T09-Q04
     kind: mcq
     prompt: In float64, what does a naive softmax return for z = (1000, 999)?
     choices:
-      - "nan, because e^1000 overflows to inf and inf / inf is undefined"
+      - "nan, because $e^{1000}$ overflows to inf and inf / inf is undefined"
       - "(0.731, 0.269), the correct answer"
       - "(0.5, 0.5)"
       - "(1, 0)"
-    answer: "nan, because e^1000 overflows to inf and inf / inf is undefined"
+    answer: "nan, because $e^{1000}$ overflows to inf and inf / inf is undefined"
     explanation: >-
-      e^z overflows float64 above about z = 709.8. The stable version subtracts the max and returns
+      $e^z$ overflows float64 above about z = 709.8. The stable version subtracts the max and returns
       the correct (0.731, 0.269), which is sigmoid(1) and sigmoid(-1).
   - id: T09-Q05
     kind: mcq
-    prompt: With exactly two output neurons, softmax probability p_M equals which expression?
+    prompt: With exactly two output neurons, softmax probability $p_M$ equals which expression?
     choices:
-      - "sigmoid(z_M - z_B)"
-      - "sigmoid(z_M)"
-      - "z_M / (z_M + z_B)"
-      - "sigmoid(z_M) * sigmoid(-z_B)"
-    answer: "sigmoid(z_M - z_B)"
+      - "sigmoid($z_M - z_B$)"
+      - "sigmoid($z_M$)"
+      - "$z_M / (z_M + z_B)$"
+      - "sigmoid($z_M$) * sigmoid($-z_B$)"
+    answer: "sigmoid($z_M - z_B$)"
     explanation: >-
-      Divide numerator and denominator of e^{z_M} / (e^{z_M} + e^{z_B}) by e^{z_M} to get
-      1 / (1 + e^{-(z_M - z_B)}).
+      Divide numerator and denominator of $e^{z_M} / (e^{z_M} + e^{z_B})$ by $e^{z_M}$ to get
+      $1 / (1 + e^{-(z_M - z_B)})$.
   - id: T09-Q06
     kind: free-text
     prompt: Why does subtracting max(z) from every logit not change the softmax output?
     answer: >-
-      softmax(z - c)_i = e^{z_i - c} / sum_j e^{z_j - c} = (e^{-c} e^{z_i}) / (e^{-c} sum_j e^{z_j}).
-      The common factor e^{-c} cancels, so any constant c gives the same result. Choosing c = max(z)
+      $\text{softmax}(z - c)_i = e^{z_i - c} / \sum_j e^{z_j - c} = (e^{-c} e^{z_i}) / (e^{-c} \sum_j e^{z_j})$.
+      The common factor $e^{-c}$ cancels, so any constant c gives the same result. Choosing c = max(z)
       makes every exponent at most 0, so no overflow, and the largest term equals 1, so the
       denominator is at least 1 and never 0.
     rubric:
-      - "Writes softmax(z - c)_i = e^{z_i - c} / sum_j e^{z_j - c}"
-      - "The common factor e^{-c} appears in numerator and denominator and cancels, for any constant c"
+      - "Writes $\\text{softmax}(z - c)_i = e^{z_i - c} / \\sum_j e^{z_j - c}$"
+      - "The common factor $e^{-c}$ appears in numerator and denominator and cancels, for any constant c"
       - "With c = max(z) every exponent is at most 0, so nothing overflows"
       - "The largest term equals 1, so the denominator is at least 1 and never 0"
     explanation: Shift invariance is the whole justification of the stable softmax.
@@ -127,14 +129,14 @@ quiz:
     kind: free-text
     prompt: Why use 2 output neurons with softmax instead of 1 neuron with sigmoid for a binary task?
     answer: >-
-      Both are mathematically equivalent: 2-class softmax equals sigmoid(z_M - z_B). The subject
+      Both are mathematically equivalent: 2-class softmax equals sigmoid($z_M - z_B$). The subject
       states that 2 output neurons are perfect for binary classification and requires softmax on the
       output, so 2 neurons follow the subject directly. The output reads as (P(M), P(B)), pairs with
       one-hot labels and categorical cross-entropy (the loss named in the subject's example), and the
       same code works for any number of classes. The cost is one extra, redundant set of output
       weights.
     rubric:
-      - "The two are mathematically equivalent: 2-class softmax equals sigmoid(z_M - z_B)"
+      - "The two are mathematically equivalent: 2-class softmax equals sigmoid($z_M - z_B$)"
       - "The subject calls 2 output neurons perfect for binary classification and requires softmax on the output"
       - "The output reads as (P(M), P(B)) and pairs with one-hot labels and categorical cross-entropy"
       - "The same code works for any number of classes"
@@ -146,21 +148,21 @@ mock_defense:
     model_answer: >-
       The output layer computes one logit per class. Softmax exponentiates them and divides by their
       sum, so the outputs are positive and sum to 1: a probability distribution over M and B, which
-      the subject requires. For z = (2, 0): e^2 = 7.389, e^0 = 1, the sum is 8.389, so the output is
+      the subject requires. For z = (2, 0): $e^2 = 7.389$, $e^0 = 1$, the sum is 8.389, so the output is
       (0.881, 0.119), meaning 88.1 percent malignant. The prediction is the argmax, here M. With two
-      classes this equals sigmoid(z_M - z_B), so only the difference of the logits matters.
+      classes this equals sigmoid($z_M - z_B$), so only the difference of the logits matters.
     rubric:
-      - "States the formula e^{z_i} / sum_j e^{z_j}"
+      - "States the formula $e^{z_i} / \\sum_j e^{z_j}$"
       - "Says outputs are positive and sum to 1 per example (probability distribution), as required by the subject"
       - "Computes a correct numeric example"
-      - "Explains how the class is chosen from the probabilities (argmax / p_M > 0.5)"
+      - "Explains how the class is chosen from the probabilities (argmax / $p_M > 0.5$)"
       - "Bonus: notes 2-class softmax equals sigmoid of the logit difference"
   - id: T09-M02
     prompt: Suppose your logits get very large, say 1000. What happens in your softmax, and how does your code protect against it?
     model_answer: >-
-      Naively e^1000 overflows float64 (the limit is about e^709.8) to inf, and inf / inf gives nan,
+      Naively $e^{1000}$ overflows float64 (the limit is about $e^{709.8}$) to inf, and inf / inf gives nan,
       which then poisons the loss and every gradient. My softmax subtracts the row maximum before
-      exponentiating. That is allowed because e^{-c} appears in numerator and denominator and
+      exponentiating. That is allowed because $e^{-c}$ appears in numerator and denominator and
       cancels, so the output is unchanged. After the shift every exponent is at most 0, the largest
       term is 1, so there is no overflow and the denominator is at least 1. In a batch I take the
       max per row with axis=1 and keepdims=True.
@@ -213,45 +215,45 @@ th:
       prompt: logit ของ output คือ z = (2, 0) softmax probability ของ class แรกคือเท่าใด? ตอบ 3 ตำแหน่งทศนิยม
       answer: 0.881
       explanation: >-
-        e^2 = 7.389, e^0 = 1. p_1 = 7.389 / (7.389 + 1) = 7.389 / 8.389 = 0.881.
+        $e^2 = 7.389$, $e^0 = 1$. $p_1 = 7.389 / (7.389 + 1) = 7.389 / 8.389 = 0.881$.
     - id: T09-Q03
       prompt: logit ของ output คือ z = (1002, 1000) softmax probability ของ class แรกคือเท่าใด? ตอบ 3 ตำแหน่งทศนิยม
       answer: 0.881
       explanation: >-
         ลบค่า max (1002): z กลายเป็น (0, -2) ซึ่งมีผลต่างเท่ากับ (2, 0)
-        p_1 = 1 / (1 + e^{-2}) = 1 / 1.1353 = 0.881 การ implement แบบตรง ๆ จะคืนค่า nan ตรงนี้
+        $p_1 = 1 / (1 + e^{-2}) = 1 / 1.1353 = 0.881$ การ implement แบบตรง ๆ จะคืนค่า nan ตรงนี้
     - id: T09-Q04
       prompt: ใน float64 softmax แบบตรง ๆ (naive) คืนค่าอะไรสำหรับ z = (1000, 999)?
       choices:
-        - "nan เพราะ e^1000 overflow เป็น inf และ inf / inf ไม่นิยาม"
+        - "nan เพราะ $e^{1000}$ overflow เป็น inf และ inf / inf ไม่นิยาม"
         - "(0.731, 0.269) คำตอบที่ถูกต้อง"
         - "(0.5, 0.5)"
         - "(1, 0)"
-      answer: "nan เพราะ e^1000 overflow เป็น inf และ inf / inf ไม่นิยาม"
+      answer: "nan เพราะ $e^{1000}$ overflow เป็น inf และ inf / inf ไม่นิยาม"
       explanation: >-
-        e^z overflow ใน float64 เมื่อ z เกินประมาณ 709.8 เวอร์ชันที่เสถียรลบค่า max แล้วคืน
+        $e^z$ overflow ใน float64 เมื่อ z เกินประมาณ 709.8 เวอร์ชันที่เสถียรลบค่า max แล้วคืน
         (0.731, 0.269) ที่ถูกต้อง ซึ่งคือ sigmoid(1) และ sigmoid(-1)
     - id: T09-Q05
-      prompt: เมื่อมี output neuron สองตัวพอดี softmax probability p_M เท่ากับนิพจน์ใด?
+      prompt: เมื่อมี output neuron สองตัวพอดี softmax probability $p_M$ เท่ากับนิพจน์ใด?
       choices:
-        - "sigmoid(z_M - z_B)"
-        - "sigmoid(z_M)"
-        - "z_M / (z_M + z_B)"
-        - "sigmoid(z_M) * sigmoid(-z_B)"
-      answer: "sigmoid(z_M - z_B)"
+        - "sigmoid($z_M - z_B$)"
+        - "sigmoid($z_M$)"
+        - "$z_M / (z_M + z_B)$"
+        - "sigmoid($z_M$) * sigmoid($-z_B$)"
+      answer: "sigmoid($z_M - z_B$)"
       explanation: >-
-        หารตัวเศษและตัวส่วนของ e^{z_M} / (e^{z_M} + e^{z_B}) ด้วย e^{z_M} จะได้
-        1 / (1 + e^{-(z_M - z_B)})
+        หารตัวเศษและตัวส่วนของ $e^{z_M} / (e^{z_M} + e^{z_B})$ ด้วย $e^{z_M}$ จะได้
+        $1 / (1 + e^{-(z_M - z_B)})$
     - id: T09-Q06
       prompt: ทำไมการลบ max(z) ออกจากทุก logit จึงไม่เปลี่ยน output ของ softmax?
       answer: >-
-        softmax(z - c)_i = e^{z_i - c} / sum_j e^{z_j - c} = (e^{-c} e^{z_i}) / (e^{-c} sum_j e^{z_j})
-        ตัวประกอบร่วม e^{-c} หักล้างกัน ดังนั้นค่าคงที่ c ใด ๆ ก็ให้ผลเดียวกัน การเลือก c = max(z)
+        $\text{softmax}(z - c)_i = e^{z_i - c} / \sum_j e^{z_j - c} = (e^{-c} e^{z_i}) / (e^{-c} \sum_j e^{z_j})$
+        ตัวประกอบร่วม $e^{-c}$ หักล้างกัน ดังนั้นค่าคงที่ c ใด ๆ ก็ให้ผลเดียวกัน การเลือก c = max(z)
         ทำให้เลขชี้กำลังทุกตัวไม่เกิน 0 จึงไม่ overflow และพจน์ที่ใหญ่ที่สุดเท่ากับ 1 ดังนั้น
         ตัวส่วนอย่างน้อยเป็น 1 และไม่เป็น 0
       rubric:
-        - "เขียน softmax(z - c)_i = e^{z_i - c} / sum_j e^{z_j - c}"
-        - "ตัวประกอบร่วม e^{-c} ปรากฏทั้งในตัวเศษและตัวส่วนและหักล้างกัน สำหรับค่าคงที่ c ใด ๆ"
+        - "เขียน $\\text{softmax}(z - c)_i = e^{z_i - c} / \\sum_j e^{z_j - c}$"
+        - "ตัวประกอบร่วม $e^{-c}$ ปรากฏทั้งในตัวเศษและตัวส่วนและหักล้างกัน สำหรับค่าคงที่ c ใด ๆ"
         - "เมื่อ c = max(z) เลขชี้กำลังทุกตัวไม่เกิน 0 จึงไม่มีอะไร overflow"
         - "พจน์ที่ใหญ่ที่สุดเท่ากับ 1 ดังนั้นตัวส่วนอย่างน้อยเป็น 1 และไม่เป็น 0"
       explanation: ความไม่เปลี่ยนแปลงเมื่อเลื่อนค่า (shift invariance) คือเหตุผลทั้งหมดของ softmax แบบเสถียร
@@ -269,14 +271,14 @@ th:
     - id: T09-Q08
       prompt: ทำไมจึงใช้ output 2 neuron กับ softmax แทน 1 neuron กับ sigmoid สำหรับงาน binary?
       answer: >-
-        ทั้งสองแบบเทียบเท่ากันทางคณิตศาสตร์: softmax สองคลาสเท่ากับ sigmoid(z_M - z_B) โจทย์
+        ทั้งสองแบบเทียบเท่ากันทางคณิตศาสตร์: softmax สองคลาสเท่ากับ sigmoid($z_M - z_B$) โจทย์
         ระบุว่า output 2 neuron เหมาะอย่างยิ่งสำหรับ binary classification และกำหนดให้ใช้ softmax ที่
         output ดังนั้นการใช้ 2 neuron จึงตรงตามโจทย์ output อ่านเป็น (P(M), P(B)) จับคู่กับ
         one-hot label และ categorical cross-entropy (loss ที่ระบุในตัวอย่างของโจทย์) และ
         โค้ดเดียวกันใช้ได้กับ class จำนวนเท่าใดก็ได้ ต้นทุนคือ weight ของ output ที่ซ้ำซ้อน
         เพิ่มขึ้นอีกหนึ่งชุด
       rubric:
-        - "ทั้งสองเทียบเท่ากันทางคณิตศาสตร์: softmax สองคลาสเท่ากับ sigmoid(z_M - z_B)"
+        - "ทั้งสองเทียบเท่ากันทางคณิตศาสตร์: softmax สองคลาสเท่ากับ sigmoid($z_M - z_B$)"
         - "โจทย์เรียก output 2 neuron ว่าเหมาะอย่างยิ่งสำหรับ binary classification และกำหนดให้ใช้ softmax ที่ output"
         - "output อ่านเป็น (P(M), P(B)) และจับคู่กับ one-hot label และ categorical cross-entropy"
         - "โค้ดเดียวกันใช้ได้กับ class จำนวนเท่าใดก็ได้"
@@ -288,21 +290,21 @@ th:
       model_answer: >-
         output layer คำนวณหนึ่ง logit ต่อหนึ่ง class Softmax คำนวณ exponential ของ logit
         แล้วหารด้วยผลรวม ดังนั้น output เป็นบวกและรวมกันได้ 1 คือการแจกแจงความน่าจะเป็นบน M และ B
-        ซึ่งโจทย์กำหนด สำหรับ z = (2, 0): e^2 = 7.389, e^0 = 1 ผลรวมคือ 8.389 ดังนั้น output คือ
+        ซึ่งโจทย์กำหนด สำหรับ z = (2, 0): $e^2 = 7.389$, $e^0 = 1$ ผลรวมคือ 8.389 ดังนั้น output คือ
         (0.881, 0.119) หมายถึง malignant 88.1 เปอร์เซ็นต์ การทำนายคือ argmax ในที่นี้คือ M เมื่อมี
-        สอง class สิ่งนี้เท่ากับ sigmoid(z_M - z_B) ดังนั้นมีเพียงผลต่างของ logit ที่สำคัญ
+        สอง class สิ่งนี้เท่ากับ sigmoid($z_M - z_B$) ดังนั้นมีเพียงผลต่างของ logit ที่สำคัญ
       rubric:
-        - "ระบุสูตร e^{z_i} / sum_j e^{z_j}"
+        - "ระบุสูตร $e^{z_i} / \\sum_j e^{z_j}$"
         - "บอกว่า output เป็นบวกและรวมกันได้ 1 ต่อตัวอย่าง (การแจกแจงความน่าจะเป็น) ตามที่โจทย์กำหนด"
         - "คำนวณตัวอย่างตัวเลขที่ถูกต้อง"
-        - "อธิบายว่าเลือก class จาก probability อย่างไร (argmax / p_M > 0.5)"
+        - "อธิบายว่าเลือก class จาก probability อย่างไร (argmax / $p_M > 0.5$)"
         - "โบนัส: ระบุว่า softmax สองคลาสเท่ากับ sigmoid ของผลต่าง logit"
     - id: T09-M02
       prompt: สมมติ logit ของคุณใหญ่มาก เช่น 1000 เกิดอะไรขึ้นใน softmax ของคุณ และโค้ดของคุณป้องกันอย่างไร?
       model_answer: >-
-        ถ้าคำนวณตรง ๆ e^1000 จะ overflow ใน float64 (ขีดจำกัดประมาณ e^709.8) เป็น inf และ inf / inf
+        ถ้าคำนวณตรง ๆ $e^{1000}$ จะ overflow ใน float64 (ขีดจำกัดประมาณ $e^{709.8}$) เป็น inf และ inf / inf
         ให้ nan ซึ่งจะปนเปื้อน loss และ gradient ทุกตัว softmax ของผมลบค่าสูงสุดของแถวก่อนคำนวณ
-        exponential การทำเช่นนี้ทำได้เพราะ e^{-c} ปรากฏในตัวเศษและตัวส่วนและหักล้างกัน
+        exponential การทำเช่นนี้ทำได้เพราะ $e^{-c}$ ปรากฏในตัวเศษและตัวส่วนและหักล้างกัน
         output จึงไม่เปลี่ยน หลังเลื่อนค่าแล้วเลขชี้กำลังทุกตัวไม่เกิน 0 พจน์ที่ใหญ่ที่สุดคือ 1
         จึงไม่ overflow และตัวส่วนอย่างน้อยเป็น 1 ใน batch ผมหา max ต่อแถวด้วย axis=1
         และ keepdims=True

@@ -1,15 +1,41 @@
 import katex from "katex";
 import "katex/dist/katex.min.css";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useLang, useT } from "../i18n";
+import { useMotionValue } from "../shell/motion";
 import { getDefault, runStep, type Label, type Step, type Trace } from "../api/widgets";
-import { fmt, phases, type Phase, type WidgetId } from "./phases";
+import { Explorer, isExplorer } from "./explorers/Explorers";
+import { isServerWidget, ServerWidget } from "./explorers/ServerWidgets";
+import { fmt, phases, type NetworkWidgetId, type Phase, type WidgetId } from "./phases";
 import "./widget.css";
 
 const COL = { x: 40, h: 180, o: 320 };
 const ROWS = { x: [70, 150], h: [40, 110, 180], o: [70, 150] };
 
-function Edge({ name, w, from, to, active, dir }: {
-  name: string; w: number; from: [number, number]; to: [number, number]; active: boolean; dir?: "fwd" | "bwd";
+// Counts a node value up to its new number over 300 ms under full motion; otherwise shows it at once.
+function Num({ v, className, x, y }: { v: number; className?: string; x: number; y: number }) {
+  const full = useMotionValue() === "full";
+  const [shown, setShown] = useState(v);
+  const from = useRef(v);
+  useEffect(() => {
+    const start = from.current;
+    from.current = v;
+    if (!full || start === v || typeof requestAnimationFrame !== "function") { setShown(v); return; }
+    const t0 = performance.now();
+    let id = 0;
+    const tick = (t: number) => {
+      const k = Math.max(0, Math.min(1, (t - t0) / 300));
+      setShown(start + (v - start) * k);
+      if (k < 1) id = requestAnimationFrame(tick);
+    };
+    id = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(id);
+  }, [v, full]);
+  return <text className={className} data-anim="readout" x={x} y={y} textAnchor="middle">{fmt(full ? shown : v)}</text>;
+}
+
+function Edge({ name, w, from, to, active, dir, delay }: {
+  name: string; delay: number; w: number; from: [number, number]; to: [number, number]; active: boolean; dir?: "fwd" | "bwd";
 }) {
   const sign = w < 0 ? "neg" : "pos";
   const [a, b] = dir === "bwd" ? [to, from] : [from, to];
@@ -25,7 +51,7 @@ function Edge({ name, w, from, to, active, dir }: {
         <title>{`${name} = ${fmt(w)}`}</title>
       </line>
       {active && dir && (
-        <line className={`wg-pulse wg-pulse-${dir}`} data-anim="pulse" data-weight={name} x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} />
+        <line className={`wg-pulse wg-pulse-${dir}`} data-anim="pulse" data-weight={name} style={{ animationDelay: `${delay}ms` }} x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} />
       )}
     </g>
   );
@@ -36,23 +62,23 @@ function Diagram({ step, phase }: { step: Step; phase: Phase }) {
   const W2 = phase.weights?.W2 ?? step.net.W2;
   const on = (l: Phase["layer"]) => phase.layer === l || phase.layer === "all";
   const node = (layer: "x" | "h" | "o", i: number, label: string, v?: number) => (
-    <g key={`${layer}${i}`} className={`wg-node${on(layer) ? " wg-active" : ""}`}>
+    <g key={`${layer}${i}`} className={`wg-node${on(layer) ? " wg-active" : ""}`} data-anim="pulse">
       <circle cx={COL[layer]} cy={ROWS[layer][i]} r={18} />
       <text x={COL[layer]} y={ROWS[layer][i] + 4} textAnchor="middle">{label}</text>
       {v !== undefined && (
-        <text className="wg-val" x={COL[layer]} y={ROWS[layer][i] + 32} textAnchor="middle">{fmt(v)}</text>
+        <Num className="wg-val" v={v} x={COL[layer]} y={ROWS[layer][i] + 32} />
       )}
     </g>
   );
   return (
     <svg className="wg-diagram" viewBox="0 0 360 225" role="img" aria-label={`2-3-2 network, step: ${phase.title}`}>
       {W1.map((row, i) => row.map((w, j) => (
-        <Edge key={`W1${i}${j}`} name={`W1[${i + 1},${j + 1}]`} w={w}
+        <Edge key={`W1${i}${j}`} delay={(i * 3 + j) * 90} name={`W1[${i + 1},${j + 1}]`} w={w}
           from={[COL.x, ROWS.x[i]]} to={[COL.h, ROWS.h[j]]}
           active={phase.edges === "W1" || phase.layer === "all"} dir={phase.edges === "W1" ? phase.dir : undefined} />
       )))}
       {W2.map((row, j) => row.map((w, k) => (
-        <Edge key={`W2${j}${k}`} name={`W2[${j + 1},${k + 1}]`} w={w}
+        <Edge key={`W2${j}${k}`} delay={(j * 2 + k) * 90} name={`W2[${j + 1},${k + 1}]`} w={w}
           from={[COL.h, ROWS.h[j]]} to={[COL.o, ROWS.o[k]]}
           active={phase.edges === "W2" || phase.layer === "all"} dir={phase.edges === "W2" ? phase.dir : undefined} />
       )))}
@@ -96,7 +122,14 @@ function Tex({ tex }: { tex: string }) {
   return <div className="wg-tex" dangerouslySetInnerHTML={{ __html: katex.renderToString(tex, { throwOnError: false }) }} />;
 }
 
+const PHASE_TITLES = "Input|Hidden pre-activation|Hidden activation|Output pre-activation|Softmax|Loss|Output error|Output-layer gradients|Hidden error|Hidden-layer gradients|Weight update|Loss after the update".split("|");
+
 export function Widget({ id }: { id: WidgetId }) {
+  if (isExplorer(id)) return <Explorer id={id} />;
+  return isServerWidget(id) ? <ServerWidget id={id} /> : <NetworkWidget id={id} />;
+}
+
+function NetworkWidget({ id }: { id: NetworkWidgetId }) {
   const [step, setStep] = useState<Step | null>(null);
   const [trace, setTrace] = useState<Trace | null>(null);
   const [drafts, setDrafts] = useState<Record<string, string>>({});
@@ -105,7 +138,11 @@ export function Widget({ id }: { id: WidgetId }) {
   const [at, setIdx] = useState(0);
   const [runN, setRunN] = useState("10");
   const [losses, setLosses] = useState<number[] | null>(null);
+  const [playing, setPlaying] = useState(false);
   const seq = useRef(0);
+  const t = useT();
+  const lang = useLang();
+  const count = step && trace ? phases(id, step, trace).length : 0;
 
   const fetchTrace = (s: Step) => {
     const n = ++seq.current;
@@ -118,14 +155,25 @@ export function Widget({ id }: { id: WidgetId }) {
     getDefault().then((s) => { setStep(s); fetchTrace(s); }).catch((e: Error) => setApiError(e.message));
   }, []);
 
+  // Autoplay: one phase a second, stops itself at the last; the cleanup clears it on pause and unmount.
+  useEffect(() => {
+    if (!playing) return;
+    const h = setInterval(() => setIdx((k) => {
+      if (k + 1 >= count - 1) setPlaying(false);
+      return Math.min(k + 1, count - 1);
+    }), 1000);
+    return () => clearInterval(h);
+  }, [playing, count]);
+
   if (!step || !trace) {
-    return <section className="wg">{apiError ? <p role="alert" className="wg-err">✕ ERROR: {apiError}</p> : <p>Loading…</p>}</section>;
+    return <section className="wg">{apiError ? <p role="alert" className="wg-err">✕ ERROR: {apiError}</p> : <p>{t.wgLoading}</p>}</section>;
   }
 
   const list = phases(id, step, trace);
   const i = Math.min(at, list.length - 1);
   const phase = list[i];
-  const go = (d: number) => setIdx(Math.max(0, Math.min(list.length - 1, i + d)));
+  const title = lang === "th" ? (t.wgPhases.split("|")[PHASE_TITLES.indexOf(phase.title)] ?? phase.title) : phase.title;
+  const go = (d: number) => { setPlaying(false); setIdx(Math.max(0, Math.min(list.length - 1, i + d))); };
 
   const edit = (f: Field, text: string) => {
     setDrafts({ ...drafts, [f.key]: text });
@@ -174,23 +222,26 @@ export function Widget({ id }: { id: WidgetId }) {
       <div className="wg-main">
         <Diagram step={step} phase={phase} />
         <div className="wg-eq">
-          <p className="wg-step" aria-live="polite">Step {i + 1} / {list.length}: {phase.title}</p>
+          <p className="wg-step" aria-live="polite">{t.wgStep} {i + 1} / {list.length}: {title}</p>
           <Tex tex={phase.tex} />
           <div className="wg-nav">
-            <button type="button" onClick={() => go(-1)} disabled={i === 0}>← Back</button>
-            <button type="button" onClick={() => go(1)} disabled={i === list.length - 1}>Next →</button>
+            <button type="button" onClick={() => go(-1)} disabled={i === 0}>{t.wgBack}</button>
+            <button type="button" onClick={() => go(1)} disabled={i === list.length - 1}>{t.wgNext}</button>
+            <button type="button" aria-pressed={playing} onClick={() => { if (!playing && i === list.length - 1) setIdx(0); setPlaying(!playing); }}>
+              {playing ? t.wgPause : t.wgPlay}
+            </button>
           </div>
         </div>
       </div>
       {apiError && <p role="alert" className="wg-err">✕ ERROR: {apiError}</p>}
       <fieldset className="wg-fields">
-        <legend>Values</legend>
+        <legend>{t.wgValues}</legend>
         {FIELDS.map((f) => {
           const err = errors[f.key];
           return (
             <div key={f.key} className="wg-field">
               <label>
-                <span>{f.label}</span>
+                <span>{f.key === "lr" ? t.wgLr : f.label}</span>
                 <input
                   inputMode="decimal"
                   value={drafts[f.key] ?? String(getAt(step, f.path))}
@@ -204,27 +255,27 @@ export function Widget({ id }: { id: WidgetId }) {
           );
         })}
         <label>
-          <span>label</span>
+          <span>{t.wgLabel}</span>
           <select value={step.label} onChange={(e) => setLabel(e.target.value as Label)}>
-            <option value="M">M (malignant)</option>
-            <option value="B">B (benign)</option>
+            <option value="M">{t.wgMalignant}</option>
+            <option value="B">{t.wgBenign}</option>
           </select>
         </label>
       </fieldset>
       {id === "weight-update" && (
         <div className="wg-run">
           <label>
-            <span>steps</span>
+            <span>{t.wgSteps}</span>
             <input inputMode="numeric" value={runN} aria-invalid={nErr ? true : undefined} onChange={(e) => setRunN(e.target.value)} />
           </label>
-          <button type="button" onClick={run} disabled={!!nErr}>Run {nErr ? "N" : runN} steps</button>
+          <button type="button" onClick={run} disabled={!!nErr}>{t.wgRun.replace("{n}", nErr ? "N" : runN)}</button>
           {nErr && <span className="wg-err">✕ {nErr}</span>}
           {losses && (
             <>
-              <svg className="wg-spark" viewBox="0 0 200 60" role="img" aria-label="loss per step">
+              <svg className="wg-spark" viewBox="0 0 200 60" role="img" aria-label={t.wgLossPerStep}>
                 <polyline points={losses.map((l, k) => `${(k / Math.max(losses.length - 1, 1)) * 200},${60 - (l / maxLoss) * 56}`).join(" ")} />
               </svg>
-              <ol className="wg-losses" aria-label="loss per step">
+              <ol className="wg-losses" aria-label={t.wgLossPerStep}>
                 {losses.map((l, k) => <li key={k}>{fmt(l)}</li>)}
               </ol>
             </>

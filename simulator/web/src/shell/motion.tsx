@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 
-// Motion setting (R-sim-route-07.c, ADR-0006): theme.css reads data-motion on <html>.
+// Motion setting (R-sim-route-07.c, ADR-0008): theme.css reads data-motion on <html>.
 export type Motion = "full" | "reduced" | "off";
 const KEY = "motion";
 const VALUES: readonly Motion[] = ["full", "reduced", "off"];
@@ -37,4 +37,9 @@ export function useMotion() {
   const ctx = useContext(MotionContext);
   if (!ctx) throw new Error("useMotion needs a MotionProvider");
   return ctx;
+}
+
+// For components that also render without a provider (widget tests): no provider means no motion.
+export function useMotionValue(): Motion {
+  return useContext(MotionContext)?.motion ?? "off";
 }

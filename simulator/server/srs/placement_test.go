@@ -74,3 +74,14 @@ func TestPlacementCoversMathTopics(t *testing.T) {
 		t.Errorf("placement items per topic %v; want %v", n, want)
 	}
 }
+
+// R-sim-route-06.d: the Thai choice text of a placement MCQ is graded like the English one.
+func TestPlacementAcceptsThaiChoice(t *testing.T) {
+	cat := fixture(t)
+	for answer, want := range map[string][]string{"b": {"T01"}, "ข": {"T01"}, "ก": {}} {
+		got := PlacedOut(cat, map[string]string{"T01-Q01": answer, "T01-Q02": "-0.045"})
+		if !reflect.DeepEqual(got, want) {
+			t.Errorf("answer %q: placed out %v; want %v", answer, got, want)
+		}
+	}
+}

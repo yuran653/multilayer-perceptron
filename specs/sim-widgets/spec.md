@@ -34,13 +34,68 @@ The backend rejects inputs that are not a 2-3-2 network or are out of range, and
 
 ### R-sim-widgets-03: Widget display
 
-Index: live widget, network diagram, weight sign
+Index: live widget, network diagram, weight sign, animation, autoplay, widget ids
 
-Lessons T05-T10 show `forward-pass`, T11 `backward-pass` and T12 `weight-update`; the widget shows the backend's numbers.
+The three network widgets show the backend's numbers; every widget is animated under the motion setting and labeled in the chosen language.
 
-- **R-sim-widgets-03.a** [verified] WHEN the user edits an input, weight, bias, label or learning rate THEN the widget shows the numbers of the backend's trace for the new values and computes none itself.
+- **R-sim-widgets-03.a** [verified] WHEN the user edits an input, weight, bias, label or learning rate of `forward-pass`, `backward-pass` or `weight-update` THEN the widget shows the numbers of the backend's trace for the new values and computes none itself.
   Test: `simulator/web/src/widgets/Widget.test.tsx::shows backend trace values`
 - **R-sim-widgets-03.b** [verified] WHEN a weight is positive THEN its edge is blue and solid; WHEN negative THEN orange and dashed.
   Test: `simulator/web/src/widgets/Widget.test.tsx::weight sign by color and line style`
-- **R-sim-widgets-03.c** [verified] WHEN content names a widget THEN it is one of `forward-pass`, `backward-pass`, `weight-update`, used by T05-T10, T11 and T12 respectively.
+- **R-sim-widgets-03.c** [verified] WHEN content names a widget THEN it is a known widget id, and each widget is used by the topics listed in its requirement or in the content map of R-sim-widgets-04.a (network widgets: `forward-pass` T05-T10, T15, T23; `backward-pass` T11; `weight-update` T12, T22).
+  Test: `simulator/server/catalog/catalog_test.go::TestWidgetIdsKnown`
+- **R-sim-widgets-03.d** [untested: motion feel is visual; only the data-anim markers and the staggered per-edge delays are asserted in `Widget.test.tsx::signal animates only under full motion`. Rechecked by hand in the built app on 2026-12-21: under `full`, six staggered pulses run on the active layer, nodes glow, node values count up over about eight frames, edge width eases, Play steps once a second and Pause holds; under `off` no animation runs and under `reduced` only a 0.15 s opacity transition remains, in all 17 widget topics] WHEN the motion setting is `full` and a step is shown THEN signal dots run along every edge of the active layer in step order and node values count up; WHEN it is `reduced` or `off` THEN nothing moves and the values show at once.
+- **R-sim-widgets-03.e** [verified] WHEN the user presses Play THEN the widget steps through the phases about once a second and stops at the last; WHEN Pause is pressed THEN it stays on the current phase.
+  Test: `simulator/web/src/widgets/Widget.test.tsx::play steps to the last phase and pause holds`
+- **R-sim-widgets-03.f** [verified] WHEN the language is Thai THEN the widget's labels, buttons and captions are Thai, with technical terms (W, b, softmax) unchanged.
+  Test: `simulator/web/src/widgets/Widget.test.tsx::widget labels follow the language`
+
+### R-sim-widgets-04: Browser-side explorers
+
+Index: activation explorer, softmax lab, bce curve, learning curves, fit lab, threshold lab, gd lab, explorer
+
+Seven widgets compute illustrative curves in the browser from pure functions and show them with a text alternative.
+
+- **R-sim-widgets-04.a** [verified] WHEN the shipped content is loaded THEN `activation-explorer` is named by T06 and T15, `softmax-lab` by T09, `bce-curve` by T10 and T23, `learning-curves` by T19 and T28, `fit-lab` by T20, `threshold-lab` by T21, and `gd-lab` by T12 and T22.
+  Test: `simulator/server/catalog/catalog_test.go::TestExplorerWidgetsPlaced`
+- **R-sim-widgets-04.b** [verified] WHEN z is set THEN `activation-explorer` shows sigmoid, tanh and ReLU and their derivatives equal to the formulas at z.
+  Test: `simulator/web/src/widgets/explorers/maths.test.ts::activation values match formulas`
+- **R-sim-widgets-04.c** [verified] WHEN logits are set THEN `softmax-lab` shows probabilities that sum to 1, and for logits of 1000 the max-shifted softmax is finite while the naive one is not.
+  Test: `simulator/web/src/widgets/explorers/maths.test.ts::softmax is stable for large logits`
+- **R-sim-widgets-04.d** [verified] WHEN p is set THEN `bce-curve` shows -log(p) with p clipped to [1e-12, 1 - 1e-12], so p = 0 gives a finite loss.
+  Test: `simulator/web/src/widgets/explorers/maths.test.ts::bce clips at zero`
+- **R-sim-widgets-04.e** [verified] WHEN the epoch is set THEN `learning-curves` shows the train and validation loss up to it and marks the epoch with the lowest validation loss.
+  Test: `simulator/web/src/widgets/explorers/maths.test.ts::learning curves mark the best epoch`
+- **R-sim-widgets-04.f** [verified] WHEN the degree is set THEN `fit-lab` shows the least-squares polynomial of that degree and its train and validation error; the train error never increases with the degree.
+  Test: `simulator/web/src/widgets/explorers/maths.test.ts::train error never rises with degree`
+- **R-sim-widgets-04.g** [verified] WHEN the threshold is set THEN `threshold-lab` shows counts, precision, recall and F1 that equal the formulas for those counts, with M as the positive class.
+  Test: `simulator/web/src/widgets/explorers/maths.test.ts::threshold metrics equal the formulas`
+- **R-sim-widgets-04.h** [verified] WHEN the learning rate and start are set THEN `gd-lab` steps gradient descent on L(w) = w^2 and its path matches R-sim-route-04.b for 0.1, 1.0 and 1.1.
+  Test: `simulator/web/src/widgets/explorers/maths.test.ts::gd lab path matches the figure`
+- **R-sim-widgets-04.i** [verified] WHEN any of these widgets renders THEN it has a text alternative and, when the motion setting is not `full`, no moving element.
+  Test: `simulator/web/src/widgets/explorers/Explorers.test.tsx::explorers have alt text and stay still without full motion`
+
+### R-sim-widgets-05: Server-computed explorers
+
+Index: optimizer race, minibatch, init lab, normalize, split seed, widget registry, momentum, Adam
+
+Five widgets show numbers computed by the backend from validated parameters sent to `POST /api/widgets/{id}`.
+
+- **R-sim-widgets-05.a** [verified] WHEN a request names `optimizer-race`, `minibatch`, `init-lab`, `normalize` or `split-seed` with valid parameters THEN the response is 200 with that widget's result; WHEN the id is unknown THEN 404.
+  Test: `simulator/server/httpapi/widgets_test.go::TestWidgetRegistryRoute`
+- **R-sim-widgets-05.b** [verified] WHEN a parameter is missing, not finite, outside its range or of the wrong shape THEN the response is 400 naming the field and contains no result.
+  Test: `simulator/server/httpapi/widgets_test.go::TestWidgetRegistryRoute`
+- **R-sim-widgets-05.c** [verified] WHEN `optimizer-race` runs THEN the SGD, momentum (beta 0.9) and Adam (beta1 0.9, beta2 0.999, eps 1e-8) paths equal the stored golden paths within 1e-12, each with steps+1 points and a loss per point.
+  Test: `simulator/server/widgets/optimizer_test.go::TestOptimizerGolden`
+- **R-sim-widgets-05.d** [verified] WHEN `minibatch` runs for n samples, batch_size b and e epochs THEN batches per epoch is ceil(n/b), the last batch has n - b*(that - 1) samples, updates is e times batches per epoch, and the first epoch's batches cover every sample index exactly once; the same seed gives the same batches.
+  Test: `simulator/server/widgets/minibatch_test.go::TestMinibatchCounts`
+- **R-sim-widgets-05.e** [verified] WHEN `init-lab` runs with `he_uniform` THEN every weight lies within +-sqrt(6/fan_in) and the same seed gives the same weights; WHEN the scheme is `zeros` or `constant` THEN all hidden units have identical activations and gradients and `symmetric` is true.
+  Test: `simulator/server/widgets/init_test.go::TestInitSchemes`
+- **R-sim-widgets-05.f** [verified] WHEN `normalize` runs with `fit_on` train THEN each feature of the training rows has mean 0 and standard deviation 1 within 1e-12 and the validation rows use the training mean and std; WHEN `fit_on` is all THEN the response flags the leak.
+  Test: `simulator/server/widgets/normalize_test.go::TestNormalizeFitOnTrain`
+- **R-sim-widgets-05.g** [verified] WHEN `split-seed` runs THEN train and validation indices are disjoint, together cover all 12 rows, the validation size is round(12 * fraction) and the same seed gives the same split.
+  Test: `simulator/server/widgets/split_test.go::TestSplitSeed`
+- **R-sim-widgets-05.h** [verified] WHEN a widget of R-sim-widgets-05 is shown THEN it displays only the backend's numbers, is labeled in the chosen language, has a text alternative and, when the motion setting is not `full`, has no moving element.
+  Test: `simulator/web/src/widgets/explorers/ServerWidgets.test.tsx::server widgets show backend numbers`
+- **R-sim-widgets-05.i** [verified] WHEN the shipped content is loaded THEN `optimizer-race` is named by T27, `minibatch` by T13, `init-lab` by T14, `normalize` by T17 and `split-seed` by T18.
   Test: `simulator/server/catalog/catalog_test.go::TestWidgetIdsKnown`

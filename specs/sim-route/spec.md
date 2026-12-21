@@ -67,7 +67,7 @@ A placement quiz lets a user skip the math prerequisites they already know.
 
 ### R-sim-route-06: Content languages
 
-Index: Thai, language, translation, EN/TH toggle
+Index: Thai, language, translation, EN/TH toggle, route titles, placement
 
 A user picks English or Thai; technical terms stay English.
 
@@ -75,10 +75,16 @@ A user picks English or Thai; technical terms stay English.
   Test: `simulator/server/catalog/lang_test.go::TestThaiServedWhenPresent`
 - **R-sim-route-06.b** [verified] WHEN a topic has a `th` block THEN it has the same text-block count, quiz ids, mock-defense ids, choice counts and rubric counts as the English, and each Thai MCQ answer is the choice at the English answer's position.
   Test: `simulator/server/catalog/lang_test.go::TestThaiMatchesEnglishStructure`
+- **R-sim-route-06.c** [verified] WHEN the language is Thai THEN the route lists each topic's title in Thai where the topic has Thai text, and in English otherwise.
+  Test: `simulator/server/httpapi/lang_test.go::TestRouteAndPlacementServeThai`
+- **R-sim-route-06.d** [verified] WHEN the language is Thai THEN the placement quiz shows each item in Thai where its topic has Thai text; WHEN the user answers with the Thai choice text THEN grading is the same as for the English choice text.
+  Test: `simulator/server/srs/placement_test.go::TestPlacementAcceptsThaiChoice`
+- **R-sim-route-06.e** [verified] WHEN the user switches to Thai THEN the header, sidebar, placement and review labels of the app are shown in Thai, and back in English when switched back.
+  Test: `simulator/web/src/App.test.tsx::switching to Thai translates the app labels`
 
 ### R-sim-route-07: Look and accessibility
 
-Index: theme, dark theme, contrast, reduced motion, keyboard, fonts
+Index: theme, dark theme, contrast, reduced motion, keyboard, fonts, spotlight
 
 The app uses one dark theme that meets WCAG contrast, never signals status by color alone, respects the motion setting, works by keyboard and loads only bundled fonts.
 
@@ -92,5 +98,20 @@ The app uses one dark theme that meets WCAG contrast, never signals status by co
   Test: `simulator/web/src/shell/keyboard.test.tsx::route lesson and practice work by keyboard`
 - **R-sim-route-07.e** [verified] WHEN the built app loads THEN every font comes from the app's own files and no request leaves localhost.
   Test: `simulator/web/src/theme/fonts.test.ts::fonts load only from bundled files`
-- **R-sim-route-07.f** [untested: manual layout check, passed at 900 px and 1440 px on 2026-12-17] WHEN the window is 900 px or 1440 px wide THEN the route, lesson and widget panel are usable without horizontal scrolling.
+- **R-sim-route-07.f** [untested: manual layout check, placement screen with a stubbed API in headless Chrome showed no horizontal scroll at 900 px and 1440 px on 2026-12-17; lesson and widget panel rechecked by hand in the built app on 2026-12-21 for all 17 widget topics in EN and TH: no horizontal scroll at 900 px or 1440 px, and at 900 px the panel opens through its toggle without overflow] WHEN the window is 900 px or 1440 px wide THEN the route, lesson and widget panel are usable without horizontal scrolling.
+  Test: none
+- **R-sim-route-07.g** [verified] WHEN the motion setting is `full` and the pointer moves over a panel THEN that panel's spotlight follows the pointer; WHEN it is `reduced` or `off` THEN the spotlight does not move.
+  Test: `simulator/web/src/shell/spotlight.test.tsx::spotlight follows the pointer only under full motion`
+
+### R-sim-route-08: Quiz and mock text is typeset like lessons
+
+Index: math in quiz, typeset, practice font, placement text, mock text
+
+Math in quiz and mock-defense text is written between `$` and shown typeset wherever the text is shown; Practice uses the lesson's type.
+
+- **R-sim-route-08.a** [verified] WHEN any quiz item (prompt, choices, answer, explanation, reference, rubric) or mock-defense item (prompt, model answer, rubric), in English or Thai, has `^`, `\` or `_` outside `$...$` and backtick spans, or an unbalanced `$`, THEN content loading fails with an error naming the file and the rule.
+  Test: `simulator/server/catalog/catalog_test.go::TestQuizMathMustBeTypeset`
+- **R-sim-route-08.b** [verified] WHEN Practice, Placement or Mock defense show a prompt, choice, expected answer, explanation, reference, model answer or rubric point containing `$...$` THEN the math is shown typeset and a backtick span as code.
+  Test: `simulator/web/src/practice/Practice.test.tsx::quiz text is typeset like lessons`
+- **R-sim-route-08.c** [untested: visual, checked in headless-Chrome screenshots in EN and TH on 2026-12-17; on 2026-12-21 in the built app, Thai Practice text matched the lesson's font family and size and no uppercase English label remained, but no input or feedback card was inspected] WHEN a Practice item is shown THEN its prompt, choices, inputs and feedback use the same font family and body size as lesson text, and no label stays English while Thai is selected.
   Test: none

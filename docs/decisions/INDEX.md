@@ -15,6 +15,7 @@ Format: `- Do not <approach>: <one-line reason>. (ADR-NNNN)`
 - Do not let the runtime LLM write lessons or questions, route to providers other than ModelRun, Pearl Research and Together, or send anything but the question, reference, rubric and answer text: content stays static and user data stays local. (ADR-0004)
 - Do not commit the admin identity, any whitelist entry, OAuth credentials or the database file, and do not add an ORM or a cgo SQLite driver: identities and secrets stay out of the repository. (ADR-0005)
 - Do not add a chart, animation or CSS-in-JS library, a light theme, colors outside `theme.css`, remote fonts, or status shown by color alone: the simulator stays one themable, accessible, offline bundle. (ADR-0006)
+- Do not add a chart, animation or CSS-in-JS library, a light theme, colors outside `theme.css`, remote fonts, or status shown by color alone: the simulator stays one themable, accessible, offline bundle. (ADR-0008)
 - Do not call the LLM without first reserving its worst-case cost against both daily caps, serve over plain HTTP, store raw session ids, or start with a non-loopback bind or group/world-readable secret files: spend and user data stay bounded. (ADR-0007)
 
 ## Log
@@ -28,5 +29,6 @@ One row per decision record in this folder. Files are named `ADR-NNNN-<slug>.md`
 | ADR-0003 | Gemini 4 Neon approval gates simulator stages | accepted | 2026-12-17 |
 | ADR-0004 | Runtime LLM only grades free-text answers | accepted | 2026-12-17 |
 | ADR-0005 | SQLite storage and Google sign-in with a whitelist | accepted | 2026-12-17 |
-| ADR-0006 | Simulator UI: hand-rolled SVG, one dark theme, accessible motion | accepted | 2026-12-17 |
+| ADR-0006 | Simulator UI: hand-rolled SVG, one dark theme, accessible motion | superseded by ADR-0008 | 2026-12-17 |
 | ADR-0007 | Simulator security hardening and LLM spend reservation | accepted | 2026-12-17 |
+| ADR-0008 | Simulator UI: bento dark tiles, still one dark theme and accessible motion | accepted | 2026-12-17 |

@@ -42,7 +42,7 @@ quiz:
     kind: numeric
     prompt: The CSV has 32 columns, including the diagnosis and an ID. How many neurons does the input layer need?
     answer: 30
-    explanation: 32 - 1 label - 1 ID = 30 features, matching x_train shape (342, 30) in the subject.
+    explanation: 32 - 1 label - 1 ID = 30 features, matching `x_train` shape (342, 30) in the subject.
   - id: T16-Q02
     kind: mcq
     prompt: What are the possible values of the diagnosis label?
@@ -119,7 +119,7 @@ th:
     - id: T16-Q01
       prompt: CSV มี 32 คอลัมน์ รวม diagnosis และ ID ด้วย input layer ต้องมีกี่ neuron
       answer: 30
-      explanation: 32 - 1 label - 1 ID = 30 feature ตรงกับ x_train shape (342, 30) ใน subject
+      explanation: 32 - 1 label - 1 ID = 30 feature ตรงกับ `x_train` shape (342, 30) ใน subject
     - id: T16-Q02
       prompt: label diagnosis มีค่าที่เป็นไปได้อะไรบ้าง
       choices: ["M หรือ B", "0 หรือ 1", "ค่าระหว่าง 0 และ 1", "1 ถึง 30"]

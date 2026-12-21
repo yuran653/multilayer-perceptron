@@ -3,7 +3,7 @@ title: "Hyperparameters and their effect (learning rate, batch size, epochs, lay
 prereqs: [T12, T13]
 depth: 2
 subject_ref: [IV.3]
-widget: null
+widget: weight-update
 lesson:
   - type: text
     body: >-
@@ -13,6 +13,10 @@ lesson:
       `python train.py --layer 24 24 24 --epochs 84 --loss categoricalCrossentropy
       --batch_size 8 --learning_rate 0.0314`. By default there must be at least two
       hidden layers.
+  - type: widget
+    body: weight-update
+  - type: widget
+    body: gd-lab
   - type: text
     body: |-
       Effect of each one:
@@ -44,7 +48,7 @@ quiz:
     explanation: "30*24+24 = 744; 24*24+24 = 600; 24*2+2 = 50; 744 + 600 + 50 = 1394."
   - id: T22-Q02
     kind: numeric
-    prompt: "342 training rows, batch_size 32, the last smaller batch is kept. How many weight updates per epoch?"
+    prompt: "342 training rows, `batch_size` 32, the last smaller batch is kept. How many weight updates per epoch?"
     answer: 11
     explanation: "342 / 32 = 10.69, so 10 full batches plus one of 22 rows: 11."
   - id: T22-Q03
@@ -64,7 +68,7 @@ quiz:
     prompt: "You double the batch size and keep the epochs. What happens to the number of weight updates?"
     choices: ["About halved", "About doubled", "Unchanged", "Squared"]
     answer: "About halved"
-    explanation: "Updates per epoch = ceil(N / batch_size), so doubling the batch size roughly halves them."
+    explanation: "Updates per epoch = `ceil(N / batch_size)`, so doubling the batch size roughly halves them."
   - id: T22-Q06
     kind: free-text
     prompt: "Why compare hyperparameter settings on validation loss rather than training loss?"
@@ -129,7 +133,7 @@ th:
       answer: 1394
       explanation: "30*24+24 = 744; 24*24+24 = 600; 24*2+2 = 50; 744 + 600 + 50 = 1394"
     - id: T22-Q02
-      prompt: "มีแถว training 342 แถว, batch_size 32 และ batch สุดท้ายที่เล็กกว่าจะถูกเก็บไว้ จะมีการอัปเดต weights ต่อ epoch กี่ครั้ง?"
+      prompt: "มีแถว training 342 แถว, `batch_size` 32 และ batch สุดท้ายที่เล็กกว่าจะถูกเก็บไว้ จะมีการอัปเดต weights ต่อ epoch กี่ครั้ง?"
       answer: 11
       explanation: "342 / 32 = 10.69 ดังนั้นมี batch เต็ม 10 ชุดบวกอีกหนึ่งชุดที่มี 22 แถว: 11"
     - id: T22-Q03
@@ -146,7 +150,7 @@ th:
       prompt: "คุณเพิ่ม batch size เป็นสองเท่าและคง epochs เดิมไว้ จำนวนการอัปเดต weights จะเป็นอย่างไร?"
       choices: ["ลดลงประมาณครึ่งหนึ่ง", "เพิ่มขึ้นประมาณสองเท่า", "ไม่เปลี่ยนแปลง", "กลายเป็นกำลังสอง"]
       answer: "ลดลงประมาณครึ่งหนึ่ง"
-      explanation: "จำนวนการอัปเดตต่อ epoch = ceil(N / batch_size) ดังนั้นการเพิ่ม batch size เป็นสองเท่าจึงลดจำนวนลงประมาณครึ่งหนึ่ง"
+      explanation: "จำนวนการอัปเดตต่อ epoch = `ceil(N / batch_size)` ดังนั้นการเพิ่ม batch size เป็นสองเท่าจึงลดจำนวนลงประมาณครึ่งหนึ่ง"
     - id: T22-Q06
       prompt: "ทำไมจึงเปรียบเทียบค่า hyperparameter ด้วย validation loss แทนที่จะใช้ training loss?"
       answer: "Training loss ให้รางวัลแก่ capacity และการ train นาน ๆ แม้โมเดลจะแค่จำข้อมูล มันจึงลดลงต่อไปเรื่อย ๆ ขณะที่ network overfit ส่วน validation loss ประมาณประสิทธิภาพบนข้อมูลที่ไม่เคยเห็น ซึ่งเป็นสิ่งที่การเลือกควรทำให้ดีที่สุด"

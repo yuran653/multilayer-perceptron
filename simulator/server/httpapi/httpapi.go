@@ -53,6 +53,7 @@ func New(cat *catalog.Catalog, st *store.Store, a *auth.Auth, g *llm.Client, por
 	api.HandleFunc("POST /api/quiz/{itemId}/self-grade", s.selfGrade)
 	api.HandleFunc("GET /api/widgets/default", s.widgetDefault)
 	api.HandleFunc("POST /api/widgets/step", s.widgetStep)
+	api.HandleFunc("POST /api/widgets/{id}", s.widgetRun)
 	api.HandleFunc("GET /api/review/due", s.reviewDue)
 	api.HandleFunc("GET /api/placement", s.placement)
 	api.HandleFunc("POST /api/placement", s.takePlacement)

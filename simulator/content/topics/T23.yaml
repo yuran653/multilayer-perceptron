@@ -3,7 +3,7 @@ title: "Prediction phase and BCE evaluation (log(0) clipping)"
 prereqs: [T09, T10]
 depth: 3
 subject_ref: [IV.4]
-widget: null
+widget: forward-pass
 lesson:
   - type: text
     body: >-
@@ -12,6 +12,10 @@ lesson:
       function (IV.4). In practice: load the model, apply the same preprocessing as
       in training (with the statistics computed on the training set), run a forward
       pass, read the softmax outputs, compute $E$.
+  - type: widget
+    body: forward-pass
+  - type: widget
+    body: bce-curve
   - type: formula
     body: |-
       E = -\frac{1}{N} \sum_{n=1}^{N} \left[ y_n \log p_n + (1 - y_n) \log(1 - p_n) \right]
@@ -62,17 +66,17 @@ quiz:
     explanation: "Every term is -ln 0.5 = 0.6931, whatever the label."
   - id: T23-Q04
     kind: mcq
-    prompt: "The softmax outputs are (M neuron: 0.7, B neuron: 0.3) and the true label is B. Which value is p_n, and what is the sample's term?"
+    prompt: "The softmax outputs are (M neuron: 0.7, B neuron: 0.3) and the true label is B. Which value is $p_n$, and what is the sample's term?"
     choices:
-      - "p_n = 0.7, term = -ln(1 - 0.7) = 1.204"
-      - "p_n = 0.3, term = -ln 0.3 = 1.204"
-      - "p_n = 0.7, term = -ln 0.7 = 0.357"
-      - "p_n = 0.3, term = -ln(1 - 0.3) = 0.357"
-    answer: "p_n = 0.7, term = -ln(1 - 0.7) = 1.204"
-    explanation: "p_n is always the M probability. y_n = 0, so the term is -ln(1 - p_n) = -ln 0.3 = 1.204."
+      - "$p_n = 0.7$, term = $-\\ln(1 - 0.7) = 1.204$"
+      - "$p_n = 0.3$, term = $-\\ln 0.3 = 1.204$"
+      - "$p_n = 0.7$, term = $-\\ln 0.7 = 0.357$"
+      - "$p_n = 0.3$, term = $-\\ln(1 - 0.3) = 0.357$"
+    answer: "$p_n = 0.7$, term = $-\\ln(1 - 0.7) = 1.204$"
+    explanation: "$p_n$ is always the M probability. $y_n = 0$, so the term is $-\\ln(1 - p_n) = -\\ln 0.3 = 1.204$."
   - id: T23-Q05
     kind: mcq
-    prompt: "Why clip p_n before taking the log?"
+    prompt: "Why clip $p_n$ before taking the log?"
     choices:
       - "log(0) is minus infinity, which turns E into inf or nan"
       - "To make E always below 1"
@@ -104,10 +108,10 @@ quiz:
 mock_defense:
   - id: T23-M01
     prompt: "Run your prediction program and explain the number it prints."
-    model_answer: "It prints the binary cross-entropy from the subject: the mean over the samples of minus the log of the probability my network gave to the true class. p_n is the softmax output of the M neuron and y_n is 1 for M, 0 for B. A value like 0.08 means the true class typically gets high probability; 0.693 would mean no better than a 50/50 guess, and confident mistakes push it up strongly because -log grows fast near 0."
+    model_answer: "It prints the binary cross-entropy from the subject: the mean over the samples of minus the log of the probability my network gave to the true class. $p_n$ is the softmax output of the M neuron and $y_n$ is 1 for M, 0 for B. A value like 0.08 means the true class typically gets high probability; 0.693 would mean no better than a 50/50 guess, and confident mistakes push it up strongly because $-\\log$ grows fast near 0."
     rubric:
       - "Writes or states the BCE formula from IV.4"
-      - "Says p_n is the M softmax output and y_n is 1 for M, 0 for B"
+      - "Says $p_n$ is the M softmax output and $y_n$ is 1 for M, 0 for B"
       - "Interprets the value: 0 perfect, 0.693 chance level, lower is better"
       - "Notes that confident wrong predictions dominate the error"
   - id: T23-M02
@@ -160,16 +164,16 @@ th:
       answer: 0.693
       explanation: "ทุกพจน์คือ -ln 0.5 = 0.6931 ไม่ว่า label จะเป็นอะไร"
     - id: T23-Q04
-      prompt: "เอาต์พุต softmax คือ (neuron M: 0.7, neuron B: 0.3) และ label จริงคือ B ค่าใดคือ p_n และพจน์ของ sample นี้คือเท่าไร?"
+      prompt: "เอาต์พุต softmax คือ (neuron M: 0.7, neuron B: 0.3) และ label จริงคือ B ค่าใดคือ $p_n$ และพจน์ของ sample นี้คือเท่าไร?"
       choices:
-        - "p_n = 0.7, พจน์ = -ln(1 - 0.7) = 1.204"
-        - "p_n = 0.3, พจน์ = -ln 0.3 = 1.204"
-        - "p_n = 0.7, พจน์ = -ln 0.7 = 0.357"
-        - "p_n = 0.3, พจน์ = -ln(1 - 0.3) = 0.357"
-      answer: "p_n = 0.7, พจน์ = -ln(1 - 0.7) = 1.204"
-      explanation: "p_n คือความน่าจะเป็นของ M เสมอ y_n = 0 ดังนั้นพจน์คือ -ln(1 - p_n) = -ln 0.3 = 1.204"
+        - "$p_n = 0.7$, พจน์ = $-\\ln(1 - 0.7) = 1.204$"
+        - "$p_n = 0.3$, พจน์ = $-\\ln 0.3 = 1.204$"
+        - "$p_n = 0.7$, พจน์ = $-\\ln 0.7 = 0.357$"
+        - "$p_n = 0.3$, พจน์ = $-\\ln(1 - 0.3) = 0.357$"
+      answer: "$p_n = 0.7$, พจน์ = $-\\ln(1 - 0.7) = 1.204$"
+      explanation: "$p_n$ คือความน่าจะเป็นของ M เสมอ $y_n = 0$ ดังนั้นพจน์คือ $-\\ln(1 - p_n) = -\\ln 0.3 = 1.204$"
     - id: T23-Q05
-      prompt: "ทำไมต้อง clip p_n ก่อนทำ log?"
+      prompt: "ทำไมต้อง clip $p_n$ ก่อนทำ log?"
       choices:
         - "log(0) เป็นลบอนันต์ ซึ่งทำให้ E กลายเป็น inf หรือ nan"
         - "เพื่อให้ E ต่ำกว่า 1 เสมอ"
@@ -199,10 +203,10 @@ th:
   mock_defense:
     - id: T23-M01
       prompt: "รันโปรแกรม prediction ของคุณและอธิบายตัวเลขที่มันพิมพ์ออกมา"
-      model_answer: "มันพิมพ์ binary cross-entropy ตามโจทย์: ค่าเฉลี่ยบน samples ของลบ log ของความน่าจะเป็นที่ network ของผมให้กับ class จริง p_n คือเอาต์พุต softmax ของ neuron M และ y_n เป็น 1 สำหรับ M, 0 สำหรับ B ค่าอย่าง 0.08 หมายความว่า class จริงมักได้ความน่าจะเป็นสูง; 0.693 หมายถึงไม่ดีไปกว่าการเดา 50/50 และความผิดพลาดที่มั่นใจจะดันค่าขึ้นอย่างแรงเพราะ -log โตเร็วเมื่อเข้าใกล้ 0"
+      model_answer: "มันพิมพ์ binary cross-entropy ตามโจทย์: ค่าเฉลี่ยบน samples ของลบ log ของความน่าจะเป็นที่ network ของผมให้กับ class จริง $p_n$ คือเอาต์พุต softmax ของ neuron M และ $y_n$ เป็น 1 สำหรับ M, 0 สำหรับ B ค่าอย่าง 0.08 หมายความว่า class จริงมักได้ความน่าจะเป็นสูง; 0.693 หมายถึงไม่ดีไปกว่าการเดา 50/50 และความผิดพลาดที่มั่นใจจะดันค่าขึ้นอย่างแรงเพราะ $-\\log$ โตเร็วเมื่อเข้าใกล้ 0"
       rubric:
         - "เขียนหรือกล่าวสูตร BCE จาก IV.4"
-        - "บอกว่า p_n คือเอาต์พุต softmax ของ M และ y_n เป็น 1 สำหรับ M, 0 สำหรับ B"
+        - "บอกว่า $p_n$ คือเอาต์พุต softmax ของ M และ $y_n$ เป็น 1 สำหรับ M, 0 สำหรับ B"
         - "ตีความค่า: 0 สมบูรณ์แบบ, 0.693 คือระดับเดา, ยิ่งต่ำยิ่งดี"
         - "ระบุว่าการทำนายผิดอย่างมั่นใจครอบงำค่า error"
     - id: T23-M02
