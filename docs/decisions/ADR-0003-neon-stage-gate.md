@@ -21,6 +21,12 @@ For `changes/archive/2026-12-17-build-study-simulator/` only, Gemini 4 Neon's re
 - Gate results are recorded in the Gates table of `changes/archive/2026-12-17-build-study-simulator/tasks.md`.
 - Gate vs CI, for every PR: CI passes on the head commit and the expected job actually ran (`sdd-integrity` for PRs into `main`, `simulator` when `simulator/**` changed; no checks at all is not a pass); the gate reviews that exact commit; the result is recorded in a commit touching only the Gates and Handoff sections of `tasks.md`; CI passes again; then merge, always as a merge commit. If CI fails or the gate rejects, fix on the same branch and re-gate the new commit; any other commit after an approval cancels it. Never `--admin`, `[skip ci]`, or a merge over a red check.
 
+## Amendment (2026-12-21, Thai gate)
+
+- The user decided on 2026-12-21 that no human Thai review will happen.
+- The Thai gate, for M5 and for every later change that adds or edits Thai text, is a review by `openrouter/deepseek/deepseek-v4.1-flash-1214`, in a fresh context, given only the English source and the Thai output. Its recorded approval, with the date and the reviewed commit, is the Thai gate. It replaces `gemini-4-hydrogen` and its `claude-sonnet-5-5` fallback above, and any "native-speaker review" listed as a pending risk in a change.
+- This is a development-time review of static content, not the runtime grader: ADR-0004 and ADR-0007 are unchanged. Constitution changes still need explicit human approval.
+
 ## Rejected alternatives
 
 | Alternative | Why rejected |
@@ -34,4 +40,4 @@ Stages move without waiting for the user. A Neon error passes unnoticed until th
 
 ## Do not
 
-- Do not start the next simulator stage or milestone, or merge it, without the recorded gate approval of ADR-0003 (Neon for Stage 3 and M1-M4, the Thai gate for M5, the delegated reviewer elsewhere), or merge a PR whose checks are not green on its head commit, or whose gate approved a different commit, and do not treat any model approval as approval of a constitution change: the constitution keeps human approval. (ADR-0003)
+- Do not start the next simulator stage or milestone, or merge it, without the recorded gate approval of ADR-0003 (Neon for Stage 3 and M1-M4, the Thai gate for M5 and any later Thai text (since 2026-12-21 the DeepSeek review of its amendment, never waiting for a human Thai review), the delegated reviewer elsewhere), or merge a PR whose checks are not green on its head commit, or whose gate approved a different commit, and do not treat any model approval as approval of a constitution change: the constitution keeps human approval. (ADR-0003)

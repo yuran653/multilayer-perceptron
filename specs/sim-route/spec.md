@@ -100,7 +100,8 @@ The app uses one dark theme that meets WCAG contrast, never signals status by co
   Test: `simulator/web/src/shell/keyboard.test.tsx::route lesson and practice work by keyboard`
 - **R-sim-route-07.e** [verified] WHEN the built app loads THEN every font comes from the app's own files and no request leaves localhost.
   Test: `simulator/web/src/theme/fonts.test.ts::fonts load only from bundled files`
-- **R-sim-route-07.f** [untested: manual layout check, placement screen with a stubbed API in headless Chrome showed no horizontal scroll at 900 px and 1440 px on 2026-12-17; lesson and widget panel rechecked by hand in the built app on 2026-12-21 for all 17 widget topics in EN and TH: no horizontal scroll at 900 px or 1440 px, and at 900 px the panel opens through its toggle without overflow] WHEN the window is 900 px or 1440 px wide THEN the route, lesson and widget panel are usable without horizontal scrolling.
+- **R-sim-route-07.f** [verified] WHEN the window is 900 px or 1440 px wide, in English or Thai, THEN the route, every lesson and its widget panel show without horizontal scrolling; at 900 px the widget panel is hidden until its toggle opens it, and opened it fits the window.
+  Test: `simulator/web/e2e/browser.e2e.ts::route lessons and widget panel fit 900 and 1440 px without horizontal scroll`
   Test: none
 - **R-sim-route-07.g** [verified] WHEN the motion setting is `full` and the pointer moves over a panel THEN that panel's spotlight follows the pointer; WHEN it is `reduced` or `off` THEN the spotlight does not move.
   Test: `simulator/web/src/shell/spotlight.test.tsx::spotlight follows the pointer only under full motion`
@@ -115,5 +116,6 @@ Math in quiz and mock-defense text is written between `$` and shown typeset wher
   Test: `simulator/server/catalog/catalog_test.go::TestQuizMathMustBeTypeset`
 - **R-sim-route-08.b** [verified] WHEN Practice, Placement or Mock defense show a prompt, choice, expected answer, explanation, reference, model answer or rubric point containing `$...$` THEN the math is shown typeset and a backtick span as code.
   Test: `simulator/web/src/practice/Practice.test.tsx::quiz text is typeset like lessons`
-- **R-sim-route-08.c** [untested: visual, checked in headless-Chrome screenshots in EN and TH on 2026-12-17; on 2026-12-21 in the built app, Thai Practice text matched the lesson's font family and size and no uppercase English label remained, and with a throwaway database the feedback cards of a correct and a wrong answer matched the lesson's font family and size and showed a glyph with a Thai word (✓ ถูกต้อง, ✕ ผิด); remaining untested because it is visual] WHEN a Practice item is shown THEN its prompt, choices, inputs and feedback use the same font family and body size as lesson text, and no label stays English while Thai is selected.
+- **R-sim-route-08.c** [verified] WHEN a Practice item is shown, in English or Thai, THEN its prompt, choices, inputs and the feedback of a correct and a wrong answer use the same font family and body size as lesson text; the feedback shows a glyph and a word; and while Thai is selected none of Practice's English labels remains.
+  Test: `simulator/web/e2e/browser.e2e.ts::practice uses lesson type with Thai labels and glyph and word feedback`
   Test: none
