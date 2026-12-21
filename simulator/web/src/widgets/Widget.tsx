@@ -58,6 +58,7 @@ function Edge({ name, w, from, to, active, dir, delay }: {
 }
 
 function Diagram({ step, phase }: { step: Step; phase: Phase }) {
+  const t = useT();
   const W1 = phase.weights?.W1 ?? step.net.W1;
   const W2 = phase.weights?.W2 ?? step.net.W2;
   const on = (l: Phase["layer"]) => phase.layer === l || phase.layer === "all";
@@ -71,7 +72,7 @@ function Diagram({ step, phase }: { step: Step; phase: Phase }) {
     </g>
   );
   return (
-    <svg className="wg-diagram" viewBox="0 0 360 225" role="img" aria-label={`2-3-2 network, step: ${phase.title}`}>
+    <svg className="wg-diagram" viewBox="0 0 360 225" role="img" aria-label={t.wgDiagram.replace("{step}", phase.title)}>
       {W1.map((row, i) => row.map((w, j) => (
         <Edge key={`W1${i}${j}`} delay={(i * 3 + j) * 90} name={`W1[${i + 1},${j + 1}]`} w={w}
           from={[COL.x, ROWS.x[i]]} to={[COL.h, ROWS.h[j]]}

@@ -45,9 +45,9 @@ A lesson shows its text, formula, figure and widget blocks in file order, with i
 
 ### R-sim-route-04: Static figures
 
-Index: figure, activation plot, gradient descent bowl, learning curves, confusion matrix
+Index: figure, activation plot, gradient descent bowl, learning curves, confusion matrix, Thai figure
 
-Four figures illustrate topics without a live widget: `activations` (T06), `gd-bowl` (T12), `fit-curves` (T20), `confusion-matrix` (T21).
+Four figures illustrate topics without a live widget: `activations` (T06), `gd-bowl` (T12), `fit-curves` (T20), `confusion-matrix` (T21). Their text follows the chosen language as R-sim-route-06 states.
 
 - **R-sim-route-04.a** [verified] WHEN a lesson has a figure block THEN the named figure renders with a text alternative describing what it shows.
   Test: `simulator/web/src/figures/Figures.test.tsx::each figure renders with a text alternative`
@@ -55,6 +55,8 @@ Four figures illustrate topics without a live widget: `activations` (T06), `gd-b
   Test: `simulator/web/src/figures/gdBowl.test.ts::path by learning rate`
 - **R-sim-route-04.c** [verified] WHEN the `confusion-matrix` figure shows counts THEN its accuracy, precision, recall and F1 equal the formulas for those counts, with M as the positive class.
   Test: `simulator/web/src/figures/confusion.test.ts::metrics from counts`
+- **R-sim-route-04.d** [verified] WHEN the language is Thai THEN each figure's title, description, text alternative, control labels, legend and outcome words are Thai, with technical terms and formulas unchanged and the outcome glyphs (✓, !, ✕) kept; WHEN switched back to English THEN they are English again.
+  Test: `simulator/web/src/figures/Figures.test.tsx::figure text follows the language`
 
 ### R-sim-route-05: Placement quiz
 
@@ -113,5 +115,5 @@ Math in quiz and mock-defense text is written between `$` and shown typeset wher
   Test: `simulator/server/catalog/catalog_test.go::TestQuizMathMustBeTypeset`
 - **R-sim-route-08.b** [verified] WHEN Practice, Placement or Mock defense show a prompt, choice, expected answer, explanation, reference, model answer or rubric point containing `$...$` THEN the math is shown typeset and a backtick span as code.
   Test: `simulator/web/src/practice/Practice.test.tsx::quiz text is typeset like lessons`
-- **R-sim-route-08.c** [untested: visual, checked in headless-Chrome screenshots in EN and TH on 2026-12-17; on 2026-12-21 in the built app, Thai Practice text matched the lesson's font family and size and no uppercase English label remained, but no input or feedback card was inspected] WHEN a Practice item is shown THEN its prompt, choices, inputs and feedback use the same font family and body size as lesson text, and no label stays English while Thai is selected.
+- **R-sim-route-08.c** [untested: visual, checked in headless-Chrome screenshots in EN and TH on 2026-12-17; on 2026-12-21 in the built app, Thai Practice text matched the lesson's font family and size and no uppercase English label remained, and with a throwaway database the feedback cards of a correct and a wrong answer matched the lesson's font family and size and showed a glyph with a Thai word (✓ ถูกต้อง, ✕ ผิด); remaining untested because it is visual] WHEN a Practice item is shown THEN its prompt, choices, inputs and feedback use the same font family and body size as lesson text, and no label stays English while Thai is selected.
   Test: none
