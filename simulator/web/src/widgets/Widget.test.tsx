@@ -4,7 +4,7 @@ import { afterEach, expect, test, vi } from "vitest";
 import golden from "./testdata/golden_trace.json";
 import type { Step, Trace } from "../api/widgets";
 import { Widget } from "./Widget";
-import { LangContext } from "../i18n";
+import { LangContext, STRINGS } from "../i18n";
 import { MotionProvider } from "../shell/motion";
 
 // Copy of the Go backend golden trace (server/widgets testdata); refresh it when the trace shape changes.
@@ -190,6 +190,48 @@ test("signal animates only under full motion", async () => {
   localStorage.removeItem("motion");
 });
 
+// R-sim-widgets-03.d
+test("node values count up under full motion and show at once under off", async () => {
+  mockFetch();
+  const frames: FrameRequestCallback[] = [];
+  vi.stubGlobal("requestAnimationFrame", (cb: FrameRequestCallback) => frames.push(cb));
+  vi.stubGlobal("cancelAnimationFrame", () => {});
+  const run = (ms: number) => act(() => { frames.splice(0).forEach((cb) => cb(performance.now() + ms)); });
+  const results: Record<string, { before: string; mid: string; end: string; queued: number }> = {};
+  for (const motion of ["full", "off"] as const) {
+    localStorage.setItem("motion", motion);
+    const { container, unmount } = render(<MotionProvider><Widget id="forward-pass" /></MotionProvider>);
+    await screen.findByText(/Step 1 \/ 6/);
+    run(1000);
+    const vals = () => [...container.querySelectorAll(".wg-val")].map((e) => e.textContent).join(",");
+    // Step until a value that is already on screen changes: new nodes appear at their value, old ones count up.
+    let before = vals();
+    let queued = 0;
+    for (let i = 0; i < 5 && queued === 0 && motion === "full"; i++) {
+      before = vals();
+      fireEvent.click(screen.getByRole("button", { name: /Next/ }));
+      queued = frames.length;
+    }
+    if (motion === "off") {
+      for (let i = 0; i < 5; i++) fireEvent.click(screen.getByRole("button", { name: /Next/ }));
+      queued = frames.length;
+    }
+    const mid0 = vals();
+    run(150);
+    const half = vals();
+    run(400);
+    void mid0;
+    results[motion] = { before, mid: motion === "full" ? half : mid0, end: vals(), queued };
+    unmount();
+  }
+  vi.unstubAllGlobals();
+  localStorage.removeItem("motion");
+  expect(results.full.queued).toBeGreaterThan(0); // a count-up is running
+  expect(results.full.mid).not.toBe(results.full.end); // halfway shows a value between the old and the new
+  expect(results.off.queued).toBe(0); // nothing animates
+  expect(results.off.mid).toBe(results.off.end); // the new values show at once
+});
+
 // R-sim-widgets-03.e
 test("play steps to the last phase and pause holds", async () => {
   mockFetch();
@@ -217,4 +259,6 @@ test("widget labels follow the language", async () => {
   expect(screen.getByRole("button", { name: /ถัดไป/ })).toBeTruthy();
   expect(screen.getByRole("button", { name: /เล่น/ })).toBeTruthy();
   expect(screen.getByLabelText("W1[1,1]")).toBeTruthy();
+  expect(document.querySelector("svg.wg-diagram")?.getAttribute("aria-label")).toMatch(/เครือข่าย/);
+  expect(Object.values(STRINGS.th).join(" ")).not.toContain("ซอฟต์แมกซ์"); // softmax stays English
 });

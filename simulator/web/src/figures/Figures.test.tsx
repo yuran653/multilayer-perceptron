@@ -1,5 +1,6 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, test } from "vitest";
+import { LangContext } from "../i18n";
 import { FIGURE_IDS, FigureBlock } from "./Figures";
 
 afterEach(cleanup);
@@ -52,4 +53,40 @@ test("confusion-matrix recomputes metrics when a count is edited", () => {
   fireEvent.change(screen.getByRole("spinbutton", { name: /^TP/ }), { target: { value: "-4" } });
   expect((screen.getByRole("spinbutton", { name: /^TP/ }) as HTMLInputElement).value).toBe("0");
   expect(screen.getByRole("status").textContent).toContain("n/a");
+});
+
+// R-sim-route-04.d
+test("figure text follows the language", () => {
+  const thai = /[\u0E00-\u0E7F]/;
+  const keep: Record<string, string[]> = { activations: ["ReLU"], "confusion-matrix": ["TP", "F1"], "gd-bowl": [], "fit-curves": [] };
+  const titles: string[] = [];
+  for (const id of FIGURE_IDS) {
+    const { unmount } = render(<LangContext.Provider value="th"><FigureBlock id={id} /></LangContext.Provider>);
+    const fig = screen.getByRole("figure");
+    const title = document.getElementById(fig.getAttribute("aria-labelledby")!)?.textContent ?? "";
+    const desc = document.getElementById(fig.getAttribute("aria-describedby")!)?.textContent ?? "";
+    expect(title).toMatch(thai);
+    expect(desc).toMatch(thai);
+    expect(desc.length).toBeGreaterThan(40);
+    for (const img of screen.queryAllByRole("img")) expect(img.getAttribute("aria-label")).toMatch(thai);
+    for (const term of keep[id]) expect(fig.textContent + [...fig.querySelectorAll("[aria-label]")].map((e) => e.getAttribute("aria-label")).join()).toContain(term);
+    if (id === "gd-bowl") {
+      expect(screen.getByRole("status").textContent).toContain("✓");
+      expect(screen.getByRole("status").textContent).toMatch(thai);
+      expect(screen.getByRole("slider", { name: /learning rate/i })).toBeTruthy();
+    }
+    if (id === "activations" || id === "fit-curves") expect(fig.querySelector("ul")?.textContent).toMatch(thai);
+    titles.push(title);
+    unmount();
+  }
+  for (const [i, id] of FIGURE_IDS.entries()) {
+    render(<FigureBlock id={id} />);
+    const fig = screen.getByRole("figure");
+    const title = document.getElementById(fig.getAttribute("aria-labelledby")!)?.textContent ?? "";
+    expect(title).not.toMatch(thai);
+    expect(title).not.toBe(titles[i]);
+    cleanup();
+  }
+  render(<FigureBlock id="gd-bowl" />);
+  expect(screen.getByRole("status").textContent).toContain("CONVERGES");
 });

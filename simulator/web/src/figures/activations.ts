@@ -10,27 +10,24 @@ export const reluPrime = (x: number) => (x > 0 ? 1 : 0);
 
 export const ACTIVATIONS: Record<
   ActivationName,
-  { label: string; f: (x: number) => number; df: (x: number) => number; y: [number, number]; desc: string }
+  { label: string; f: (x: number) => number; df: (x: number) => number; y: [number, number]}
 > = {
   sigmoid: {
     label: "Sigmoid",
     f: sigmoid,
     df: sigmoidPrime,
     y: [-0.2, 1.2],
-    desc: "Sigmoid squashes any input into (0, 1). Its derivative peaks at 0.25 at x = 0 and falls towards 0 for large |x|, which is why deep sigmoid nets suffer vanishing gradients.",
   },
   tanh: {
     label: "Tanh",
     f: tanh,
     df: tanhPrime,
     y: [-1.2, 1.2],
-    desc: "Tanh squashes any input into (-1, 1) and is centred on 0. Its derivative peaks at 1 at x = 0 and falls towards 0 for large |x|.",
   },
   relu: {
     label: "ReLU",
     f: relu,
     df: reluPrime,
     y: [-0.5, 5],
-    desc: "ReLU outputs 0 for negative inputs and x otherwise. Its derivative is 0 for x < 0 and 1 for x > 0, so gradients do not shrink for active units.",
   },
 };

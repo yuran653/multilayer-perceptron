@@ -1,6 +1,7 @@
 import { useId, useState, type CSSProperties, type ReactNode } from "react";
 import { ACTIVATIONS, type ActivationName } from "./activations";
 import { gdOutcome, gdPath, loss } from "./gdBowl";
+import { useT, type Strings } from "../i18n";
 import { metrics, type Counts } from "./confusion";
 
 // Hand-rolled SVG plots (no chart library, ADR-0006). Colors come only from theme.css tokens.
@@ -95,52 +96,57 @@ function Choice<T extends string>({ legend, value, options, onChange }: {
   );
 }
 
+const ACT_DESC = { sigmoid: "fgSigmoidDesc", tanh: "fgTanhDesc", relu: "fgReluDesc" } as const;
+
 function Activations() {
+  const t = useT();
   const [name, setName] = useState<ActivationName>("sigmoid");
   const a = ACTIVATIONS[name];
   const xs: Pt = [-5, 5];
   const s = scale(xs, a.y);
+  const desc = t[ACT_DESC[name]];
   return (
-    <Frame title="Activation functions and their derivatives" desc={a.desc}>
-      <Choice legend="Activation" value={name} onChange={setName}
+    <Frame title={t.fgActTitle} desc={desc}>
+      <Choice legend={t.fgActLegend} value={name} onChange={setName}
         options={(Object.keys(ACTIVATIONS) as ActivationName[]).map((k) => [k, ACTIVATIONS[k].label])} />
-      <Plot label={`${a.label} (solid) and its derivative (dashed) for x from -5 to 5. ${a.desc}`} s={s} xs={xs} ys={a.y} xLabel="x" yLabel="y">
+      <Plot label={t.fgActImg.replace("{label}", a.label).replace("{desc}", desc)} s={s} xs={xs} ys={a.y} xLabel="x" yLabel="y">
         <path d={line(sample(-5, 5, 200, a.f), s)} style={solid("--accent")} />
         <path d={line(sample(-5, 5, 200, a.df), s)} style={dashed("--violet")} />
       </Plot>
-      <Legend items={[[`${a.label} f(x), solid`, solid("--accent")], [`derivative f'(x), dashed`, dashed("--violet")]]} />
+      <Legend items={[[t.fgActSolid.replace("{label}", a.label), solid("--accent")], [t.fgActDeriv, dashed("--violet")]]} />
     </Frame>
   );
 }
 
 const OUTCOME = {
-  converges: { cue: "✓ CONVERGES", color: "--ok", say: "each step shrinks |w|, so w approaches the minimum at 0" },
-  oscillates: { cue: "! OSCILLATES", color: "--warn", say: "each step jumps to the mirror point, so w bounces between 3 and -3 forever" },
-  diverges: { cue: "✕ DIVERGES", color: "--err", say: "each step overshoots further, so |w| and the loss grow without bound" },
+  converges: { cue: "fgConverges", color: "--ok", say: "fgConvergesSay" },
+  oscillates: { cue: "fgOscillates", color: "--warn", say: "fgOscillatesSay" },
+  diverges: { cue: "fgDiverges", color: "--err", say: "fgDivergesSay" },
 } as const;
 
 function GdBowl() {
+  const t = useT();
   const [lr, setLr] = useState(0.1);
   const id = useId();
   const path = gdPath(lr);
   const o = OUTCOME[gdOutcome(lr)];
+  const say = t[o.say];
   const xs: Pt = [-5, 5];
   const ys: Pt = [0, 25];
   const s = scale(xs, ys);
   const steps = path.map((w) => w.toFixed(2)).join(" → ");
   return (
-    <Frame title="Gradient descent on a loss bowl"
-      desc="Gradient descent on L(w) = w² from w = 3. Each step moves w against the gradient 2w, scaled by the learning rate η. Small η converges, η = 1 oscillates, η > 1 diverges.">
-      <label htmlFor={id}>Learning rate η </label>
+    <Frame title={t.fgGdTitle} desc={t.fgGdDesc}>
+      <label htmlFor={id}>{t.fgGdLr}</label>
       <input id={id} type="range" min={0.05} max={1.2} step={0.05} value={lr} onChange={(e) => setLr(Number(e.target.value))} />
       <span aria-hidden="true" style={{ fontFamily: "Share Tech Mono, monospace" }}> {lr.toFixed(2)}</span>
-      <Plot label={`Loss bowl L(w) = w² with ${path.length - 1} gradient-descent steps at η = ${lr.toFixed(2)}: ${o.say}.`} s={s} xs={xs} ys={ys} xLabel="w" yLabel="L(w)">
+      <Plot label={t.fgGdImg.replace("{n}", String(path.length - 1)).replace("{lr}", lr.toFixed(2)).replace("{say}", say)} s={s} xs={xs} ys={ys} xLabel="w" yLabel="L(w)">
         <path d={line(sample(-5, 5, 100, loss), s)} style={solid("--text-dim")} />
         <path d={line(path.map((w) => [w, loss(w)]), s)} style={dashed("--violet")} />
         {path.map((w, i) => <circle key={i} cx={s.x(w)} cy={s.y(loss(w))} r={3.5} style={{ fill: "var(--accent)" }} />)}
       </Plot>
       <p role="status" style={{ margin: "4px 0" }}>
-        <strong style={{ color: `var(${o.color})` }}>{o.cue}</strong>: {o.say}.
+        <strong style={{ color: `var(${o.color})` }}>{t[o.cue]}</strong>: {say}.
       </p>
       <p style={{ fontFamily: "Share Tech Mono, monospace", margin: 0 }}>w: {steps}</p>
     </Frame>
@@ -149,70 +155,71 @@ function GdBowl() {
 
 type Fit = "under" | "good" | "over";
 // Illustrative curves over normalized epochs e in [0, 1], not real training runs.
-const FITS: Record<Fit, { label: string; train: (e: number) => number; val: (e: number) => number; desc: string }> = {
+const FITS: Record<Fit, { label: keyof Strings; train: (e: number) => number; val: (e: number) => number; desc: keyof Strings }> = {
   under: {
-    label: "Underfit",
+    label: "fgUnder",
     train: (e) => 0.6 + 0.3 * Math.exp(-3 * e),
     val: (e) => 0.65 + 0.3 * Math.exp(-3 * e),
-    desc: "Underfitting: training and validation loss both stay high and close together; the model is too simple or trained too little.",
+    desc: "fgUnderDesc",
   },
   good: {
-    label: "Good fit",
+    label: "fgGood",
     train: (e) => 0.1 + 0.8 * Math.exp(-5 * e),
     val: (e) => 0.16 + 0.8 * Math.exp(-5 * e),
-    desc: "Good fit: both losses fall and level off low, with validation loss slightly above training loss.",
+    desc: "fgGoodDesc",
   },
   over: {
-    label: "Overfit",
+    label: "fgOver",
     train: (e) => 0.02 + 0.88 * Math.exp(-6 * e),
     val: (e) => 0.25 + 0.65 * Math.exp(-6 * e) + 0.5 * e * e,
-    desc: "Overfitting: training loss keeps falling towards 0 while validation loss reaches a minimum and then rises; early stopping keeps the weights from that minimum.",
+    desc: "fgOverDesc",
   },
 };
 
 function FitCurves() {
+  const t = useT();
   const [fit, setFit] = useState<Fit>("good");
   const f = FITS[fit];
   const xs: Pt = [0, 1];
   const ys: Pt = [0, 1];
   const s = scale(xs, ys);
   return (
-    <Frame title="Learning curves: underfit, good fit, overfit" desc={f.desc}>
-      <Choice legend="Fit" value={fit} onChange={setFit} options={(Object.keys(FITS) as Fit[]).map((k) => [k, FITS[k].label])} />
-      <Plot label={`Training loss (solid) and validation loss (dashed) over training epochs. ${f.desc}`} s={s} xs={xs} ys={ys} xLabel="epochs (normalized)" yLabel="loss">
+    <Frame title={t.fgFitTitle} desc={t[f.desc]}>
+      <Choice legend={t.fgFitLegend} value={fit} onChange={setFit} options={(Object.keys(FITS) as Fit[]).map((k) => [k, t[FITS[k].label]])} />
+      <Plot label={t.fgFitImg.replace("{desc}", t[f.desc])} s={s} xs={xs} ys={ys} xLabel={t.fgFitX} yLabel="loss">
         <path d={line(sample(0, 1, 100, f.train), s)} style={solid("--accent")} />
         <path d={line(sample(0, 1, 100, f.val), s)} style={dashed("--violet")} />
       </Plot>
-      <Legend items={[["training loss, solid", solid("--accent")], ["validation loss, dashed", dashed("--violet")]]} />
+      <Legend items={[[t.fgFitTrain, solid("--accent")], [t.fgFitVal, dashed("--violet")]]} />
     </Frame>
   );
 }
 
-const fmt = (v: number | null) => (v === null ? "n/a" : v.toFixed(3));
-const CELLS: [keyof Counts, string][][] = [
-  [["tp", "TP: actual M, predicted M"], ["fn", "FN: actual M, predicted B"]],
-  [["fp", "FP: actual B, predicted M"], ["tn", "TN: actual B, predicted B"]],
+const CELLS: [keyof Counts, keyof Strings][][] = [
+  [["tp", "fgTP"], ["fn", "fgFN"]],
+  [["fp", "fgFP"], ["tn", "fgTN"]],
 ];
 
 function ConfusionMatrix() {
+  const t = useT();
+  const fmt = (v: number | null) => (v === null ? t.exNoValue : v.toFixed(3));
   const [c, setC] = useState<Counts>({ tp: 40, fn: 3, fp: 2, tn: 69 });
   const m = metrics(c);
   const cell: CSSProperties = { border: "1px solid var(--border-strong)", padding: 6 };
   return (
-    <Frame title="Confusion matrix and metrics"
-      desc="Counts of validation predictions by actual and predicted class, with M (malignant) as the positive class. Edit any count to see accuracy, precision, recall and F1 change.">
+    <Frame title={t.fgCmTitle} desc={t.fgCmDesc}>
       <table style={{ borderCollapse: "collapse", fontFamily: "Share Tech Mono, monospace" }}>
         <thead>
-          <tr><td /><th scope="col" style={cell}>predicted M</th><th scope="col" style={cell}>predicted B</th></tr>
+          <tr><td /><th scope="col" style={cell}>{t.fgPredM}</th><th scope="col" style={cell}>{t.fgPredB}</th></tr>
         </thead>
         <tbody>
           {CELLS.map((row, r) => (
             <tr key={r}>
-              <th scope="row" style={cell}>{r ? "actual B" : "actual M"}</th>
+              <th scope="row" style={cell}>{r ? t.fgActualB : t.fgActualM}</th>
               {row.map(([k, label]) => (
                 <td key={k} style={cell}>
                   {k.toUpperCase()}{" "}
-                  <input type="number" min={0} step={1} aria-label={label} value={c[k]} style={{ width: 64 }}
+                  <input type="number" min={0} step={1} aria-label={t[label]} value={c[k]} style={{ width: 64 }}
                     onChange={(e) => setC({ ...c, [k]: Math.max(0, Math.floor(Number(e.target.value) || 0)) })} />
                 </td>
               ))}
