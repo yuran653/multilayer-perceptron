@@ -19,7 +19,7 @@ python3 -m venv .venv
 .venv/bin/python mlp/mlp.py predict
 ```
 
-With the default settings, the last command prints:
+The last command prints one line per patient (id, predicted diagnosis, probability of malignant, actual diagnosis), then the totals. With the default settings, the output ends with:
 
 ```
 binary cross-entropy: 0.0458 - accuracy: 0.9825
@@ -33,9 +33,9 @@ That is 112 of 114 validation rows classified correctly. Always answering "benig
 |---|---|---|
 | `split` | the raw dataset | `data_training.csv` (80%) and `data_validation.csv` (20%) |
 | `train` | both split files | `saved_model.npy`, metrics for each epoch, and loss and accuracy curves |
-| `predict` | the saved model and a labeled CSV | binary cross-entropy and accuracy |
+| `predict` | the saved model and a labeled CSV | a prediction for each row, then binary cross-entropy and accuracy |
 
-Files are written to the current directory. Invalid input or arguments stop the program with an error message and a non-zero exit code.
+Files are written to the current directory. Invalid input or arguments stop the program with an error message and a non-zero exit code. So does training that diverges, for example with a learning rate that is far too high; no model is saved then.
 
 ### Options
 
@@ -57,6 +57,7 @@ Files are written to the current directory. Invalid input or arguments stop the 
 | `--valid` | `data_validation.csv` | validation file |
 | `--layer` | `24 24` | hidden layer sizes, one number per layer |
 | `--epochs` | `84` | passes over the training data |
+| `--loss` | `categoricalCrossentropy` | training loss (the only one implemented) |
 | `--batch_size` | `8` | rows per weight update |
 | `--learning_rate` | `0.0314` | gradient descent step size |
 | `--seed` | `42` | seed for the initial weights and batch order |
