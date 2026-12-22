@@ -23,3 +23,5 @@ __pycache__/
 saved_model.npy
 data_training.csv
 data_validation.csv
+[0-9]*_loss.png
+[0-9]*_accuracy.png

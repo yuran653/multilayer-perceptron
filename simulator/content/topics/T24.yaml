@@ -13,7 +13,7 @@ lesson:
   - type: text
     body: |-
       1. Split: reads the raw CSV and writes a training file and a validation file. A seed is allowed so the split is repeatable.
-      2. Train: loads both files, normalises them, builds the network, learns with backpropagation and gradient descent, prints training and validation metrics at each epoch, shows the two learning curve graphs (loss and accuracy) at the end, and saves the model.
+      2. Train: loads both files, normalises them, builds the network, learns with backpropagation and gradient descent, prints training and validation metrics at each epoch, saves the model, and saves the two learning curve graphs (loss and accuracy) as PNG files. It opens no window: open the two files to display them.
       3. Predict: loads the saved model and a dataset, predicts, and evaluates with the binary cross-entropy formula.
   - type: text
     body: >-
@@ -53,7 +53,8 @@ quiz:
     prompt: "What must the training program do at the end of its execution?"
     answer: >-
       Display two learning curve graphs, loss and accuracy in your program, and save the model,
-      meaning the network topology and the weights, so the prediction program can load it.
+      meaning the network topology and the weights, so the prediction program can load it. Your
+      program saves the two graphs as PNG files, and you open them to display them.
     rubric:
       - "Displays two learning curve graphs (loss and accuracy)"
       - "Saves the model: the network topology and the weights"
@@ -77,10 +78,11 @@ mock_defense:
     model_answer: >-
       It is one program with three commands. Split takes the raw CSV, a ratio and a seed and
       writes a training CSV and a validation CSV. Train takes those two files plus the network and
-      training settings, prints loss, accuracy, `val_loss` and `val_acc` each epoch, shows the
-      loss and accuracy curves and writes the saved model: layer sizes, weights, biases and the
-      training mean and standard deviation. Predict takes the saved model and a CSV and prints the
-      binary cross-entropy and the accuracy of its predictions.
+      training settings, prints loss, accuracy, `val_loss` and `val_acc` each epoch, and
+      writes the saved model: layer sizes, weights, biases and the training mean and standard
+      deviation. It also saves the loss and accuracy curves as two PNG files. Predict takes the
+      saved model and a CSV and prints a prediction for each row, then the binary cross-entropy
+      and the accuracy.
     rubric:
       - "Split: raw CSV in, training and validation files out, seed for repeatability"
       - "Train: per-epoch metrics, two curves, model file with topology and weights"
@@ -104,7 +106,7 @@ th:
         โจทย์ต้องการโปรแกรมสามตัว หรือโปรแกรมเดียวที่มี option สำหรับสลับระหว่างสามขั้น (IV.4) คุณมีโปรแกรมเดียวที่มีสามคำสั่ง: `split`, `train` และ `predict` แต่ละขั้นมี input และ output ที่ชัดเจน
     - body: |-
         1. Split: อ่าน CSV ดิบแล้วเขียนไฟล์ training และไฟล์ validation อนุญาตให้ใช้ seed เพื่อให้การแยกทำซ้ำได้
-        2. Train: โหลดทั้งสองไฟล์, normalise, สร้าง network, เรียนรู้ด้วย backpropagation และ gradient descent, พิมพ์ metrics ของ training และ validation ทุก epoch, แสดงกราฟเส้นโค้งการเรียนรู้สองกราฟ (loss และ accuracy) ตอนท้าย และบันทึกโมเดล
+        2. Train: โหลดทั้งสองไฟล์, normalise, สร้าง network, เรียนรู้ด้วย backpropagation และ gradient descent, พิมพ์ metrics ของ training และ validation ทุก epoch, บันทึกโมเดล และบันทึกกราฟเส้นโค้งการเรียนรู้สองกราฟ (loss และ accuracy) เป็นไฟล์ PNG โปรแกรมไม่เปิดหน้าต่าง: ให้เปิดไฟล์ทั้งสองเพื่อแสดงกราฟ
         3. Predict: โหลดโมเดลที่บันทึกไว้และ dataset, ทำนายผล และประเมินด้วยสูตร binary cross-entropy
     - body: >-
         การนิยาม network ต้องเป็นแบบ modular: hidden layers และค่าตั้งของการ training มาจากไฟล์หรือ command-line arguments ไม่ใช่จากโค้ดที่แก้ไข (IV.3) ของคุณมาจากอาร์กิวเมนต์ เช่น `--layer 24 24` network เริ่มต้นมี hidden layer อย่างน้อยสองชั้น และ output layer ใช้ softmax การ training ของคุณพิมพ์ `x_train shape : (455, 30)` และ `x_valid shape : (114, 30)`: จำนวนแถว x จำนวน features โดยมี 30 features ต่อแถว
@@ -133,7 +135,7 @@ th:
     - id: T24-Q03
       prompt: "โปรแกรม training ต้องทำอะไรเมื่อจบการทำงาน?"
       answer: >-
-        แสดงกราฟเส้นโค้งการเรียนรู้สองกราฟ คือ loss และ accuracy ในโปรแกรมของคุณ และบันทึกโมเดล หมายถึง network topology และ weights เพื่อให้โปรแกรม prediction โหลดได้
+        แสดงกราฟเส้นโค้งการเรียนรู้สองกราฟ คือ loss และ accuracy ในโปรแกรมของคุณ และบันทึกโมเดล หมายถึง network topology และ weights เพื่อให้โปรแกรม prediction โหลดได้ โปรแกรมของคุณบันทึกกราฟทั้งสองเป็นไฟล์ PNG แล้วคุณเปิดไฟล์เพื่อแสดงกราฟ
       rubric:
         - "แสดงกราฟเส้นโค้งการเรียนรู้สองกราฟ (loss และ accuracy)"
         - "บันทึกโมเดล: network topology และ weights"
@@ -153,7 +155,7 @@ th:
     - id: T24-M01
       prompt: "อธิบายสามขั้นของคุณ: แต่ละขั้นรับอะไรเข้าและให้อะไรออก?"
       model_answer: >-
-        เป็นโปรแกรมเดียวที่มีสามคำสั่ง Split รับ CSV ดิบ, อัตราส่วน และ seed แล้วเขียน CSV ของ training และ CSV ของ validation Train รับสองไฟล์นั้นพร้อมค่าตั้งของ network และของการ training พิมพ์ loss, accuracy, `val_loss` และ `val_acc` ทุก epoch แสดงเส้นโค้ง loss และ accuracy และเขียนโมเดลที่บันทึก: ขนาด layer, weights, biases และค่า mean กับ standard deviation ของ training Predict รับโมเดลที่บันทึกและ CSV แล้วพิมพ์ binary cross-entropy และ accuracy ของการทำนาย
+        เป็นโปรแกรมเดียวที่มีสามคำสั่ง Split รับ CSV ดิบ, อัตราส่วน และ seed แล้วเขียน CSV ของ training และ CSV ของ validation Train รับสองไฟล์นั้นพร้อมค่าตั้งของ network และของการ training พิมพ์ loss, accuracy, `val_loss` และ `val_acc` ทุก epoch และเขียนโมเดลที่บันทึก: ขนาด layer, weights, biases และค่า mean กับ standard deviation ของ training นอกจากนี้ยังบันทึกเส้นโค้ง loss และ accuracy เป็นไฟล์ PNG สองไฟล์ Predict รับโมเดลที่บันทึกและ CSV แล้วพิมพ์ผลการทำนายของแต่ละแถว ตามด้วย binary cross-entropy และ accuracy
       rubric:
         - "Split: CSV ดิบเข้า, ไฟล์ training และ validation ออก, seed เพื่อให้ทำซ้ำได้"
         - "Train: metrics ต่อ epoch, สองเส้นโค้ง, ไฟล์โมเดลพร้อม topology และ weights"

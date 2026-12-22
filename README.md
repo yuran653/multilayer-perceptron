@@ -32,10 +32,10 @@ That is 112 of 114 validation rows classified correctly. Always answering "benig
 | Command | Reads | Produces |
 |---|---|---|
 | `split` | the raw dataset | `data_training.csv` (80%) and `data_validation.csv` (20%) |
-| `train` | both split files | `saved_model.npy`, metrics for each epoch, and loss and accuracy curves |
+| `train` | both split files | `saved_model.npy`, metrics for each epoch, and loss and accuracy curves saved as `<now>_loss.png` and `<now>_accuracy.png` |
 | `predict` | the saved model and a labeled CSV | a prediction for each row, then binary cross-entropy and accuracy |
 
-Files are written to the current directory. Invalid input or arguments stop the program with an error message and a non-zero exit code. So does training that diverges, for example with a learning rate that is far too high; no model is saved then.
+Files are written to the current directory. `<now>` is the local date and time, for example `20261222-143005_loss.png`. Invalid input or arguments stop the program with an error message and a non-zero exit code. So does training that diverges, for example with a learning rate that is far too high; no model is saved then.
 
 ### Options
 
@@ -62,9 +62,9 @@ Files are written to the current directory. Invalid input or arguments stop the 
 | `--learning_rate` | `0.0314` | gradient descent step size |
 | `--seed` | `42` | seed for the initial weights and batch order |
 | `--model` | `saved_model.npy` | output model file |
-| `--no-plot` | off | skip the learning curves, for example on a machine with no display |
+| `--no-plot` | off | do not save the learning curves |
 
-For example, to train three hidden layers without opening a plot window:
+For example, to train three hidden layers without saving the curves:
 
 ```sh
 .venv/bin/python mlp/mlp.py train --layer 32 16 8 --epochs 100 --no-plot
@@ -96,7 +96,14 @@ Any other CSV you pass in must follow the same layout.
 3. **Backpropagation.** The gradient of the cross-entropy loss is computed for every weight and bias, from the output layer backwards.
 4. **Gradient descent.** Weights and biases are updated after each mini-batch, and the rows are reshuffled every epoch.
 
-[`mlp/README.md`](mlp/README.md) has the formulas. [`mlp/defence.ipynb`](mlp/defence.ipynb) walks through the whole project with plots and experiments; its outputs are saved, so you can read it without running it. To run it, install Jupyter separately.
+[`mlp/README.md`](mlp/README.md) has the formulas. [`mlp/defence.ipynb`](mlp/defence.ipynb) is the defense notebook: it runs `split`, `train` and `predict` live, shows the learning curves, derives backpropagation, and ends with a requirement checklist and Q&A. Its outputs are saved, so you can read it without running it. To run it:
+
+```sh
+.venv/bin/pip install notebook
+.venv/bin/jupyter notebook mlp/defence.ipynb
+```
+
+Jupyter is not in `requirements.txt` on purpose: the program does not need it, and on a very new Python version part of it is compiled during the install.
 
 ## Files
 
@@ -106,7 +113,7 @@ Any other CSV you pass in must follow the same layout.
 | `mlp/network.py` | the network, its training and the loss functions |
 | `mlp/data.py` | CSV validation, splitting and standardization |
 | `mlp/data/data.csv` | the dataset |
-| `mlp/defence.ipynb` | explanatory notebook |
+| `mlp/defence.ipynb` | defense notebook |
 | `mlp/tests/` | tests |
 
 ## Tests
