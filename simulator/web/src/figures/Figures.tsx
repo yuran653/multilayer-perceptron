@@ -203,7 +203,7 @@ const CELLS: [keyof Counts, keyof Strings][][] = [
 function ConfusionMatrix() {
   const t = useT();
   const fmt = (v: number | null) => (v === null ? t.exNoValue : v.toFixed(3));
-  const [c, setC] = useState<Counts>({ tp: 40, fn: 3, fp: 2, tn: 69 });
+  const [c, setC] = useState<Counts>({ tp: 41, fn: 1, fp: 1, tn: 71 });
   const m = metrics(c);
   const cell: CSSProperties = { border: "1px solid var(--border-strong)", padding: 6 };
   return (

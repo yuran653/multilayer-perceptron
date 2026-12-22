@@ -7,10 +7,11 @@ widget: minibatch
 lesson:
   - type: text
     body: >-
-      The subject's example trains with --batch_size 8 --epochs 84. The batch size is how many
-      training examples are used for one gradient step: forward and backward run on a (batch_size, 30)
-      matrix and the gradient is the mean over those rows. An epoch is one full pass over the
-      training set. Shuffle the training set at the start of every epoch so the batches differ.
+      The subject's example trains with `--batch_size 8` and `--epochs 84`, and these are your
+      program's defaults. The batch size is how many training examples are used for one gradient
+      step: forward and backward run on a (batch_size, 30) matrix and the gradient is the mean
+      over those rows. An epoch is one full pass over the training set. Shuffle the training set
+      at the start of every epoch so the batches differ.
   - type: widget
     body: minibatch
   - type: formula
@@ -19,31 +20,35 @@ lesson:
       \text{total updates} = \text{epochs} \times \text{steps per epoch}
   - type: text
     body: >-
-      Worked example with the subject's numbers: x_train has 342 rows. $342 / 8 = 42.75$, so one epoch is
-      42 full batches plus a last batch of 6, that is 43 steps. 84 epochs give $84 \times 43 = 3612$ weight
-      updates. Averaging the gradient keeps a smaller last batch on the same scale as the others.
+      Worked example with your program: 455 training rows. $455 / 8 = 56.875$, so one epoch is 56
+      full batches plus a last batch of 7, that is 57 steps. 84 epochs give $84 \times 57 = 4788$
+      weight updates. Averaging the gradient keeps the smaller last batch on the same scale as the
+      others.
   - type: text
     body: >-
-      Batch size is a trade-off. batch_size $= N_{\text{train}}$ is full-batch gradient descent: an exact
-      gradient but only one update per epoch. batch_size = 1 is stochastic gradient descent: many
-      cheap but noisy updates. A mini-batch sits in between: the noise is moderate, numpy computes a
-      whole batch in one matrix product, and there are many updates per epoch. Smaller batches give
-      noisier loss curves; larger batches usually need more epochs or a larger learning rate.
+      Batch size is a trade-off. batch_size $= N_{\text{train}}$ is full-batch gradient descent:
+      an exact gradient but only one update per epoch. batch_size = 1 is stochastic gradient
+      descent: many cheap but noisy updates. A mini-batch sits in between, and numpy computes it
+      in one matrix product.
   - type: text
     body: >-
-      The subject prints loss and val_loss once per epoch: the loss on the training set and on the
-      validation set. The validation set is only evaluated, never used for updates.
+      Averaging stops the step from growing with the batch, but it does not make one learning rate
+      suit every batch size, because larger batches make fewer updates. Measured on your program
+      after 84 epochs: batch 8 with rate 0.0314 reaches training loss 0.055; batch 64 with the
+      same rate, 8 updates per epoch, only 0.131; batch 64 with a rate 8 times larger, 0.062.
 quiz:
   - id: T13-Q01
     kind: numeric
-    prompt: The training set has 342 rows and `batch_size` is 8. How many gradient steps are in one epoch (keeping the smaller last batch)?
-    answer: 43
-    explanation: 342 / 8 = 42.75, so 42 full batches and one batch of 6, which is 43 steps.
+    prompt: >-
+      Your training set has 455 rows and `batch_size` is 8. How many gradient steps are in one
+      epoch (keeping the smaller last batch)?
+    answer: 57
+    explanation: "455 / 8 = 56.875, so 56 full batches and one batch of 7, which is 57 steps."
   - id: T13-Q02
     kind: numeric
-    prompt: With 342 training rows, `batch_size` 8 and 84 epochs, how many weight updates happen in total?
-    answer: 3612
-    explanation: 43 steps per epoch x 84 epochs = 3612.
+    prompt: "With 455 training rows, `batch_size` 8 and 84 epochs, how many weight updates happen in total?"
+    answer: 4788
+    explanation: "57 steps per epoch x 84 epochs = 4788."
   - id: T13-Q03
     kind: mcq
     prompt: Which batch size turns mini-batch gradient descent into full-batch (classic) gradient descent?
@@ -64,61 +69,55 @@ quiz:
     kind: free-text
     prompt: Why average the gradient over the batch instead of summing it?
     answer: >-
-      With a sum the gradient grows with the batch size, so the effective step is `learning_rate` x
-      `batch_size` and a learning rate tuned for one batch size breaks for another. The mean keeps the
-      step scale independent of the batch size and treats the smaller last batch the same as the
-      others. It also matches the loss, which is the mean over the batch.
+      With a sum the gradient grows with the batch size, so the effective step is `learning_rate`
+      x `batch_size`. The mean stops the step from growing with the batch and treats the smaller
+      last batch the same as the others. It also matches the loss, which is the mean over the
+      batch. It does not make one learning rate suit every batch size: a larger batch makes fewer
+      updates per epoch, so it usually needs a larger learning rate or more epochs.
     rubric:
       - "With a sum the gradient grows with the batch size, so the effective step is `learning_rate` x `batch_size`"
-      - "The mean keeps the step scale independent of the batch size, so a learning rate tuned for one batch size still works for another"
-      - "The smaller last batch is treated the same as the others"
+      - "The mean stops the step from growing with the batch size, so the smaller last batch is treated the same as the others"
       - "It matches the loss, which is the mean over the batch"
-    explanation: The mean makes learning rate and batch size separate, interpretable hyperparameters.
+      - "Averaging does not make one learning rate suit every batch size: larger batches make fewer updates per epoch"
+    explanation: "On your program batch 64 at the default rate ends at training loss 0.131, against 0.055 for batch 8."
 mock_defense:
   - id: T13-M01
     prompt: In your train command, what do `--epochs` and `--batch_size` mean, and how do they interact with the learning rate?
     model_answer: >-
-      An epoch is one pass over the whole training set; `batch_size` is how many examples go into one
-      gradient step, whose gradient is the batch mean. With 342 training rows and `batch_size` 8 an epoch
-      is 43 updates, so 84 epochs are 3612 updates. Small batches give more, noisier updates; large
-      batches give fewer, smoother ones and usually need more epochs or a larger learning rate.
-      Because I average over the batch, the learning rate does not have to scale with the batch
-      size. I shuffle the training data every epoch and print loss and `val_loss` once per epoch.
+      An epoch is one pass over the whole training set; `batch_size` is how many examples go into
+      one gradient step, whose gradient is the batch mean. With my 455 training rows and
+      `batch_size` 8 an epoch is 57 updates, so 84 epochs are 4788 updates. Small batches give
+      more, noisier updates; large batches give fewer, smoother ones and usually need more epochs
+      or a larger learning rate. I average the gradient over the batch, so the step does not grow
+      with the batch size, but one learning rate still does not suit every batch size: with batch
+      64 my default rate ends at loss 0.131 instead of 0.055, and 8 times the rate brings it to
+      0.062. I shuffle the training data every epoch and print loss and `val_loss` once per epoch.
     rubric:
       - "Defines epoch and batch size correctly"
       - "Computes the number of updates per epoch or in total"
       - "Explains the noise / speed trade-off of the batch size"
-      - "Relates batch size to the learning rate (mean vs sum, step count)"
+      - "Relates batch size to the learning rate (the mean fixes the step scale, but fewer updates need a larger rate or more epochs)"
 th:
   title: Mini-batch, epoch, batch_size
   lesson:
     - body: >-
-        ตัวอย่างของโจทย์ train ด้วย --batch_size 8 --epochs 84 batch size คือจำนวนตัวอย่าง train ที่ใช้
-        ในหนึ่งก้าว gradient: forward และ backward ทำงานบน matrix ขนาด (batch_size, 30)
-        และ gradient คือค่าเฉลี่ยบนแถวเหล่านั้น epoch คือการผ่าน training set ครบหนึ่งรอบ สลับลำดับ
-        (shuffle) training set ที่จุดเริ่มต้นของทุก epoch เพื่อให้ batch ต่างกัน
+        ตัวอย่างของโจทย์ train ด้วย `--batch_size 8` และ `--epochs 84` และนี่คือค่าเริ่มต้นของโปรแกรมคุณ batch size คือจำนวนตัวอย่าง training ที่ใช้ในหนึ่งก้าว gradient: forward และ backward ทำงานบน matrix ขนาด (batch_size, 30) และ gradient คือค่าเฉลี่ยบนแถวเหล่านั้น epoch คือการผ่าน training set ครบหนึ่งรอบ สลับลำดับ (shuffle) training set ที่จุดเริ่มต้นของทุก epoch เพื่อให้ batch ต่างกัน
     - body: >-
-        ตัวอย่างการคำนวณด้วยตัวเลขของโจทย์: x_train มี 342 แถว $342 / 8 = 42.75$ ดังนั้นหนึ่ง epoch คือ
-        batch เต็ม 42 ชุดบวก batch สุดท้ายอีก 6 ตัวอย่าง รวมเป็น 43 ก้าว 84 epoch ให้ $84 \times 43 = 3612$ การอัปเดต
-        weight การเฉลี่ย gradient ทำให้ batch สุดท้ายที่เล็กกว่ามีสเกลเดียวกับ batch อื่น
+        ตัวอย่างการคำนวณด้วยโปรแกรมของคุณ: training 455 แถว $455 / 8 = 56.875$ ดังนั้นหนึ่ง epoch คือ batch เต็ม 56 ชุดบวก batch สุดท้ายอีก 7 ตัวอย่าง รวมเป็น 57 ก้าว 84 epoch ให้ $84 \times 57 = 4788$ การอัปเดต weight การเฉลี่ย gradient ทำให้ batch สุดท้ายที่เล็กกว่ามีสเกลเดียวกับ batch อื่น
     - body: >-
-        batch size คือการแลกเปลี่ยน (trade-off) batch_size $= N_{\text{train}}$ คือ full-batch gradient
-        descent: gradient แม่นยำ แต่อัปเดตเพียงครั้งเดียวต่อ epoch batch_size = 1 คือ stochastic gradient
-        descent: อัปเดตจำนวนมากที่ราคาถูกแต่มี noise mini-batch อยู่ตรงกลาง: noise ปานกลาง
-        numpy คำนวณทั้ง batch ด้วยการคูณ matrix ครั้งเดียว และมีการอัปเดตหลายครั้งต่อ epoch batch ที่เล็กกว่า
-        ให้เส้นโค้ง loss ที่มี noise มากกว่า; batch ที่ใหญ่กว่ามักต้องใช้ epoch มากขึ้นหรือ learning rate ที่ใหญ่ขึ้น
+        batch size คือการแลกเปลี่ยน (trade-off) batch_size $= N_{\text{train}}$ คือ full-batch gradient descent: gradient แม่นยำ แต่อัปเดตเพียงครั้งเดียวต่อ epoch batch_size = 1 คือ stochastic gradient descent: อัปเดตจำนวนมากที่ราคาถูกแต่มี noise mini-batch อยู่ตรงกลาง และ numpy คำนวณได้ด้วยการคูณ matrix ครั้งเดียว
     - body: >-
-        โจทย์พิมพ์ loss และ val_loss หนึ่งครั้งต่อ epoch: loss บน training set และบน
-        validation set validation set ถูกประเมินเท่านั้น ไม่เคยใช้อัปเดต
+        การเฉลี่ยหยุดไม่ให้ก้าวโตตาม batch แต่มันไม่ได้ทำให้ learning rate ค่าเดียวเหมาะกับทุก batch size เพราะ batch ที่ใหญ่กว่าทำการอัปเดตน้อยครั้งกว่า วัดบนโปรแกรมของคุณหลัง 84 epoch: batch 8 ด้วย rate 0.0314 ได้ training loss 0.055; batch 64 ด้วย rate เดียวกัน 8 การอัปเดตต่อ epoch ได้เพียง 0.131; batch 64 ด้วย rate ที่ใหญ่ขึ้น 8 เท่า ได้ 0.062
   quiz:
     - id: T13-Q01
-      prompt: training set มี 342 แถวและ `batch_size` คือ 8 หนึ่ง epoch มีกี่ก้าว gradient (เก็บ batch สุดท้ายที่เล็กกว่าไว้)?
-      answer: 43
-      explanation: 342 / 8 = 42.75 ดังนั้นมี batch เต็ม 42 ชุดและ batch ขนาด 6 หนึ่งชุด รวมเป็น 43 ก้าว
+      prompt: >-
+        training set ของคุณมี 455 แถวและ `batch_size` คือ 8 หนึ่ง epoch มีกี่ก้าว gradient (เก็บ batch สุดท้ายที่เล็กกว่าไว้)?
+      answer: 57
+      explanation: "455 / 8 = 56.875 ดังนั้นมี batch เต็ม 56 ชุดและ batch ขนาด 7 หนึ่งชุด รวมเป็น 57 ก้าว"
     - id: T13-Q02
-      prompt: เมื่อ training มี 342 แถว `batch_size` 8 และ 84 epoch มีการอัปเดต weight ทั้งหมดกี่ครั้ง?
-      answer: 3612
-      explanation: 43 ก้าวต่อ epoch x 84 epoch = 3612
+      prompt: "เมื่อมี training 455 แถว `batch_size` 8 และ 84 epoch มีการอัปเดต weight ทั้งหมดกี่ครั้ง?"
+      answer: 4788
+      explanation: "57 ก้าวต่อ epoch x 84 epoch = 4788"
     - id: T13-Q03
       prompt: batch size ใดที่เปลี่ยน mini-batch gradient descent ให้เป็น full-batch gradient descent (แบบคลาสสิก)?
       choices: ["ขนาดเท่ากับทั้ง training set", "1", "8", "2 หนึ่งตัวต่อ class"]
@@ -136,28 +135,20 @@ th:
     - id: T13-Q05
       prompt: ทำไมจึงเฉลี่ย gradient บน batch แทนที่จะรวม?
       answer: >-
-        ถ้ารวม gradient จะโตตาม batch size ดังนั้นก้าวที่มีผลจริงคือ `learning_rate` x
-        `batch_size` และ learning rate ที่ปรับสำหรับ batch size หนึ่งจะใช้ไม่ได้กับอีกขนาดหนึ่ง ค่าเฉลี่ยทำให้
-        สเกลของก้าวไม่ขึ้นกับ batch size และปฏิบัติต่อ batch สุดท้ายที่เล็กกว่าเหมือนกับ
-        batch อื่น มันยังสอดคล้องกับ loss ซึ่งเป็นค่าเฉลี่ยบน batch
+        ถ้ารวม gradient จะโตตาม batch size ดังนั้นก้าวที่มีผลจริงคือ `learning_rate` x `batch_size` ค่าเฉลี่ยหยุดไม่ให้ก้าวโตตาม batch และปฏิบัติต่อ batch สุดท้ายที่เล็กกว่าเหมือนกับ batch อื่น มันยังสอดคล้องกับ loss ซึ่งเป็นค่าเฉลี่ยบน batch แต่มันไม่ได้ทำให้ learning rate ค่าเดียวเหมาะกับทุก batch size: batch ที่ใหญ่กว่าทำการอัปเดตน้อยครั้งกว่าต่อ epoch จึงมักต้องใช้ learning rate ที่ใหญ่ขึ้นหรือ epoch มากขึ้น
       rubric:
         - "ถ้ารวม gradient จะโตตาม batch size ดังนั้นก้าวที่มีผลจริงคือ `learning_rate` x `batch_size`"
-        - "ค่าเฉลี่ยทำให้สเกลของก้าวไม่ขึ้นกับ batch size ดังนั้น learning rate ที่ปรับสำหรับ batch size หนึ่งยังใช้ได้กับอีกขนาดหนึ่ง"
-        - "batch สุดท้ายที่เล็กกว่าถูกปฏิบัติเหมือนกับ batch อื่น"
+        - "ค่าเฉลี่ยหยุดไม่ให้ก้าวโตตาม batch size ดังนั้น batch สุดท้ายที่เล็กกว่าจึงถูกปฏิบัติเหมือนกับ batch อื่น"
         - "สอดคล้องกับ loss ซึ่งเป็นค่าเฉลี่ยบน batch"
-      explanation: ค่าเฉลี่ยทำให้ learning rate และ batch size เป็น hyperparameter ที่แยกกันและตีความได้
+        - "การเฉลี่ยไม่ได้ทำให้ learning rate ค่าเดียวเหมาะกับทุก batch size: batch ที่ใหญ่กว่าทำการอัปเดตน้อยครั้งกว่าต่อ epoch"
+      explanation: "บนโปรแกรมของคุณ batch 64 ที่ rate เริ่มต้นจบที่ training loss 0.131 เทียบกับ 0.055 สำหรับ batch 8"
   mock_defense:
     - id: T13-M01
       prompt: ในคำสั่ง train ของคุณ `--epochs` และ `--batch_size` หมายถึงอะไร และมันเกี่ยวข้องกับ learning rate อย่างไร?
       model_answer: >-
-        epoch คือการผ่าน training set ทั้งหมดหนึ่งรอบ; `batch_size` คือจำนวนตัวอย่างที่ใช้ในหนึ่งก้าว
-        gradient ซึ่ง gradient คือค่าเฉลี่ยของ batch เมื่อมี training 342 แถวและ `batch_size` 8 หนึ่ง epoch
-        คือการอัปเดต 43 ครั้ง ดังนั้น 84 epoch คือการอัปเดต 3612 ครั้ง batch เล็กให้การอัปเดตมากขึ้นและมี
-        noise มากกว่า; batch ใหญ่ให้การอัปเดตน้อยลงแต่ราบรื่นกว่า และมักต้องใช้ epoch มากขึ้นหรือ learning rate
-        ที่ใหญ่ขึ้น เพราะผมเฉลี่ยบน batch learning rate จึงไม่ต้องปรับตาม batch
-        size ผม shuffle ข้อมูล train ทุก epoch และพิมพ์ loss และ `val_loss` หนึ่งครั้งต่อ epoch
+        epoch คือการผ่าน training set ทั้งหมดหนึ่งรอบ; `batch_size` คือจำนวนตัวอย่างที่ใช้ในหนึ่งก้าว gradient ซึ่ง gradient คือค่าเฉลี่ยของ batch ด้วย training 455 แถวของผมและ `batch_size` 8 หนึ่ง epoch คือการอัปเดต 57 ครั้ง ดังนั้น 84 epoch คือการอัปเดต 4788 ครั้ง batch เล็กให้การอัปเดตมากขึ้นและมี noise มากกว่า; batch ใหญ่ให้การอัปเดตน้อยลงแต่ราบรื่นกว่า และมักต้องใช้ epoch มากขึ้นหรือ learning rate ที่ใหญ่ขึ้น ผมเฉลี่ย gradient บน batch ดังนั้นก้าวจึงไม่โตตาม batch size แต่ learning rate ค่าเดียวก็ยังไม่เหมาะกับทุก batch size: ด้วย batch 64 rate เริ่มต้นของผมจบที่ loss 0.131 แทนที่จะเป็น 0.055 และ rate 8 เท่าทำให้ได้ 0.062 ผม shuffle ข้อมูล train ทุก epoch และพิมพ์ loss และ `val_loss` หนึ่งครั้งต่อ epoch
       rubric:
         - "นิยาม epoch และ batch size ได้ถูกต้อง"
         - "คำนวณจำนวนการอัปเดตต่อ epoch หรือรวมทั้งหมด"
         - "อธิบาย trade-off เรื่อง noise / ความเร็วของ batch size"
-        - "เชื่อม batch size กับ learning rate (mean เทียบกับ sum, จำนวนก้าว)"
+        - "เชื่อม batch size กับ learning rate (ค่าเฉลี่ยแก้ปัญหาสเกลของก้าว แต่จำนวนการอัปเดตที่น้อยลงต้องใช้ rate ที่ใหญ่ขึ้นหรือ epoch มากขึ้น)"

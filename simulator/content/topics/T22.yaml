@@ -1,18 +1,17 @@
 id: T22
 title: "Hyperparameters and their effect (learning rate, batch size, epochs, layer sizes)"
-prereqs: [T12, T13]
+prereqs: [T12, T13, T20]
 depth: 2
 subject_ref: [IV.3]
 widget: weight-update
 lesson:
   - type: text
     body: >-
-      Weights are learned; hyperparameters are chosen before training and stay fixed
-      while it runs. The subject requires a modular program: the network and its
-      training settings come from a file or from command-line arguments, for example
-      `python train.py --layer 24 24 24 --epochs 84 --loss categoricalCrossentropy
-      --batch_size 8 --learning_rate 0.0314`. By default there must be at least two
-      hidden layers.
+      Weights are learned; hyperparameters are chosen before training and stay fixed while it
+      runs. The subject asks for a modular program: the network and its training settings come
+      from a file or from command-line arguments. Yours takes `train --layer 24 24 --epochs 84
+      --loss categoricalCrossentropy --batch_size 8 --learning_rate 0.0314`; these values are its
+      defaults. By default there must be at least two hidden layers.
   - type: widget
     body: weight-update
   - type: widget
@@ -20,7 +19,7 @@ lesson:
   - type: text
     body: |-
       Effect of each one:
-      - Learning rate: too high and the loss oscillates or diverges (it can reach nan); too low and training is slow and may stop before the model fits.
+      - Learning rate: too high can overfit early, oscillate or diverge; too low and training is slow and may stop before the model fits.
       - Batch size: smaller batches give more updates per epoch and noisier gradients; larger batches give fewer, smoother updates.
       - Epochs: too few underfit; too many can overfit (watch val_loss).
       - Hidden layers and neurons: more give more capacity, more weights to learn and more risk of overfitting a small dataset.
@@ -32,10 +31,15 @@ lesson:
       \text{parameters of a dense layer} = n_{in} \cdot n_{out} + n_{out}
   - type: text
     body: >-
-      Worked example with the subject's settings, 342 training rows and 30 features:
-      $\lceil 342 / 8 \rceil = 43$ updates per epoch, $43 \cdot 84 = 3612$ updates in total. Network
-      30-24-24-24-2: $30 \cdot 24 + 24 = 744$, $24 \cdot 24 + 24 = 600$ twice, $24 \cdot 2 + 2 = 50$, so
-      $744 + 600 + 600 + 50 = 1994$ parameters.
+      Worked example with your defaults: $\lceil 455 / 8 \rceil = 57$ updates per epoch, $57 \cdot
+      84 = 4788$ updates in total. The subject's sample network 30-24-24-24-2 has $744 + 600 + 600
+      + 50 = 1994$ parameters; yours has one hidden layer less, so 600 fewer.
+  - type: text
+    body: |-
+      Measured on your program, changing one setting at a time:
+      - Rate 0.314 (10 times larger): no divergence. Training loss falls to 0.0027, but val_loss is lowest at epoch 9 (0.0362) and ends at 0.1086: overfitting.
+      - Rate 0.00314: training loss is still 0.1696 at epoch 84.
+      - `--layer 2 2`: val_acc 0.9825, the same as 24 24. `--layer 500 500`: 0.9737, one more wrong row out of 114.
   - type: text
     body: >-
       Tune on the validation set, not on the training set, and change one
@@ -48,15 +52,19 @@ quiz:
     explanation: "30*24+24 = 744; 24*24+24 = 600; 24*2+2 = 50; 744 + 600 + 50 = 1394."
   - id: T22-Q02
     kind: numeric
-    prompt: "342 training rows, `batch_size` 32, the last smaller batch is kept. How many weight updates per epoch?"
-    answer: 11
-    explanation: "342 / 32 = 10.69, so 10 full batches plus one of 22 rows: 11."
+    prompt: "455 training rows, `batch_size` 32, the last smaller batch is kept. How many weight updates per epoch?"
+    answer: 15
+    explanation: "455 / 32 = 14.2, so 14 full batches plus one of 7 rows: 15."
   - id: T22-Q03
     kind: mcq
-    prompt: "After you raise the learning rate, the loss jumps up and becomes nan within a few epochs. Most likely cause?"
+    prompt: >-
+      In some network, after the learning rate is raised, the loss jumps up and becomes nan within
+      a few epochs. Most likely cause?
     choices: ["Learning rate too high", "Learning rate too low", "Too few hidden layers", "Batch size too large"]
     answer: "Learning rate too high"
-    explanation: "Steps overshoot the minimum and grow each time, so weights and loss diverge."
+    explanation: >-
+      Steps overshoot the minimum and grow each time, so weights and loss diverge. Your own
+      network does not do this, even at 100 times its default rate: it overfits instead.
   - id: T22-Q04
     kind: mcq
     prompt: "Which of these is NOT a hyperparameter?"
@@ -80,7 +88,11 @@ quiz:
   - id: T22-Q07
     kind: free-text
     prompt: "How must your program let someone change the network without editing its code?"
-    answer: "Through a configuration file or command-line arguments that set the hidden layers and their sizes, and training settings such as epochs, learning rate, batch size and loss, as in the subject's examples. The default must have at least two hidden layers."
+    answer: >-
+      Through a configuration file or command-line arguments that set the hidden layers and their
+      sizes, and training settings such as epochs, learning rate, batch size and loss, as in the
+      subject's examples. Yours uses arguments, for example `--layer 24 24 16`. The default must
+      have at least two hidden layers.
     rubric:
       - "Through a configuration file or command-line arguments, without editing code"
       - "They set the hidden layers and their sizes"
@@ -90,40 +102,52 @@ quiz:
 mock_defense:
   - id: T22-M01
     prompt: "Run training with a learning rate ten times larger, then ten times smaller. Before you do: what do you expect to see?"
-    model_answer: "Ten times larger: each step overshoots, so the loss falls fast at first and then oscillates, or diverges to large values or nan. Ten times smaller: steps are tiny, the loss falls slowly and may still be high after the same number of epochs, which looks like underfitting. The original value is a compromise between speed and stability."
+    model_answer: >-
+      Ten times larger, 0.314: in general a rate that is too large can oscillate or diverge, as on
+      $L = w^2$ with a rate above 1, but my network does not. I expect training loss to fall very
+      fast, close to 0, and validation loss to turn up early: overfitting. In my run `val_loss`
+      was lowest at epoch 9, 0.0362, and ended at 0.1086. Ten times smaller, 0.00314: the steps
+      are tiny, so both losses fall slowly and are still falling at epoch 84; training loss ended
+      at 0.17 instead of 0.055. The default is a compromise: fast enough for 84 epochs, with
+      little overfitting.
     rubric:
-      - "Large learning rate: oscillation or divergence, possibly nan"
-      - "Small learning rate: slow decrease, may not converge within the epochs"
+      - "Larger: training loss close to 0, validation loss turns up early (overfitting), no divergence in this program"
+      - "Smaller: slow decrease, loss still falling and clearly higher at the last epoch"
       - "Links the learning rate to the size of the step w = w - lr * gradient"
-      - "Predicts the change on the loss curve before running"
+      - "Knows that divergence is possible in general, for example on $L = w^2$ with a rate above 1"
   - id: T22-M02
     prompt: "Why 24 neurons per hidden layer? What happens with 2 neurons, or with 500?"
-    model_answer: "The size was picked by trying settings and comparing validation loss. With 2 neurons per layer the network has very little capacity, information is squeezed through two numbers, and it may underfit. With 500 it has hundreds of thousands of weights for a few hundred rows, trains slower and is more likely to overfit, so validation loss rises earlier. 24 gives enough capacity while validation loss stays close to training loss."
+    model_answer: >-
+      24 is the size in the subject's example, and I checked it on validation results. Layer size
+      controls capacity, so in general 2 neurons can underfit and 500 can overfit. On this dataset
+      I measured both. With `--layer 2 2` the network has only 74 parameters and still reaches
+      validation accuracy 0.9825, the same as 24 24: the two classes are easy to separate. With
+      `--layer 500 500` it has 267002 parameters for 455 rows, trains much slower, and reaches
+      0.9737; its validation loss is lowest at epoch 38, 0.0350, and rises to 0.0522, so it
+      overfits more. So 24 is enough, and more neurons bring nothing here.
     rubric:
       - "Says layer size controls capacity"
-      - "Too small: underfitting"
-      - "Too large: many parameters, overfitting risk, slower training"
+      - "2 neurons: could underfit in general, but here reaches the same validation accuracy, 0.9825"
+      - "500 neurons: many more parameters, slower, more overfitting, no better accuracy"
       - "Choice justified by validation results, not by training loss"
 th:
   title: "Hyperparameters และผลของมัน (learning rate, batch size, epochs, ขนาดของ layer)"
   lesson:
     - body: >-
-        weights ถูกเรียนรู้ระหว่าง training ส่วน hyperparameters ถูกเลือกไว้ก่อน training
-        และคงที่ตลอดการรัน โจทย์กำหนดให้โปรแกรมเป็นแบบ modular คือ network และค่าตั้งต้นของการ training
-        มาจากไฟล์หรือจาก command-line arguments เช่น
-        `python train.py --layer 24 24 24 --epochs 84 --loss categoricalCrossentropy
-        --batch_size 8 --learning_rate 0.0314` โดยค่าเริ่มต้นต้องมี hidden layer อย่างน้อยสองชั้น
+        weights ถูกเรียนรู้ระหว่าง training ส่วน hyperparameters ถูกเลือกไว้ก่อน training และคงที่ตลอดการรัน โจทย์กำหนดให้โปรแกรมเป็นแบบ modular คือ network และค่าตั้งของการ training มาจากไฟล์หรือจาก command-line arguments โปรแกรมของคุณรับ `train --layer 24 24 --epochs 84 --loss categoricalCrossentropy --batch_size 8 --learning_rate 0.0314`; ค่าเหล่านี้เป็นค่าเริ่มต้นของมัน โดยค่าเริ่มต้นต้องมี hidden layer อย่างน้อยสองชั้น
     - body: |-
         ผลของแต่ละตัว:
-        - Learning rate: สูงเกินไป loss จะแกว่งหรือ diverge (อาจกลายเป็น nan); ต่ำเกินไป training จะช้าและอาจหยุดก่อนที่โมเดลจะ fit
+        - Learning rate: สูงเกินไปอาจ overfit เร็ว แกว่ง หรือ diverge; ต่ำเกินไป training จะช้าและอาจหยุดก่อนที่โมเดลจะ fit
         - Batch size: batch ที่เล็กกว่าให้จำนวนการอัปเดตต่อ epoch มากกว่าและ gradient มี noise มากกว่า; batch ที่ใหญ่กว่าให้การอัปเดตน้อยครั้งกว่าแต่ราบรื่นกว่า
         - Epochs: น้อยเกินไปจะ underfit; มากเกินไปอาจ overfit (ดู val_loss)
         - Hidden layers และ neurons: ยิ่งมากยิ่งมี capacity มากขึ้น มี weights ที่ต้องเรียนรู้มากขึ้น และเสี่ยงต่อการ overfit กับ dataset ขนาดเล็กมากขึ้น
     - body: >-
-        ตัวอย่างการคำนวณด้วยค่าตั้งของโจทย์ มีแถวสำหรับ training 342 แถวและ 30 features:
-        $\lceil 342 / 8 \rceil = 43$ การอัปเดตต่อ epoch, $43 \cdot 84 = 3612$ การอัปเดตทั้งหมด
-        Network 30-24-24-24-2: $30 \cdot 24 + 24 = 744$, $24 \cdot 24 + 24 = 600$ สองครั้ง, $24 \cdot 2 + 2 = 50$ ดังนั้น
-        $744 + 600 + 600 + 50 = 1994$ parameters
+        ตัวอย่างการคำนวณด้วยค่าเริ่มต้นของคุณ: $\lceil 455 / 8 \rceil = 57$ การอัปเดตต่อ epoch, $57 \cdot 84 = 4788$ การอัปเดตทั้งหมด network ตัวอย่างของโจทย์ 30-24-24-24-2 มี $744 + 600 + 600 + 50 = 1994$ parameters; network ของคุณมี hidden layer น้อยลงหนึ่งชั้น จำนวน parameters จึงน้อยลง 600 ตัว
+    - body: |-
+        วัดบนโปรแกรมของคุณ โดยเปลี่ยนทีละหนึ่งค่าตั้ง:
+        - Rate 0.314 (ใหญ่ขึ้น 10 เท่า): ไม่ diverge โดย training loss ลดลงเหลือ 0.0027 แต่ val_loss ต่ำที่สุดที่ epoch 9 (0.0362) และจบที่ 0.1086: overfitting
+        - Rate 0.00314: training loss ยังอยู่ที่ 0.1696 ที่ epoch 84
+        - `--layer 2 2`: val_acc 0.9825 เท่ากับ 24 24 ส่วน `--layer 500 500`: 0.9737 ผิดเพิ่มขึ้นหนึ่งแถวจาก 114 แถว
     - body: >-
         ให้ปรับค่า (tune) บน validation set ไม่ใช่บน training set และเปลี่ยน hyperparameter
         ทีละตัวเพื่อให้บอกได้ว่าการเปลี่ยนแปลงใดทำให้เกิดผลอะไร
@@ -133,14 +157,17 @@ th:
       answer: 1394
       explanation: "30*24+24 = 744; 24*24+24 = 600; 24*2+2 = 50; 744 + 600 + 50 = 1394"
     - id: T22-Q02
-      prompt: "มีแถว training 342 แถว, `batch_size` 32 และ batch สุดท้ายที่เล็กกว่าจะถูกเก็บไว้ จะมีการอัปเดต weights ต่อ epoch กี่ครั้ง?"
-      answer: 11
-      explanation: "342 / 32 = 10.69 ดังนั้นมี batch เต็ม 10 ชุดบวกอีกหนึ่งชุดที่มี 22 แถว: 11"
+      prompt: >-
+        มีแถว training 455 แถว, `batch_size` 32 และ batch สุดท้ายที่เล็กกว่าจะถูกเก็บไว้ จะมีการอัปเดต weights ต่อ epoch กี่ครั้ง?
+      answer: 15
+      explanation: "455 / 32 = 14.2 ดังนั้นมี batch เต็ม 14 ชุดบวกอีกหนึ่งชุดที่มี 7 แถว: 15"
     - id: T22-Q03
-      prompt: "หลังจากเพิ่ม learning rate แล้ว loss พุ่งขึ้นและกลายเป็น nan ภายในไม่กี่ epoch สาเหตุที่น่าจะเป็นที่สุดคืออะไร?"
+      prompt: >-
+        ในบาง network หลังจากเพิ่ม learning rate แล้ว loss พุ่งขึ้นและกลายเป็น nan ภายในไม่กี่ epoch สาเหตุที่น่าจะเป็นที่สุดคืออะไร?
       choices: ["Learning rate สูงเกินไป", "Learning rate ต่ำเกินไป", "hidden layer น้อยเกินไป", "Batch size ใหญ่เกินไป"]
       answer: "Learning rate สูงเกินไป"
-      explanation: "ก้าวที่เดินจะข้ามจุดต่ำสุดและใหญ่ขึ้นทุกครั้ง weights และ loss จึง diverge"
+      explanation: >-
+        ก้าวที่เดินจะข้ามจุดต่ำสุดและใหญ่ขึ้นทุกครั้ง weights และ loss จึง diverge network ของคุณเองไม่เป็นแบบนี้ แม้ที่ 100 เท่าของค่าเริ่มต้น: มัน overfit แทน
     - id: T22-Q04
       prompt: "ข้อใดต่อไปนี้ไม่ใช่ hyperparameter?"
       choices: ["weights ของ hidden layer ชั้นแรก", "learning rate", "batch size", "จำนวน neurons ต่อ hidden layer"]
@@ -160,7 +187,8 @@ th:
       explanation: "การเลือกด้วย training loss จะเอนเอียงไปทางโมเดลที่ overfit มากที่สุด"
     - id: T22-Q07
       prompt: "โปรแกรมของคุณต้องให้คนอื่นเปลี่ยน network ได้อย่างไรโดยไม่ต้องแก้โค้ด?"
-      answer: "ผ่านไฟล์ configuration หรือ command-line arguments ที่กำหนด hidden layers และขนาดของมัน รวมถึงค่าตั้งของการ training เช่น epochs, learning rate, batch size และ loss ตามตัวอย่างในโจทย์ ค่าเริ่มต้นต้องมี hidden layer อย่างน้อยสองชั้น"
+      answer: >-
+        ผ่านไฟล์ configuration หรือ command-line arguments ที่กำหนด hidden layers และขนาดของมัน รวมถึงค่าตั้งของการ training เช่น epochs, learning rate, batch size และ loss ตามตัวอย่างในโจทย์ ของคุณใช้อาร์กิวเมนต์ เช่น `--layer 24 24 16` ค่าเริ่มต้นต้องมี hidden layer อย่างน้อยสองชั้น
       rubric:
         - "ผ่านไฟล์ configuration หรือ command-line arguments โดยไม่ต้องแก้โค้ด"
         - "มันกำหนด hidden layers และขนาดของมัน"
@@ -170,17 +198,19 @@ th:
   mock_defense:
     - id: T22-M01
       prompt: "รัน training ด้วย learning rate ที่ใหญ่ขึ้นสิบเท่า แล้วรันอีกครั้งด้วยที่เล็กลงสิบเท่า ก่อนรัน คุณคาดว่าจะเห็นอะไร?"
-      model_answer: "ใหญ่ขึ้นสิบเท่า: แต่ละก้าวข้ามจุดต่ำสุด loss จึงลดลงเร็วในตอนแรกแล้วแกว่ง หรือ diverge ไปเป็นค่าใหญ่ ๆ หรือ nan เล็กลงสิบเท่า: ก้าวเล็กมาก loss ลดลงช้าและอาจยังสูงอยู่หลังจากจำนวน epochs เท่าเดิม ซึ่งดูเหมือน underfitting ค่าเดิมเป็นการประนีประนอมระหว่างความเร็วกับความเสถียร"
+      model_answer: >-
+        ใหญ่ขึ้นสิบเท่า, 0.314: โดยทั่วไป rate ที่ใหญ่เกินไปอาจแกว่งหรือ diverge เหมือนบน $L = w^2$ ด้วย rate ที่สูงกว่า 1 แต่ network ของผมไม่เป็น ผมคาดว่า training loss จะลดลงเร็วมาก ใกล้ 0 และ validation loss จะพลิกขึ้นเร็ว: overfitting ในการรันของผม `val_loss` ต่ำที่สุดที่ epoch 9 คือ 0.0362 และจบที่ 0.1086 เล็กลงสิบเท่า, 0.00314: ก้าวเล็กมาก loss ทั้งสองจึงลดลงช้าและยังลดลงอยู่ที่ epoch 84; training loss จบที่ 0.17 แทนที่จะเป็น 0.055 ค่าเริ่มต้นเป็นการประนีประนอม: เร็วพอสำหรับ 84 epoch โดยมี overfitting เล็กน้อย
       rubric:
-        - "Learning rate ใหญ่: แกว่งหรือ diverge อาจเป็น nan"
-        - "Learning rate เล็ก: ลดลงช้า อาจไม่ converge ภายในจำนวน epochs"
+        - "ใหญ่ขึ้น: training loss ใกล้ 0, validation loss พลิกขึ้นเร็ว (overfitting), ไม่ diverge ในโปรแกรมนี้"
+        - "เล็กลง: ลดลงช้า, loss ยังลดลงอยู่และสูงกว่าอย่างชัดเจนที่ epoch สุดท้าย"
         - "เชื่อม learning rate กับขนาดของก้าว w = w - lr * gradient"
-        - "ทำนายการเปลี่ยนแปลงบนเส้นโค้ง loss ก่อนรัน"
+        - "รู้ว่า divergence เกิดขึ้นได้โดยทั่วไป เช่น บน $L = w^2$ ด้วย rate ที่สูงกว่า 1"
     - id: T22-M02
       prompt: "ทำไมจึงใช้ 24 neurons ต่อ hidden layer? จะเกิดอะไรขึ้นถ้าใช้ 2 neurons หรือ 500?"
-      model_answer: "ขนาดนี้เลือกมาจากการลองค่าตั้งต่าง ๆ แล้วเปรียบเทียบ validation loss ด้วย 2 neurons ต่อ layer network มี capacity น้อยมาก ข้อมูลถูกบีบผ่านตัวเลขสองตัวและอาจ underfit ด้วย 500 จะมี weights หลายแสนตัวสำหรับข้อมูลไม่กี่ร้อยแถว train ช้ากว่าและมีโอกาส overfit มากกว่า validation loss จึงเพิ่มขึ้นเร็วกว่า 24 ให้ capacity เพียงพอในขณะที่ validation loss ยังใกล้เคียง training loss"
+      model_answer: >-
+        24 คือขนาดในตัวอย่างของโจทย์ และผมตรวจมันจากผล validation ขนาดของ layer ควบคุม capacity ดังนั้นโดยทั่วไป 2 neuron อาจ underfit และ 500 อาจ overfit บน dataset นี้ผมวัดมาทั้งสองแบบ ด้วย `--layer 2 2` network มีเพียง 74 parameters แต่ยังได้ validation accuracy 0.9825 เท่ากับ 24 24: สอง class แยกกันได้ง่าย ด้วย `--layer 500 500` มันมี 267002 parameters สำหรับ 455 แถว train ช้าลงมาก และได้ 0.9737; validation loss ต่ำที่สุดที่ epoch 38 คือ 0.0350 และเพิ่มขึ้นเป็น 0.0522 จึง overfit มากขึ้น ดังนั้น 24 ก็เพียงพอแล้ว และการเพิ่ม neuron ไม่ได้ช่วยอะไรตรงนี้
       rubric:
         - "บอกว่าขนาดของ layer ควบคุม capacity"
-        - "เล็กเกินไป: underfitting"
-        - "ใหญ่เกินไป: parameters มาก เสี่ยง overfitting และ train ช้าลง"
+        - "2 neuron: โดยทั่วไปอาจ underfit แต่ที่นี่ได้ validation accuracy เท่ากันคือ 0.9825"
+        - "500 neuron: parameters มากกว่ามาก ช้าลง overfit มากขึ้น accuracy ไม่ดีขึ้น"
         - "การเลือกอธิบายด้วยผล validation ไม่ใช่ด้วย training loss"

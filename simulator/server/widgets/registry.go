@@ -41,11 +41,10 @@ func decode[P any](validate func(*P) error, compute func(P) any) func(*json.Deco
 }
 
 var registry = map[string]runner{
-	"optimizer-race": {[]string{"lr", "steps", "start"}, decode(validateRace, runRace)},
-	"minibatch":      {[]string{"n", "batch_size", "epochs", "seed"}, decode(validateMinibatch, runMinibatch)},
-	"init-lab":       {[]string{"scheme", "fan_in", "hidden", "seed"}, decode(validateInit, runInit)},
-	"normalize":      {[]string{"fit_on"}, decode(validateNormalize, runNormalize)},
-	"split-seed":     {[]string{"seed", "fraction"}, decode(validateSplit, runSplit)},
+	"minibatch":  {[]string{"n", "batch_size", "epochs", "seed"}, decode(validateMinibatch, runMinibatch)},
+	"init-lab":   {[]string{"scheme", "fan_in", "hidden", "seed"}, decode(validateInit, runInit)},
+	"normalize":  {[]string{"fit_on"}, decode(validateNormalize, runNormalize)},
+	"split-seed": {[]string{"seed", "fraction"}, decode(validateSplit, runSplit)},
 }
 
 // IDs lists the registered widget ids, for tests and the catalog.

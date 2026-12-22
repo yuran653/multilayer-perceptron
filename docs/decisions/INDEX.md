@@ -17,6 +17,7 @@ Format: `- Do not <approach>: <one-line reason>. (ADR-NNNN)`
 - Do not add a chart, animation or CSS-in-JS library, a light theme, colors outside `theme.css`, remote fonts, or status shown by color alone: the simulator stays one themable, accessible, offline bundle. (ADR-0006)
 - Do not add a chart, animation or CSS-in-JS library, a light theme, colors outside `theme.css`, remote fonts, or status shown by color alone: the simulator stays one themable, accessible, offline bundle. (ADR-0008)
 - Do not call the LLM without first reserving its worst-case cost against both daily caps, serve over plain HTTP, store raw session ids, or start with a non-loopback bind or group/world-readable secret files: spend and user data stay bounded. (ADR-0007)
+- Do not add bonus topics or widgets to the simulator, show the classes malignant first, or state a number or behavior of the subject or the owner's program without checking it against the subject PDF or a run of the program: the simulator prepares the owner's defense of the mandatory part. (ADR-0009)
 
 ## Log
 
@@ -32,3 +33,4 @@ One row per decision record in this folder. Files are named `ADR-NNNN-<slug>.md`
 | ADR-0006 | Simulator UI: hand-rolled SVG, one dark theme, accessible motion | superseded by ADR-0008 | 2026-12-17 |
 | ADR-0007 | Simulator security hardening and LLM spend reservation | accepted | 2026-12-17 |
 | ADR-0008 | Simulator UI: bento dark tiles, still one dark theme and accessible motion | accepted | 2026-12-17 |
+| ADR-0009 | The simulator teaches the mandatory part with the owner's program | accepted | 2026-12-22 |

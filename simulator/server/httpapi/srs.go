@@ -21,7 +21,11 @@ func (s *server) reviewDue(w http.ResponseWriter, r *http.Request) {
 	}
 	items := []dueItem{}
 	for _, d := range due {
-		items = append(items, dueItem{d.ItemID, s.itemTopic[d.ItemID], d.Due.Format(time.RFC3339)})
+		topicID, ok := s.itemTopic[d.ItemID]
+		if !ok {
+			continue
+		}
+		items = append(items, dueItem{d.ItemID, topicID, d.Due.Format(time.RFC3339)})
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"items": items})
 }

@@ -7,32 +7,42 @@ widget: null
 lesson:
   - type: text
     body: >-
-      The dataset is a CSV file of breast cancer diagnoses from Wisconsin. Each row is one example.
-      It has 32 columns. One is the diagnosis, the label to predict: M (malignant) or B (benign). The
-      features describe characteristics of a cell nucleus of a breast mass, sampled by fine-needle
-      aspiration.
+      The dataset is a CSV file of breast cancer diagnoses from Wisconsin: 569 rows, one per
+      example, and 32 columns, with no header line. One column is the diagnosis, the label to
+      predict: M (malignant) or B (benign). The features describe the cell nuclei of a breast
+      mass, sampled by fine-needle aspiration.
   - type: text
     body: >-
-      Not every other column is a feature. The subject's example prints x_train shape (342, 30):
-      30 features per example. 32 columns minus the label minus one identifier column leaves 30. The
-      ID only names the example; it says nothing about the nucleus, so feeding it to the network
-      would at best add noise and at worst let it learn a meaningless pattern.
+      Not every other column is a feature. The first column is an ID, so 30 are left. The ID only
+      names the example; it says nothing about the nuclei, so feeding it to the network would at
+      best add noise and at worst let it learn a meaningless pattern.
   - type: formula
     body: |-
       32 \text{ columns} - 1 \text{ (diagnosis label)} - 1 \text{ (ID)} = 30 \text{ input features}
   - type: text
     body: >-
-      The subject calls data understanding an important phase and recommends exploring the dataset
-      first: display it with graphs, visualize and manipulate the features. Questions worth answering
-      before training:
+      The 30 features are 10 measurements of the nuclei: radius, texture, perimeter, area,
+      smoothness, compactness, concavity, concave points, symmetry and fractal dimension. Each is
+      given three times: its mean, its standard error, and its "worst" value, which is the mean of
+      the three largest.
+  - type: formula
+    body: |-
+      10 \text{ measurements} \times 3 \text{ (mean, standard error, worst)} = 30 \text{ features}
   - type: text
     body: >-
-      1. How many M and B rows are there? An unbalanced label changes what a good accuracy is.
-      2. What range does each feature have? Very different scales mean the data needs normalizing,
-      which the subject hints at: the data is raw and should be preprocessed.
-      3. Which features separate M from B? Plot each feature's histogram per class.
-      4. Are features strongly correlated with each other? A pair plot or correlation matrix shows it.
-      5. Are there missing or malformed values?
+      The classes are not balanced: 357 benign and 212 malignant. A model that always answers
+      benign is already right for $357 / 569 = 62.7\%$ of the rows. This is the baseline your
+      accuracy must beat.
+  - type: text
+    body: >-
+      The subject calls data understanding an important phase and recommends exploring the dataset
+      first: display it with graphs, visualize and manipulate the features. What your data shows:
+  - type: text
+    body: |-
+      1. Very different ranges: mean area goes from 143.5 to 2501, mean smoothness from 0.053 to 0.163. The data needs normalizing (T17).
+      2. Some features separate M from B well: "worst" concave points averages 0.182 for M and 0.074 for B. A histogram per class shows it.
+      3. Some features repeat each other: radius, perimeter and area have correlations of 0.99.
+      4. No missing values.
   - type: text
     body: >-
       Use the answers in the defense: they justify your preprocessing and help you judge your
@@ -42,7 +52,9 @@ quiz:
     kind: numeric
     prompt: The CSV has 32 columns, including the diagnosis and an ID. How many neurons does the input layer need?
     answer: 30
-    explanation: 32 - 1 label - 1 ID = 30 features, matching `x_train` shape (342, 30) in the subject.
+    explanation: >-
+      32 - 1 label - 1 ID = 30 features. Your program prints `x_train shape : (455, 30)`; the
+      subject's sample shows (342, 30).
   - id: T16-Q02
     kind: mcq
     prompt: What are the possible values of the diagnosis label?
@@ -64,10 +76,10 @@ quiz:
     prompt: Before training, what would you look at in the dataset, and why?
     answer: >-
       The class balance of M and B, because it sets the baseline accuracy of always predicting the
-      majority class. The range and distribution of each feature, because different scales call for
-      normalization. Histograms of each feature split by class, to see which features separate M
-      from B. Correlations between features. Missing or malformed values. Each check guides the
-      preprocessing or the reading of the results.
+      majority class: 62.7% for always benign. The range and distribution of each feature, because
+      different scales call for normalization. Histograms of each feature split by class, to see
+      which features separate M from B. Correlations between features. Missing or malformed
+      values. Each check guides the preprocessing or the reading of the results.
     rubric:
       - "Class balance of M and B, which sets the baseline accuracy of always predicting the majority class"
       - "Range and distribution of each feature, since different scales call for normalization"
@@ -78,40 +90,37 @@ mock_defense:
   - id: T16-M01
     prompt: Describe your dataset. What is a row, what are the columns, what do you predict, and what did exploring it tell you?
     model_answer: >-
-      Each row is one breast mass sample. The CSV has 32 columns: an ID, the diagnosis (M malignant or
-      B benign), which is my label, and 30 features describing the cell nucleus, measured on a
-      sample taken by fine-needle aspiration. I drop the ID and use the 30 features as inputs. Then
-      the student states their own findings, for example: the M/B counts and so the baseline accuracy,
-      that the features have very different ranges so I normalize them, and which features separate the
-      two classes best in per-class histograms.
+      Each of the 569 rows is one breast mass sample. The CSV has 32 columns: an ID, the diagnosis
+      (M malignant or B benign), which is my label, and 30 features describing the cell nuclei,
+      taken by fine-needle aspiration. They are 10 measurements, such as radius, area and concave
+      points, each given as mean, standard error and worst, the mean of the three largest. I drop
+      the ID and use the 30 features as inputs. Exploring it told me three things. There are 357
+      benign and 212 malignant rows, so always answering benign already gives 62.7% accuracy. The
+      ranges are very different, mean area up to 2501 and mean smoothness below 0.17, so I
+      standardize. And worst concave points and worst perimeter separate the two classes best.
     rubric:
       - "Row = one example, label = diagnosis M/B"
       - "32 columns, ID dropped, 30 features as input"
-      - "Says what the features describe (cell nucleus, fine-needle aspiration)"
-      - "Reports at least two concrete exploration results and links them to a decision (normalization, baseline)"
+      - "The features are 10 measurements of cell nuclei, each as mean, standard error and worst"
+      - "Reports at least two concrete exploration results and links them to a decision (normalization, 62.7% baseline)"
 th:
   title: ทำความเข้าใจและสำรวจ dataset (32 คอลัมน์, label M/B)
   lesson:
     - body: >-
-        dataset เป็นไฟล์ CSV ของการวินิจฉัยมะเร็งเต้านมจากรัฐวิสคอนซิน แต่ละแถวคือหนึ่งตัวอย่าง
-        มี 32 คอลัมน์ หนึ่งในนั้นคือ diagnosis ซึ่งเป็น label ที่ต้องทำนาย: M (malignant) หรือ B (benign)
-        ส่วน feature อธิบายลักษณะของนิวเคลียสเซลล์ในก้อนเนื้อที่เต้านม ซึ่งเก็บตัวอย่างด้วยการดูดด้วยเข็มเล็ก
-        (fine-needle aspiration)
+        dataset เป็นไฟล์ CSV ของการวินิจฉัยมะเร็งเต้านมจากรัฐวิสคอนซิน: 569 แถว หนึ่งแถวต่อหนึ่งตัวอย่าง และ 32 คอลัมน์ ไม่มีบรรทัด header หนึ่งคอลัมน์คือ diagnosis ซึ่งเป็น label ที่ต้องทำนาย: M (เนื้อร้าย) หรือ B (เนื้อดี) ส่วน feature อธิบายนิวเคลียสเซลล์ของก้อนเนื้อที่เต้านม ซึ่งเก็บตัวอย่างด้วยการดูดด้วยเข็มเล็ก (fine-needle aspiration)
     - body: >-
-        คอลัมน์ที่เหลือไม่ได้เป็น feature ทั้งหมด ตัวอย่างใน subject พิมพ์ x_train shape (342, 30):
-        30 feature ต่อหนึ่งตัวอย่าง 32 คอลัมน์ ลบ label ลบคอลัมน์ identifier หนึ่งคอลัมน์ เหลือ 30
-        ID เป็นเพียงชื่อของตัวอย่าง ไม่ได้บอกอะไรเกี่ยวกับนิวเคลียสเลย การป้อนมันให้เครือข่ายอย่างดีที่สุด
-        ก็เพิ่มแค่ noise และอย่างแย่ที่สุดอาจทำให้เครือข่ายเรียนรู้รูปแบบที่ไม่มีความหมาย
+        คอลัมน์ที่เหลือไม่ได้เป็น feature ทั้งหมด คอลัมน์แรกคือ ID ดังนั้นจึงเหลือ 30 คอลัมน์ ID เป็นเพียงชื่อของตัวอย่าง ไม่ได้บอกอะไรเกี่ยวกับนิวเคลียสเลย การป้อนมันให้ network อย่างดีที่สุดก็เพิ่มแค่ noise และอย่างแย่ที่สุดอาจทำให้ network เรียนรู้รูปแบบที่ไม่มีความหมาย
     - body: >-
-        Subject เรียกการทำความเข้าใจข้อมูลว่าเป็นเฟสที่สำคัญ และแนะนำให้สำรวจ dataset ก่อน:
-        แสดงด้วยกราฟ มองเห็นภาพ และจัดการ feature คำถามที่ควรตอบก่อนเทรน:
+        30 feature มาจากการวัดนิวเคลียส 10 อย่าง: radius, texture, perimeter, area, smoothness, compactness, concavity, concave points, symmetry และ fractal dimension แต่ละอย่างให้มาสามค่า: mean, standard error และค่า "worst" ซึ่งเป็นค่าเฉลี่ยของสามค่าที่ใหญ่ที่สุด
     - body: >-
-        1. มีแถว M และ B อย่างละกี่แถว label ที่ไม่สมดุลทำให้ค่า accuracy ที่ถือว่าดีเปลี่ยนไป
-        2. แต่ละ feature มีช่วงค่าเท่าใด สเกลที่ต่างกันมากหมายความว่าข้อมูลต้องถูก normalize
-        ซึ่ง subject บอกใบ้ไว้: ข้อมูลเป็น raw และควรผ่านการ preprocess
-        3. feature ใดแยก M จาก B ได้ ให้พล็อต histogram ของแต่ละ feature แยกตามคลาส
-        4. feature มีความสัมพันธ์กันสูงหรือไม่ pair plot หรือ correlation matrix จะแสดงให้เห็น
-        5. มีค่าที่หายไปหรือค่าที่ผิดรูปแบบหรือไม่
+        class ไม่สมดุล: เนื้อดี 357 ตัวอย่าง และเนื้อร้าย 212 ตัวอย่าง โมเดลที่ตอบว่าเนื้อดีเสมอจะถูกอยู่แล้วสำหรับ $357 / 569 = 62.7\%$ ของแถวทั้งหมด นี่คือ baseline ที่ accuracy ของคุณต้องเอาชนะ
+    - body: >-
+        subject เรียกการทำความเข้าใจข้อมูลว่าเป็นเฟสที่สำคัญ และแนะนำให้สำรวจ dataset ก่อน: แสดงด้วยกราฟ มองเห็นภาพ และจัดการ feature สิ่งที่ข้อมูลของคุณแสดงให้เห็น:
+    - body: |-
+        1. ช่วงค่าต่างกันมาก: mean area อยู่ตั้งแต่ 143.5 ถึง 2501 ส่วน mean smoothness อยู่ตั้งแต่ 0.053 ถึง 0.163 ข้อมูลต้องถูก normalize (T17)
+        2. บาง feature แยก M จาก B ได้ดี: "worst" concave points มีค่าเฉลี่ย 0.182 สำหรับ M และ 0.074 สำหรับ B histogram แยกตาม class จะแสดงให้เห็น
+        3. บาง feature ซ้ำซ้อนกัน: radius, perimeter และ area มี correlation 0.99
+        4. ไม่มีค่าที่หายไป
     - body: >-
         ใช้คำตอบเหล่านี้ตอนป้องกันงาน (defense): คำตอบช่วยอธิบายเหตุผลของ preprocessing ของคุณ
         และช่วยให้คุณประเมิน learning curve และ accuracy สุดท้ายได้
@@ -119,7 +128,8 @@ th:
     - id: T16-Q01
       prompt: CSV มี 32 คอลัมน์ รวม diagnosis และ ID ด้วย input layer ต้องมีกี่ neuron
       answer: 30
-      explanation: 32 - 1 label - 1 ID = 30 feature ตรงกับ `x_train` shape (342, 30) ใน subject
+      explanation: >-
+        32 - 1 label - 1 ID = 30 feature โปรแกรมของคุณพิมพ์ `x_train shape : (455, 30)` ส่วนตัวอย่างของ subject แสดง (342, 30)
     - id: T16-Q02
       prompt: label diagnosis มีค่าที่เป็นไปได้อะไรบ้าง
       choices: ["M หรือ B", "0 หรือ 1", "ค่าระหว่าง 0 และ 1", "1 ถึง 30"]
@@ -137,10 +147,7 @@ th:
     - id: T16-Q04
       prompt: ก่อนเทรน คุณจะดูอะไรใน dataset และเพราะอะไร
       answer: >-
-        class balance ของ M และ B เพราะมันกำหนด baseline accuracy ของการทำนายคลาสส่วนใหญ่เสมอ
-        ช่วงค่าและการกระจายของแต่ละ feature เพราะสเกลที่ต่างกันต้องใช้ normalization
-        histogram ของแต่ละ feature แยกตามคลาส เพื่อดูว่า feature ใดแยก M จาก B ได้ ความสัมพันธ์ระหว่าง feature
-        ค่าที่หายไปหรือผิดรูปแบบ การตรวจสอบแต่ละอย่างเป็นแนวทางให้ preprocessing หรือการอ่านผลลัพธ์
+        class balance ของ M และ B เพราะมันกำหนด baseline accuracy ของการทำนายคลาสส่วนใหญ่เสมอ: 62.7% สำหรับการตอบเนื้อดีเสมอ ช่วงค่าและการกระจายของแต่ละ feature เพราะสเกลที่ต่างกันต้องใช้ normalization histogram ของแต่ละ feature แยกตาม class เพื่อดูว่า feature ใดแยก M จาก B ได้ ความสัมพันธ์ระหว่าง feature ค่าที่หายไปหรือผิดรูปแบบ การตรวจสอบแต่ละอย่างเป็นแนวทางให้ preprocessing หรือการอ่านผลลัพธ์
       rubric:
         - "class balance ของ M และ B ซึ่งกำหนด baseline accuracy ของการทำนายคลาสส่วนใหญ่เสมอ"
         - "ช่วงค่าและการกระจายของแต่ละ feature เนื่องจากสเกลที่ต่างกันต้องใช้ normalization"
@@ -151,13 +158,9 @@ th:
     - id: T16-M01
       prompt: อธิบาย dataset ของคุณ แถวคืออะไร คอลัมน์มีอะไรบ้าง คุณทำนายอะไร และการสำรวจบอกอะไรคุณ
       model_answer: >-
-        แต่ละแถวคือตัวอย่างก้อนเนื้อที่เต้านมหนึ่งตัวอย่าง CSV มี 32 คอลัมน์: ID, diagnosis (M malignant
-        หรือ B benign) ซึ่งเป็น label ของผม และ 30 feature ที่อธิบายนิวเคลียสเซลล์ ซึ่งวัดจากตัวอย่างที่เก็บ
-        ด้วยการดูดด้วยเข็มเล็ก (fine-needle aspiration) ผมตัด ID ทิ้งและใช้ 30 feature เป็น input
-        จากนั้นนักเรียนระบุสิ่งที่ตัวเองค้นพบ เช่น จำนวน M/B และ baseline accuracy
-        ว่า feature มีช่วงค่าต่างกันมากผมจึง normalize และ feature ใดแยกสองคลาสได้ดีที่สุดใน histogram แยกตามคลาส
+        แต่ละแถวจาก 569 แถวคือตัวอย่างก้อนเนื้อที่เต้านมหนึ่งตัวอย่าง CSV มี 32 คอลัมน์: ID, diagnosis (M เนื้อร้าย หรือ B เนื้อดี) ซึ่งเป็น label ของผม และ 30 feature ที่อธิบายนิวเคลียสเซลล์ ซึ่งเก็บด้วยการดูดด้วยเข็มเล็ก (fine-needle aspiration) มันคือการวัด 10 อย่าง เช่น radius, area และ concave points แต่ละอย่างให้มาเป็น mean, standard error และ worst ซึ่งเป็นค่าเฉลี่ยของสามค่าที่ใหญ่ที่สุด ผมตัด ID ทิ้งและใช้ 30 feature เป็น input การสำรวจข้อมูลบอกผมสามอย่าง มีแถวเนื้อดี 357 แถว และเนื้อร้าย 212 แถว ดังนั้นการตอบเนื้อดีเสมอได้ accuracy 62.7% อยู่แล้ว ช่วงค่าต่างกันมาก mean area สูงถึง 2501 ส่วน mean smoothness ต่ำกว่า 0.17 ผมจึง standardize และ worst concave points กับ worst perimeter แยกสอง class ได้ดีที่สุด
       rubric:
         - "แถว = หนึ่งตัวอย่าง, label = diagnosis M/B"
         - "32 คอลัมน์ ตัด ID ทิ้ง ใช้ 30 feature เป็น input"
-        - "บอกว่า feature อธิบายอะไร (นิวเคลียสเซลล์, fine-needle aspiration)"
-        - "รายงานผลการสำรวจที่เป็นรูปธรรมอย่างน้อยสองข้อและเชื่อมโยงกับการตัดสินใจ (normalization, baseline)"
+        - "feature คือการวัดนิวเคลียสเซลล์ 10 อย่าง แต่ละอย่างเป็น mean, standard error และ worst"
+        - "รายงานผลการสำรวจที่เป็นรูปธรรมอย่างน้อยสองข้อและเชื่อมโยงกับการตัดสินใจ (normalization, baseline 62.7%)"

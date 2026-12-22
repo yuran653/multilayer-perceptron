@@ -1,17 +1,17 @@
 id: T23
 title: "Prediction phase and BCE evaluation (log(0) clipping)"
-prereqs: [T09, T10]
+prereqs: [T09, T10, T17, T25]
 depth: 3
 subject_ref: [IV.4]
 widget: forward-pass
 lesson:
   - type: text
     body: >-
-      The prediction program loads the weights learned in training, loads a dataset,
-      predicts on it, then evaluates the result with the binary cross-entropy error
-      function (IV.4). In practice: load the model, apply the same preprocessing as
-      in training (with the statistics computed on the training set), run a forward
-      pass, read the softmax outputs, compute $E$.
+      The subject's prediction program loads the weights learned in training, loads a dataset,
+      predicts on it, then evaluates the result with the binary cross-entropy error function
+      (IV.4). In practice: load the model, apply the same preprocessing as in training (with the
+      statistics computed on the training set), run a forward pass, read the softmax outputs,
+      compute $E$.
   - type: widget
     body: forward-pass
   - type: widget
@@ -21,10 +21,10 @@ lesson:
       E = -\frac{1}{N} \sum_{n=1}^{N} \left[ y_n \log p_n + (1 - y_n) \log(1 - p_n) \right]
   - type: text
     body: >-
-      $y_n = 1$ if sample $n$ is M and 0 if it is B. $p_n$ is the probability the network
-      gives to M: the softmax output of the M neuron. With two softmax outputs,
-      $p(B) = 1 - p(M)$, so each sample contributes $-\log$ of the probability given to
-      its true class. $\log$ is the natural logarithm.
+      $y_n = 1$ if sample $n$ is M and 0 if it is B. $p_n$ is the probability the network gives to
+      M: the second softmax output, `p[:, 1]` in your code. With two softmax outputs, $p(B) = 1 -
+      p(M)$, so each sample contributes $-\log$ of the probability given to its true class. $\log$
+      is the natural logarithm.
   - type: text
     body: >-
       Worked example, $N = 3$: $y = (1, 0, 1)$, $p = (0.9, 0.2, 0.6)$. Terms:
@@ -32,22 +32,23 @@ lesson:
       Sum 0.839, $E = 0.839 / 3 = 0.280$.
   - type: text
     body: >-
-      Reading $E$: 0 is perfect, 0.693 is a model that always outputs 0.5, and one
-      confident mistake is expensive: $p = 0.01$ for a true M costs $-\ln 0.01 = 4.605$
-      on its own. Lower is better, there is no upper bound.
+      Reading $E$: 0 is perfect, 0.693 is a model that always outputs 0.5, and one confident
+      mistake is expensive: $p = 0.01$ for a true M costs $-\ln 0.01 = 4.605$ on its own. Lower is
+      better. On your validation file the program prints `binary cross-entropy: 0.0458 - accuracy:
+      0.9825`.
   - type: text
     body: >-
-      Clipping: if $p_n$ is exactly 0 or 1 for the wrong class, $\log(0)$ is minus
-      infinity and $E$ becomes inf or nan. Clip $p$ to $[\varepsilon, 1 - \varepsilon]$ before the log,
-      with a small $\varepsilon$ such as $10^{-15}$ or $10^{-7}$. The result changes only for extreme
-      predictions.
+      Clipping: if $p_n$ is exactly 0 or 1 for the wrong class, $\log(0)$ is minus infinity and
+      $E$ becomes inf or nan. Clip $p$ to $[\varepsilon, 1 - \varepsilon]$ before the log; your
+      program uses $\varepsilon = 10^{-12}$. The result changes only for extreme predictions, and
+      one row then costs at most $-\ln 10^{-12} = 27.6$.
   - type: formula
     body: |-
       p_n \leftarrow \min(\max(p_n, \varepsilon), 1 - \varepsilon)
   - type: text
     body: >-
-      This $E$ is the same number as categorical cross-entropy over the two softmax
-      outputs, so the training loss and the prediction score can be compared.
+      This $E$ is the same number as categorical cross-entropy over the two softmax outputs. That
+      is why 0.0458 is also the last val_loss your training printed: same weights, same rows.
 quiz:
   - id: T23-Q01
     kind: numeric
@@ -66,7 +67,9 @@ quiz:
     explanation: "Every term is -ln 0.5 = 0.6931, whatever the label."
   - id: T23-Q04
     kind: mcq
-    prompt: "The softmax outputs are (M neuron: 0.7, B neuron: 0.3) and the true label is B. Which value is $p_n$, and what is the sample's term?"
+    prompt: >-
+      The softmax outputs are (B neuron: 0.3, M neuron: 0.7) and the true label is B. Which value
+      is $p_n$, and what is the sample's term?
     choices:
       - "$p_n = 0.7$, term = $-\\ln(1 - 0.7) = 1.204$"
       - "$p_n = 0.3$, term = $-\\ln 0.3 = 1.204$"
@@ -97,7 +100,12 @@ quiz:
   - id: T23-Q07
     kind: free-text
     prompt: "List, in order, what your prediction program does from start to the printed result."
-    answer: "Load the saved model (topology and weights, plus preprocessing statistics); load the dataset to predict; drop the non-feature columns and encode the labels (M = 1, B = 0); normalise features with the training statistics; forward pass through all layers to the softmax; take p(M) per row and the predicted class by argmax; clip p and compute the BCE E; print E (and optionally accuracy)."
+    answer: >-
+      Load the saved model (topology and weights, plus preprocessing statistics); load the dataset
+      to predict; drop the non-feature columns and encode the labels (M = 1, B = 0); normalise
+      features with the training statistics; forward pass through all layers to the softmax; take
+      p(M), the second output, per row and the predicted class by argmax; clip p and compute the
+      BCE E; print E and the accuracy.
     rubric:
       - "Loads the saved model (topology, weights, preprocessing statistics) and the dataset to predict"
       - "Drops the non-feature columns, encodes the labels (M = 1, B = 0) and normalises the features with the training statistics"
@@ -108,15 +116,25 @@ quiz:
 mock_defense:
   - id: T23-M01
     prompt: "Run your prediction program and explain the number it prints."
-    model_answer: "It prints the binary cross-entropy from the subject: the mean over the samples of minus the log of the probability my network gave to the true class. $p_n$ is the softmax output of the M neuron and $y_n$ is 1 for M, 0 for B. A value like 0.08 means the true class typically gets high probability; 0.693 would mean no better than a 50/50 guess, and confident mistakes push it up strongly because $-\\log$ grows fast near 0."
+    model_answer: >-
+      It prints the binary cross-entropy from the subject, and the accuracy: 0.0458 and 0.9825 on
+      my validation file. The first number is the mean over the samples of minus the log of the
+      probability my network gave to the true class. $p_n$ is the softmax output of the M neuron,
+      my second output, and $y_n$ is 1 for M, 0 for B. 0.0458 means the true class typically gets
+      a probability around 0.95; 0.693 is what constant 0.5 outputs would score, and confident
+      mistakes push it up strongly because $-\log$ grows fast near 0. It equals the `val_loss` of
+      my last epoch, because it is the same loss on the same rows.
     rubric:
       - "Writes or states the BCE formula from IV.4"
       - "Says $p_n$ is the M softmax output and $y_n$ is 1 for M, 0 for B"
-      - "Interprets the value: 0 perfect, 0.693 chance level, lower is better"
+      - "Interprets the value: 0 perfect, 0.693 for constant 0.5 outputs, lower is better"
       - "Notes that confident wrong predictions dominate the error"
   - id: T23-M02
     prompt: "What happens in your code if the network outputs exactly 0 for the true class?"
-    model_answer: "Without protection, log(0) is minus infinity and E becomes inf, or nan if 0 * log(0) appears. I clip p to [eps, 1 - eps] with a small eps before the log, so the term is large but finite, about -ln(1e-15) = 34.5 for eps 1e-15."
+    model_answer: >-
+      Without protection, log(0) is minus infinity and E becomes inf, or nan if 0 * log(0)
+      appears. I clip p to [1e-12, 1 - 1e-12] before the log, so the term is large but finite, at
+      most -ln(1e-12) = 27.6 for one row.
     rubric:
       - "Identifies log(0) as minus infinity, E becomes inf or nan"
       - "Clips p to [eps, 1 - eps] before the log"
@@ -125,31 +143,19 @@ th:
   title: "ขั้น prediction และการประเมินด้วย BCE (การ clip log(0))"
   lesson:
     - body: >-
-        โปรแกรม prediction โหลด weights ที่เรียนรู้ในขั้น training โหลด dataset ทำนายผลบน dataset นั้น
-        แล้วประเมินผลด้วย error function แบบ binary cross-entropy (IV.4) ในทางปฏิบัติคือ:
-        โหลดโมเดล, ทำ preprocessing แบบเดียวกับตอน training (ด้วยค่าสถิติที่คำนวณจาก
-        training set), รัน forward pass, อ่านผลลัพธ์ softmax, แล้วคำนวณ $E$
+        โปรแกรม prediction ของโจทย์โหลด weights ที่เรียนรู้ในขั้น training โหลด dataset ทำนายผลบน dataset นั้น แล้วประเมินผลด้วย error function แบบ binary cross-entropy (IV.4) ในทางปฏิบัติคือ: โหลดโมเดล, ทำ preprocessing แบบเดียวกับตอน training (ด้วยค่าสถิติที่คำนวณจาก training set), รัน forward pass, อ่านผลลัพธ์ softmax, แล้วคำนวณ $E$
     - body: >-
-        $y_n = 1$ ถ้า sample $n$ เป็น M และ 0 ถ้าเป็น B ส่วน $p_n$ คือความน่าจะเป็นที่ network
-        ให้กับ M: เอาต์พุต softmax ของ neuron M เมื่อมีเอาต์พุต softmax สองตัว
-        $p(B) = 1 - p(M)$ ดังนั้นแต่ละ sample จึงมีส่วนร่วมเท่ากับ $-\log$ ของความน่าจะเป็นที่ให้กับ
-        class จริงของมัน $\log$ คือ natural logarithm
+        $y_n = 1$ ถ้า sample $n$ เป็น M และ 0 ถ้าเป็น B ส่วน $p_n$ คือความน่าจะเป็นที่ network ให้กับ M: เอาต์พุต softmax ตัวที่สอง `p[:, 1]` ในโค้ดของคุณ เมื่อมีเอาต์พุต softmax สองตัว $p(B) = 1 - p(M)$ ดังนั้นแต่ละ sample จึงมีส่วนร่วมเท่ากับ $-\log$ ของความน่าจะเป็นที่ให้กับ class จริงของมัน $\log$ คือ natural logarithm
     - body: >-
         ตัวอย่างการคำนวณ, $N = 3$: $y = (1, 0, 1)$, $p = (0.9, 0.2, 0.6)$ แต่ละพจน์:
         $-\ln 0.9 = 0.105$, $-\ln(1 - 0.2) = -\ln 0.8 = 0.223$, $-\ln 0.6 = 0.511$
         ผลรวม 0.839, $E = 0.839 / 3 = 0.280$
     - body: >-
-        การอ่านค่า $E$: 0 คือสมบูรณ์แบบ, 0.693 คือโมเดลที่ให้เอาต์พุต 0.5 เสมอ และความผิดพลาดที่มั่นใจเพียงครั้งเดียวก็แพง:
-        $p = 0.01$ สำหรับ M ที่เป็นจริงให้ค่า $-\ln 0.01 = 4.605$
-        เพียงลำพัง ยิ่งต่ำยิ่งดี และไม่มีขอบเขตบน
+        การอ่านค่า $E$: 0 คือสมบูรณ์แบบ, 0.693 คือโมเดลที่ให้เอาต์พุต 0.5 เสมอ และความผิดพลาดที่มั่นใจเพียงครั้งเดียวก็แพง: $p = 0.01$ สำหรับ M ที่เป็นจริงให้ค่า $-\ln 0.01 = 4.605$ เพียงลำพัง ยิ่งต่ำยิ่งดี บนไฟล์ validation ของคุณ โปรแกรมพิมพ์ `binary cross-entropy: 0.0458 - accuracy: 0.9825`
     - body: >-
-        Clipping: ถ้า $p_n$ เป็น 0 หรือ 1 พอดีสำหรับ class ที่ผิด, $\log(0)$ คือลบอนันต์ และ $E$
-        จะกลายเป็น inf หรือ nan ให้ clip $p$ ไปที่ $[\varepsilon, 1 - \varepsilon]$ ก่อนทำ log
-        โดยใช้ $\varepsilon$ ค่าเล็ก ๆ เช่น $10^{-15}$ หรือ $10^{-7}$ ผลลัพธ์จะเปลี่ยนเฉพาะกับ
-        การทำนายที่สุดโต่งเท่านั้น
+        Clipping: ถ้า $p_n$ เป็น 0 หรือ 1 พอดีสำหรับ class ที่ผิด, $\log(0)$ คือลบอนันต์ และ $E$ จะกลายเป็น inf หรือ nan ให้ clip $p$ ไปที่ $[\varepsilon, 1 - \varepsilon]$ ก่อนทำ log; โปรแกรมของคุณใช้ $\varepsilon = 10^{-12}$ ผลลัพธ์จะเปลี่ยนเฉพาะกับการทำนายที่สุดโต่งเท่านั้น และหนึ่งแถวจึงมีค่าไม่เกิน $-\ln 10^{-12} = 27.6$
     - body: >-
-        $E$ นี้เป็นตัวเลขเดียวกับ categorical cross-entropy บนเอาต์พุต softmax สองตัว
-        ดังนั้นจึงเปรียบเทียบ training loss กับคะแนน prediction ได้
+        $E$ นี้เป็นตัวเลขเดียวกับ categorical cross-entropy บนเอาต์พุต softmax สองตัว นั่นคือเหตุผลที่ 0.0458 เป็น val_loss สุดท้ายที่ training ของคุณพิมพ์ด้วย: weight เดียวกัน แถวเดียวกัน
   quiz:
     - id: T23-Q01
       prompt: "คำนวณ E สำหรับสอง sample: y = (1, 0), p(M) = (0.8, 0.3) ใช้ natural log ปัดเศษเป็นทศนิยม 3 ตำแหน่ง"
@@ -164,7 +170,8 @@ th:
       answer: 0.693
       explanation: "ทุกพจน์คือ -ln 0.5 = 0.6931 ไม่ว่า label จะเป็นอะไร"
     - id: T23-Q04
-      prompt: "เอาต์พุต softmax คือ (neuron M: 0.7, neuron B: 0.3) และ label จริงคือ B ค่าใดคือ $p_n$ และพจน์ของ sample นี้คือเท่าไร?"
+      prompt: >-
+        เอาต์พุต softmax คือ (neuron B: 0.3, neuron M: 0.7) และ label จริงคือ B ค่าใดคือ $p_n$ และพจน์ของ sample นี้คือเท่าไร?
       choices:
         - "$p_n = 0.7$, พจน์ = $-\\ln(1 - 0.7) = 1.204$"
         - "$p_n = 0.3$, พจน์ = $-\\ln 0.3 = 1.204$"
@@ -192,7 +199,8 @@ th:
       explanation: "weights ถูกเรียนรู้จากข้อมูลที่ scale ด้วยค่าสถิติของ training; ข้อมูลใหม่ต้อง scale แบบเดียวกัน"
     - id: T23-Q07
       prompt: "ระบุตามลำดับว่าโปรแกรม prediction ของคุณทำอะไรบ้างตั้งแต่เริ่มจนถึงผลลัพธ์ที่พิมพ์ออกมา"
-      answer: "โหลดโมเดลที่บันทึกไว้ (topology และ weights รวมถึงค่าสถิติสำหรับ preprocessing); โหลด dataset ที่จะทำนาย; ตัดคอลัมน์ที่ไม่ใช่ feature ออกและเข้ารหัส label (M = 1, B = 0); normalise features ด้วยค่าสถิติของ training; forward pass ผ่านทุก layer จนถึง softmax; เอา p(M) ต่อแถวและ class ที่ทำนายด้วย argmax; clip p แล้วคำนวณ BCE E; พิมพ์ E (และ accuracy ถ้าต้องการ)"
+      answer: >-
+        โหลดโมเดลที่บันทึกไว้ (topology และ weights รวมถึงค่าสถิติสำหรับ preprocessing); โหลด dataset ที่จะทำนาย; ตัดคอลัมน์ที่ไม่ใช่ feature ออกและเข้ารหัส label (M = 1, B = 0); normalise features ด้วยค่าสถิติของ training; forward pass ผ่านทุก layer จนถึง softmax; เอา p(M) ซึ่งเป็น output ตัวที่สองต่อแถว และ class ที่ทำนายด้วย argmax; clip p แล้วคำนวณ BCE E; พิมพ์ E และ accuracy
       rubric:
         - "โหลดโมเดลที่บันทึกไว้ (topology, weights, ค่าสถิติสำหรับ preprocessing) และ dataset ที่จะทำนาย"
         - "ตัดคอลัมน์ที่ไม่ใช่ feature ออก เข้ารหัส label (M = 1, B = 0) และ normalise features ด้วยค่าสถิติของ training"
@@ -203,15 +211,17 @@ th:
   mock_defense:
     - id: T23-M01
       prompt: "รันโปรแกรม prediction ของคุณและอธิบายตัวเลขที่มันพิมพ์ออกมา"
-      model_answer: "มันพิมพ์ binary cross-entropy ตามโจทย์: ค่าเฉลี่ยบน samples ของลบ log ของความน่าจะเป็นที่ network ของผมให้กับ class จริง $p_n$ คือเอาต์พุต softmax ของ neuron M และ $y_n$ เป็น 1 สำหรับ M, 0 สำหรับ B ค่าอย่าง 0.08 หมายความว่า class จริงมักได้ความน่าจะเป็นสูง; 0.693 หมายถึงไม่ดีไปกว่าการเดา 50/50 และความผิดพลาดที่มั่นใจจะดันค่าขึ้นอย่างแรงเพราะ $-\\log$ โตเร็วเมื่อเข้าใกล้ 0"
+      model_answer: >-
+        มันพิมพ์ binary cross-entropy ตามโจทย์และ accuracy: 0.0458 และ 0.9825 บนไฟล์ validation ของผม ตัวเลขแรกคือค่าเฉลี่ยบน samples ของลบ log ของความน่าจะเป็นที่ network ของผมให้กับ class จริง $p_n$ คือเอาต์พุต softmax ของ neuron M ซึ่งเป็น output ตัวที่สองของผม และ $y_n$ เป็น 1 สำหรับ M, 0 สำหรับ B ค่า 0.0458 หมายความว่า class จริงมักได้ความน่าจะเป็นราว 0.95; 0.693 คือคะแนนของ output ที่คงที่ 0.5 และความผิดพลาดที่มั่นใจจะดันค่าขึ้นอย่างแรงเพราะ $-\log$ โตเร็วเมื่อเข้าใกล้ 0 มันเท่ากับ `val_loss` ของ epoch สุดท้ายของผม เพราะเป็น loss เดียวกันบนแถวเดียวกัน
       rubric:
         - "เขียนหรือกล่าวสูตร BCE จาก IV.4"
         - "บอกว่า $p_n$ คือเอาต์พุต softmax ของ M และ $y_n$ เป็น 1 สำหรับ M, 0 สำหรับ B"
-        - "ตีความค่า: 0 สมบูรณ์แบบ, 0.693 คือระดับเดา, ยิ่งต่ำยิ่งดี"
+        - "ตีความค่า: 0 สมบูรณ์แบบ, 0.693 สำหรับ output ที่คงที่ 0.5, ยิ่งต่ำยิ่งดี"
         - "ระบุว่าการทำนายผิดอย่างมั่นใจครอบงำค่า error"
     - id: T23-M02
       prompt: "จะเกิดอะไรขึ้นในโค้ดของคุณถ้า network ให้เอาต์พุตเป็น 0 พอดีสำหรับ class จริง?"
-      model_answer: "ถ้าไม่มีการป้องกัน log(0) คือลบอนันต์ และ E จะกลายเป็น inf หรือ nan ถ้ามี 0 * log(0) ผม clip p ไปที่ [eps, 1 - eps] ด้วย eps ค่าเล็ก ๆ ก่อนทำ log พจน์จึงใหญ่แต่เป็นค่าจำกัด ประมาณ -ln(1e-15) = 34.5 สำหรับ eps 1e-15"
+      model_answer: >-
+        ถ้าไม่มีการป้องกัน log(0) คือลบอนันต์ และ E จะกลายเป็น inf หรือ nan ถ้ามี 0 * log(0) ผม clip p ไปที่ [1e-12, 1 - 1e-12] ก่อนทำ log พจน์จึงใหญ่แต่เป็นค่าจำกัด ไม่เกิน -ln(1e-12) = 27.6 สำหรับหนึ่งแถว
       rubric:
         - "ระบุว่า log(0) เป็นลบอนันต์ E กลายเป็น inf หรือ nan"
         - "Clip p ไปที่ [eps, 1 - eps] ก่อนทำ log"

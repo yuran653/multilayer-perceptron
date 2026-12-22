@@ -256,6 +256,10 @@ func (m *Mock) load(st *store.Store, userID, session int64) (View, []attempt, er
 		return View{}, nil, err
 	}
 	defer rows.Close()
+	known := make(map[string]bool, len(m.Questions))
+	for _, q := range m.Questions {
+		known[q.ID] = true
+	}
 	var atts []attempt
 	byItem := map[string][]attempt{}
 	for rows.Next() {
@@ -263,6 +267,9 @@ func (m *Mock) load(st *store.Store, userID, session int64) (View, []attempt, er
 		var user, llmPts sql.NullString
 		if err := rows.Scan(&a.id, &a.item, &user, &llmPts, &a.feedback); err != nil {
 			return View{}, nil, err
+		}
+		if !known[a.item] {
+			continue
 		}
 		if llmPts.Valid {
 			json.Unmarshal([]byte(llmPts.String), &a.llmPoints)

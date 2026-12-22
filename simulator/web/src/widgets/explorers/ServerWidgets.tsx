@@ -1,13 +1,10 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { runWidget } from "../../api/widgets";
-import { dashed, line, Plot, scale, solid, type Pt } from "../../figures/Figures";
 import { useT } from "../../i18n";
 
-export const SERVER_IDS = ["optimizer-race", "minibatch", "init-lab", "normalize", "split-seed"] as const;
+export const SERVER_IDS = ["minibatch", "init-lab", "normalize", "split-seed"] as const;
 export type ServerId = (typeof SERVER_IDS)[number];
 
-type Path = { w: [number, number][]; loss: number[] };
-type Race = { sgd: Path; momentum: Path; adam: Path };
 type Minibatch = { batches_per_epoch: number; last_batch_size: number; updates: number; first_epoch: number[][] };
 type Init = { weights: number[][]; activations: number[]; deltas: number[]; symmetric: boolean };
 type Norm = {
@@ -54,29 +51,6 @@ function Shell({ id, title, error, readout, children }: { id: string; title: str
       <p className="ex-readout" aria-live="polite">{readout || t.exWait}</p>
       <p className="ex-note">{t.exIllustrative}</p>
     </section>
-  );
-}
-
-function OptimizerRace() {
-  const t = useT();
-  const [lr, setLr] = useState(0.05);
-  const [steps, setSteps] = useState(30);
-  const { data, error } = useRun<Race>("optimizer-race", { lr, steps, start: [2, 1] });
-  const xs: Pt = [-1, 3], ys: Pt = [-1.5, 1.5], s = scale(xs, ys);
-  const last = (p: Path) => p.loss[p.loss.length - 1].toExponential(2);
-  const readout = data ? `${t.exLoss}: SGD ${last(data.sgd)}, momentum ${last(data.momentum)}, Adam ${last(data.adam)}` : "";
-  return (
-    <Shell id="optimizer-race" title={t.exRace} error={error} readout={readout}>
-      {data && (
-        <Plot label={`${t.exRace}: SGD, momentum, Adam on L = 0.5 (w1² + 10 w2²). ${readout}`} s={s} xs={xs} ys={ys} xLabel="w1" yLabel="w2">
-          <path d={line(data.sgd.w, s)} style={solid("--accent")} />
-          <path d={line(data.momentum.w, s)} style={dashed("--w-neg")} />
-          <path d={line(data.adam.w, s)} style={solid("--ok")} />
-        </Plot>
-      )}
-      <Num label={t.wgLr} min={0.01} max={0.2} step={0.01} value={lr} set={setLr} />
-      <Num label={t.exSteps} min={5} max={100} step={5} value={steps} set={setSteps} />
-    </Shell>
   );
 }
 
@@ -177,7 +151,7 @@ function SplitWidget() {
 }
 
 const COMPONENTS: Record<ServerId, () => ReactNode> = {
-  "optimizer-race": OptimizerRace, minibatch: MinibatchWidget, "init-lab": InitLab, normalize: NormalizeWidget, "split-seed": SplitWidget,
+  minibatch: MinibatchWidget, "init-lab": InitLab, normalize: NormalizeWidget, "split-seed": SplitWidget,
 };
 export const isServerWidget = (id: string): id is ServerId => Object.hasOwn(COMPONENTS, id);
 export function ServerWidget({ id }: { id: ServerId }) {

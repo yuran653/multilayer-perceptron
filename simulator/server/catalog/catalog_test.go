@@ -36,8 +36,8 @@ func TestContentValid(t *testing.T) {
 	if err != nil {
 		t.Fatalf("shipped content:\n%v", err)
 	}
-	if len(c.Topics) != 28 || len(c.Route) != 28 {
-		t.Fatalf("%d topics, %d route entries; want 28", len(c.Topics), len(c.Route))
+	if len(c.Topics) != 26 || len(c.Route) != 26 {
+		t.Fatalf("%d topics, %d route entries; want 26", len(c.Topics), len(c.Route))
 	}
 }
 
@@ -102,7 +102,7 @@ func TestInvalidContentRejected(t *testing.T) {
 	}
 }
 
-// R-sim-route-01.c: route.yaml lists each of the 28 topics once, each after its prereqs.
+// R-sim-route-01.c: route.yaml lists each of the 26 topics once, in the exact order, each after its prereqs.
 func TestRouteOrder(t *testing.T) {
 	route, err := ReadRoute(content.FS)
 	if err != nil {
@@ -111,13 +111,19 @@ func TestRouteOrder(t *testing.T) {
 	if err := CheckRouteOrder(route); err != nil {
 		t.Fatal(err)
 	}
-	files, _ := fs.Glob(content.FS, "topics/*.yaml")
+	wantOrder := strings.Fields("T01 T02 T03 T04 T26 T16 T05 T06 T07 T08 T09 T10 T11 T12 T13 T14 T15 T18 T17 T19 T20 T22 T21 T25 T23 T24")
+	var gotOrder []string
 	var listed []string
 	for _, e := range route {
+		gotOrder = append(gotOrder, e.ID)
 		listed = append(listed, "topics/"+e.ID+".yaml")
 	}
+	if !slices.Equal(gotOrder, wantOrder) {
+		t.Fatalf("route order %v;\nwant        %v", gotOrder, wantOrder)
+	}
+	files, _ := fs.Glob(content.FS, "topics/*.yaml")
 	slices.Sort(listed)
-	if len(route) != 28 || !slices.Equal(listed, files) {
+	if len(route) != 26 || !slices.Equal(listed, files) {
 		t.Fatalf("route lists %v; topic files are %v", listed, files)
 	}
 	bad := []RouteEntry{{ID: "T02", Prereqs: []string{"T01"}}, {ID: "T01"}}
@@ -133,7 +139,7 @@ var inlineOnly = []string{"activation-explorer", "softmax-lab", "bce-curve", "gd
 // R-sim-widgets-04.a
 func TestExplorerWidgetsPlaced(t *testing.T) {
 	want := map[string][]string{"activation-explorer": {"T06", "T15"}, "softmax-lab": {"T09"}, "bce-curve": {"T10", "T23"},
-		"learning-curves": {"T19", "T28"}, "fit-lab": {"T20"}, "threshold-lab": {"T21"}, "gd-lab": {"T12", "T22"}}
+		"learning-curves": {"T19"}, "fit-lab": {"T20"}, "threshold-lab": {"T21"}, "gd-lab": {"T12", "T22"}}
 	got := map[string][]string{}
 	files, _ := fs.Glob(content.FS, "topics/*.yaml")
 	for _, f := range files {
@@ -162,14 +168,14 @@ func TestExplorerWidgetsPlaced(t *testing.T) {
 	}
 }
 
-// R-sim-widgets-05.i (T13, T14, T17, T18, T27 name their server widgets)
+// R-sim-widgets-05.i (T13, T14, T17, T18 name their server widgets)
 func TestWidgetIdsKnown(t *testing.T) {
 	want := map[string]string{"T05": "forward-pass", "T06": "forward-pass", "T07": "forward-pass",
 		"T08": "forward-pass", "T09": "forward-pass", "T10": "forward-pass",
 		"T11": "backward-pass", "T12": "weight-update", "T15": "forward-pass",
 		"T22": "weight-update", "T23": "forward-pass", "T19": "learning-curves", "T20": "fit-lab",
-		"T21": "threshold-lab", "T28": "learning-curves", "T13": "minibatch", "T14": "init-lab",
-		"T17": "normalize", "T18": "split-seed", "T27": "optimizer-race"}
+		"T21": "threshold-lab", "T13": "minibatch", "T14": "init-lab",
+		"T17": "normalize", "T18": "split-seed"}
 	files, _ := fs.Glob(content.FS, "topics/*.yaml")
 	for _, f := range files {
 		raw, _ := fs.ReadFile(content.FS, f)

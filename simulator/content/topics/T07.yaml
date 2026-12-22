@@ -8,14 +8,21 @@ widget: forward-pass
 lesson:
   - type: text
     body: >-
-      In a dense (fully connected) layer, every neuron of one layer is
-      connected to every neuron of the next. The subject stores the weights
-      from layer $l_j$ to layer $l_{j+1}$ in one matrix whose shape is (neurons in
-      $l_j$, neurons in $l_{j+1}$): from 3 neurons to 4 neurons it is (3, 4).
-      Entry $(i, k)$ is the weight from neuron $i$ to neuron $k$.
+      In a dense (fully connected) layer, every neuron of one layer is connected to every neuron
+      of the next. All these weights form one matrix. It has two layouts, each the transpose of
+      the other, and you must know both:
+  - type: text
+    body: |-
+      - The subject's: $W_{l_0 l_1}$ between $l_0$ (4 neurons) and $l_1$ (3 neurons) is of size (3, 4), one row per neuron of the next layer and one column per neuron of the previous layer. It fits an example stored as a column: $W a + b$.
+      - Your program's: (previous, next), here (4, 3). Entry $(i, k)$ is the weight from neuron $i$ to neuron $k$. It fits a batch with one example per row: $A W + b$.
   - type: formula
     body: |-
-      W_{l_j l_{j+1}} \in \mathbb{R}^{\,n_{l_j} \times n_{l_{j+1}}} \qquad W_{l_0 l_1}: (3, 4)
+      W_{\text{program}} = W_{\text{subject}}^\top \qquad (W a)^\top = a^\top W^\top
+  - type: text
+    body: >-
+      If the corrector asks, say: "My W is the transpose of the one in the subject. My batches
+      hold one example per row, so I store (previous layer, next layer) and compute A W + b. The
+      weighted sums are the same." Mixing the two layouts is the most common shape bug.
   - type: text
     body: >-
       The bias, says the subject, is a special neuron with no inputs whose
@@ -33,26 +40,28 @@ lesson:
       $n_l \cdot n_{l+1}$ weights and $n_{l+1}$ biases.
   - type: text
     body: >-
-      Worked example for this project: 30 input features, two hidden layers
-      of 24 (the subject requires at least two hidden layers by default) and 2
-      output neurons ("perfect for binary classification"). Shapes: $W_1$ (30,
-      24), $W_2$ (24, 24), $W_3$ (24, 2). Parameters: $30 \cdot 24 + 24 = 744$,
-      $24 \cdot 24 + 24 = 600$, $24 \cdot 2 + 2 = 50$, total 1394. The input layer only holds
-      the features; it has no weights of its own.
+      Worked example for this project: 30 input features, two hidden layers of 24 (the subject
+      requires at least two hidden layers by default) and 2 output neurons ("perfect for binary
+      classification"). Shapes in your program: $W_1$ (30, 24), $W_2$ (24, 24), $W_3$ (24, 2).
+      Parameters: $30 \cdot 24 + 24 = 744$, $24 \cdot 24 + 24 = 600$, $24 \cdot 2 + 2 = 50$, total
+      1394. The input layer only holds the features; it has no weights of its own.
   - type: widget
     body: forward-pass
-  - type: text
-    body: >-
-      Some code stores $W$ transposed, $(n_{l+1}, n_l)$, and computes $W a + b$ for
-      one column vector $a$. Both conventions are correct; mixing them is the
-      most common shape bug.
 quiz:
   - id: T07-Q01
     kind: mcq
-    prompt: "Using the subject's convention, what is the shape of the weight matrix from a 30-neuron layer to a 24-neuron layer?"
-    choices: ["(30, 24)", "(24, 30)", "(31, 24)", "(30, 30)"]
-    answer: "(30, 24)"
-    explanation: "(neurons in the source layer, neurons in the next layer), like (3, 4) for 3 -> 4 in the subject."
+    prompt: >-
+      In the subject, W between $l_0$ (4 neurons) and $l_1$ (3 neurons) is of size (3, 4). In that
+      layout, what is the size of W from a 30-neuron layer to a 24-neuron layer?
+    choices:
+      - "(24, 30)"
+      - "(30, 24)"
+      - "(31, 24)"
+      - "(30, 30)"
+    answer: "(24, 30)"
+    explanation: >-
+      (neurons in the next layer, neurons in the previous layer). Your program stores the
+      transpose, (30, 24), and computes A W + b.
   - id: T07-Q02
     kind: numeric
     prompt: "How many parameters (weights plus biases) does a dense layer from 24 neurons to 2 neurons have?"
@@ -99,30 +108,28 @@ mock_defense:
   - id: T07-M01
     prompt: "Describe your network's topology and the shape of each weight matrix."
     model_answer: >-
-      Input layer of 30 features, two hidden dense layers of 24 neurons, and
-      an output layer of 2 softmax neurons. The weight matrices are (30, 24),
-      (24, 24) and (24, 2), with bias vectors of 24, 24 and 2 entries, 1394
-      parameters in total. Each matrix is (neurons in the layer before,
-      neurons in the layer after), as in the subject's (3, 4) example, so a
-      batch (B, 30) flows to (B, 24), (B, 24), then (B, 2). The sizes come
-      from my configuration file or CLI arguments.
+      Input layer of 30 features, two hidden dense layers of 24 neurons, and an output layer of 2
+      softmax neurons. The weight matrices are (30, 24), (24, 24) and (24, 2), with bias vectors
+      of 24, 24 and 2 entries, 1394 parameters in total. Each matrix is (neurons in the layer
+      before, neurons in the layer after), the transpose of the subject's layout, because my
+      batches hold one example per row: a batch (N, 30) flows to (N, 24), (N, 24), then (N, 2).
+      The hidden sizes come from the `--layer` argument.
     rubric:
       - "Lists the layers with sizes, at least two hidden layers"
-      - "Gives each weight-matrix shape in a consistent convention"
+      - "Gives each weight-matrix shape and says the layout is the transpose of the subject's"
       - "Mentions bias vectors"
       - "Shows the batch shapes flowing through"
       - "Topology is configurable (file or arguments)"
   - id: T07-M02
     prompt: "The subject calls the bias a neuron with output 1. How did you implement it, and why is it useful?"
     model_answer: >-
-      I keep one bias vector per layer, with one value per neuron, added after
-      the matrix product: Z = A W + b. That equals a neuron of constant output
-      1 connected to every neuron of the next layer, whose connection weights
-      are b. The bias lets a neuron shift its threshold: its weighted sum is
-      not forced to 0 when the inputs are 0, so the decision boundary does not
-      have to pass through the origin. It is learned by gradient descent like
-      the weights, with gradient equal to the sum of the layer's deltas over
-      the batch.
+      I keep one bias vector per layer, with one value per neuron, added after the matrix product:
+      Z = A W + b. That equals a neuron of constant output 1 connected to every neuron of the next
+      layer, whose connection weights are b. The bias lets a neuron shift its threshold: its
+      weighted sum is not forced to 0 when the inputs are 0, so the decision boundary does not
+      have to pass through the origin. It is learned by gradient descent like the weights, with
+      gradient equal to the sum of the layer's delta over the rows of the batch; my code has
+      already divided the delta by the batch size, so this sum is the gradient of the mean loss.
     rubric:
       - "Bias vector of length equal to the layer's neuron count"
       - "Equivalent to a constant-1 neuron with its own weights"
@@ -132,21 +139,30 @@ th:
   title: Dense layer, shape ของเมทริกซ์ weight, bias ในฐานะ neuron
   lesson:
     - body: >-
-        ใน dense layer (fully connected) ทุก neuron ของ layer หนึ่งเชื่อมต่อกับทุก neuron ของ layer ถัดไป subject เก็บ weight จาก layer $l_j$ ไปยัง layer $l_{j+1}$ ไว้ในเมทริกซ์เดียวที่มี shape (จำนวน neuron ใน $l_j$, จำนวน neuron ใน $l_{j+1}$): จาก 3 neuron ไปยัง 4 neuron คือ (3, 4) entry $(i, k)$ คือ weight จาก neuron $i$ ไปยัง neuron $k$
+        ใน dense layer (fully connected) ทุก neuron ของ layer หนึ่งเชื่อมต่อกับทุก neuron ของ layer ถัดไป weight ทั้งหมดนี้ประกอบเป็นเมทริกซ์เดียว มีรูปแบบการจัดวางสองแบบซึ่งเป็น transpose ของกันและกัน และคุณต้องรู้ทั้งสองแบบ:
+    - body: |-
+        - ของ subject: $W_{l_0 l_1}$ ระหว่าง $l_0$ (4 neuron) และ $l_1$ (3 neuron) มีขนาด (3, 4) หนึ่งแถวต่อหนึ่ง neuron ของ layer ถัดไป และหนึ่งคอลัมน์ต่อหนึ่ง neuron ของ layer ก่อนหน้า เหมาะกับตัวอย่างที่เก็บเป็นคอลัมน์: $W a + b$
+        - ของโปรแกรมคุณ: (ก่อนหน้า, ถัดไป) ในที่นี้คือ (4, 3) entry $(i, k)$ คือ weight จาก neuron $i$ ไปยัง neuron $k$ เหมาะกับ batch ที่มีหนึ่งตัวอย่างต่อหนึ่งแถว: $A W + b$
+    - body: >-
+        ถ้า corrector ถาม ให้ตอบว่า: "My W is the transpose of the one in the subject. My batches hold one example per row, so I store (previous layer, next layer) and compute A W + b. The weighted sums are the same." การปะปนกันระหว่างสองรูปแบบนี้คือบั๊กเรื่อง shape ที่พบบ่อยที่สุด
     - body: >-
         bias ตามที่ subject กล่าว คือ neuron พิเศษที่ไม่มี input และ output เป็น 1 เสมอ เชื่อมต่อกับทุก neuron ของ layer ถัดไป weight ขาออกของมันก่อให้เกิดเวกเตอร์ $b$ ที่มีหนึ่ง entry ต่อหนึ่ง neuron ของ layer ถัดไป การเก็บ $b$ แยกต่างหาก หรือการต่อค่าคงที่ 1 เข้ากับ input และเพิ่มอีกหนึ่งแถวให้ $W$ เป็นการคำนวณเดียวกัน
     - body: >-
         $A$ คือ batch ของ $B$ ตัวอย่าง หนึ่งตัวอย่างต่อหนึ่งแถว $b$ ถูกบวกเข้ากับทุกแถว (numpy broadcasting) layer ที่มี input $n_l$ ตัวและ neuron $n_{l+1}$ ตัว มี weight $n_l \cdot n_{l+1}$ ตัวและ bias $n_{l+1}$ ตัว
     - body: >-
-        ตัวอย่างที่คำนวณสำหรับโปรเจกต์นี้: 30 input feature, hidden layer สองชั้นชั้นละ 24 (subject กำหนดให้มี hidden layer อย่างน้อยสองชั้นเป็นค่าเริ่มต้น) และ output neuron 2 ตัว ("perfect for binary classification") shape: $W_1$ (30, 24), $W_2$ (24, 24), $W_3$ (24, 2) พารามิเตอร์: $30 \cdot 24 + 24 = 744$, $24 \cdot 24 + 24 = 600$, $24 \cdot 2 + 2 = 50$ รวม 1394 input layer เพียงเก็บ feature ไว้ มันไม่มี weight ของตัวเอง
-    - body: >-
-        โค้ดบางแบบเก็บ $W$ ในรูป transpose คือ $(n_{l+1}, n_l)$ และคำนวณ $W a + b$ สำหรับเวกเตอร์คอลัมน์ $a$ หนึ่งตัว ทั้งสองข้อตกลงถูกต้อง การปะปนกันคือบั๊กเรื่อง shape ที่พบบ่อยที่สุด
+        ตัวอย่างที่คำนวณสำหรับโปรเจกต์นี้: 30 input feature, hidden layer สองชั้นชั้นละ 24 (subject กำหนดให้มี hidden layer อย่างน้อยสองชั้นเป็นค่าเริ่มต้น) และ output neuron 2 ตัว ("perfect for binary classification") shape ในโปรแกรมของคุณ: $W_1$ (30, 24), $W_2$ (24, 24), $W_3$ (24, 2) พารามิเตอร์: $30 \cdot 24 + 24 = 744$, $24 \cdot 24 + 24 = 600$, $24 \cdot 2 + 2 = 50$ รวม 1394 input layer เพียงเก็บ feature ไว้ มันไม่มี weight ของตัวเอง
   quiz:
     - id: T07-Q01
-      prompt: "ตามข้อตกลงของ subject เมทริกซ์ weight จาก layer ที่มี 30 neuron ไปยัง layer ที่มี 24 neuron มี shape อะไร?"
-      choices: ["(30, 24)", "(24, 30)", "(31, 24)", "(30, 30)"]
-      answer: "(30, 24)"
-      explanation: "(จำนวน neuron ของ layer ต้นทาง, จำนวน neuron ของ layer ถัดไป) เหมือน (3, 4) สำหรับ 3 -> 4 ใน subject"
+      prompt: >-
+        ใน subject ค่า W ระหว่าง $l_0$ (4 neuron) และ $l_1$ (3 neuron) มีขนาด (3, 4) ในรูปแบบนั้น W จาก layer ที่มี 30 neuron ไปยัง layer ที่มี 24 neuron มีขนาดเท่าใด?
+      choices:
+        - "(24, 30)"
+        - "(30, 24)"
+        - "(31, 24)"
+        - "(30, 30)"
+      answer: "(24, 30)"
+      explanation: >-
+        (จำนวน neuron ใน layer ถัดไป, จำนวน neuron ใน layer ก่อนหน้า) โปรแกรมของคุณเก็บแบบ transpose คือ (30, 24) และคำนวณ A W + b
     - id: T07-Q02
       prompt: "dense layer จาก 24 neuron ไปยัง 2 neuron มีพารามิเตอร์ (weight บวก bias) กี่ตัว?"
       answer: 50
@@ -183,17 +199,17 @@ th:
     - id: T07-M01
       prompt: "จงอธิบาย topology ของ network ของคุณและ shape ของเมทริกซ์ weight แต่ละตัว"
       model_answer: >-
-        input layer 30 feature, dense hidden layer สองชั้นชั้นละ 24 neuron และ output layer ที่มี softmax neuron 2 ตัว เมทริกซ์ weight คือ (30, 24), (24, 24) และ (24, 2) โดยมีเวกเตอร์ bias ขนาด 24, 24 และ 2 entry รวมพารามิเตอร์ 1394 ตัว แต่ละเมทริกซ์เป็น (จำนวน neuron ใน layer ก่อนหน้า, จำนวน neuron ใน layer ถัดไป) ตามตัวอย่าง (3, 4) ของ subject ดังนั้น batch (B, 30) จะไหลไปเป็น (B, 24), (B, 24) แล้ว (B, 2) ขนาดเหล่านี้มาจากไฟล์ configuration หรืออาร์กิวเมนต์ CLI ของผม
+        input layer 30 feature, dense hidden layer สองชั้นชั้นละ 24 neuron และ output layer ที่มี softmax neuron 2 ตัว เมทริกซ์ weight คือ (30, 24), (24, 24) และ (24, 2) โดยมีเวกเตอร์ bias ขนาด 24, 24 และ 2 entry รวมพารามิเตอร์ 1394 ตัว แต่ละเมทริกซ์เป็น (จำนวน neuron ใน layer ก่อนหน้า, จำนวน neuron ใน layer ถัดไป) ซึ่งเป็น transpose ของรูปแบบใน subject เพราะ batch ของผมเก็บหนึ่งตัวอย่างต่อหนึ่งแถว: batch (N, 30) จะไหลไปเป็น (N, 24), (N, 24) แล้ว (N, 2) ขนาดของ hidden layer มาจากอาร์กิวเมนต์ `--layer`
       rubric:
         - "ระบุ layer พร้อมขนาด โดยมี hidden layer อย่างน้อยสองชั้น"
-        - "ให้ shape ของเมทริกซ์ weight แต่ละตัวตามข้อตกลงที่สม่ำเสมอ"
+        - "ให้ shape ของเมทริกซ์ weight แต่ละตัว และบอกว่ารูปแบบเป็น transpose ของ subject"
         - "กล่าวถึงเวกเตอร์ bias"
         - "แสดง shape ของ batch ที่ไหลผ่าน"
         - "topology ตั้งค่าได้ (ไฟล์หรืออาร์กิวเมนต์)"
     - id: T07-M02
       prompt: "subject เรียก bias ว่า neuron ที่ output เป็น 1 คุณ implement มันอย่างไร และมันมีประโยชน์อย่างไร?"
       model_answer: >-
-        ผมเก็บเวกเตอร์ bias หนึ่งตัวต่อหนึ่ง layer โดยมีหนึ่งค่าต่อ neuron และบวกหลังผลคูณเมทริกซ์: Z = A W + b ซึ่งเท่ากับ neuron ที่ output คงที่เป็น 1 เชื่อมต่อกับทุก neuron ของ layer ถัดไป โดย weight ของ connection เหล่านั้นคือ b bias ทำให้ neuron เลื่อนเกณฑ์ของมันได้: weighted sum ไม่ถูกบังคับให้เป็น 0 เมื่อ input เป็น 0 ดังนั้น decision boundary จึงไม่จำเป็นต้องผ่านจุดกำเนิด มันถูกเรียนรู้ด้วย gradient descent เหมือน weight โดยมี gradient เท่ากับผลรวมของ delta ของ layer เหนือ batch
+        ผมเก็บเวกเตอร์ bias หนึ่งตัวต่อหนึ่ง layer โดยมีหนึ่งค่าต่อ neuron และบวกหลังผลคูณเมทริกซ์: Z = A W + b ซึ่งเท่ากับ neuron ที่ output คงที่เป็น 1 เชื่อมต่อกับทุก neuron ของ layer ถัดไป โดย weight ของ connection เหล่านั้นคือ b bias ทำให้ neuron เลื่อนเกณฑ์ของมันได้: weighted sum ไม่ถูกบังคับให้เป็น 0 เมื่อ input เป็น 0 ดังนั้น decision boundary จึงไม่จำเป็นต้องผ่านจุดกำเนิด มันถูกเรียนรู้ด้วย gradient descent เหมือน weight โดยมี gradient เท่ากับผลรวมของ delta ของ layer เหนือแถวต่างๆ ของ batch; โค้ดของผมได้หาร delta ด้วย batch size แล้ว ดังนั้นผลรวมนี้จึงเป็น gradient ของ mean loss
       rubric:
         - "เวกเตอร์ bias ที่มีความยาวเท่ากับจำนวน neuron ของ layer"
         - "เทียบเท่ากับ neuron ค่าคงที่ 1 ที่มี weight ของตัวเอง"

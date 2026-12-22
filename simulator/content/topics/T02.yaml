@@ -21,6 +21,15 @@ lesson:
       (x^n)' = n x^{n-1} \quad (e^x)' = e^x \quad (\ln x)' = \frac{1}{x} \quad (c\,f)' = c\,f' \quad (f+g)' = f' + g' \quad (f g)' = f' g + f g'
   - type: text
     body: >-
+      The quotient rule is needed twice later: for the softmax derivative (T11) and as a second
+      way to get the sigmoid derivative (T06). In the example, $e^x \cdot e^x$ cancels:
+  - type: formula
+    body: |-
+      \left(\frac{f}{g}\right)' = \frac{f' g - f g'}{g^2}
+      \qquad
+      \left(\frac{e^x}{e^x + 1}\right)' = \frac{e^x (e^x + 1) - e^x e^x}{(e^x + 1)^2} = \frac{e^x}{(e^x + 1)^2}
+  - type: text
+    body: >-
       The chain rule differentiates a function inside a function. If $y = f(u)$
       and $u = g(x)$, multiply the outer derivative (taken at $u$) by the inner
       derivative:
@@ -44,6 +53,16 @@ lesson:
       $(f(x + h) - f(x - h)) / (2h)$ for a small $h$ such as $10^{-5}$. This is the
       standard way to test a backpropagation implementation.
 quiz:
+  - id: T02-Q07
+    kind: numeric
+    prompt: "$L = (a - 1)^2$, $a = 2z$, $z = 3w$. What is $dL/dw$ at $w = 1$?"
+    answer: 60
+    explanation: "At w = 1: z = 3, a = 6. dL/da = 2(a - 1) = 10, da/dz = 2, dz/dw = 3. Product: 10 * 2 * 3 = 60."
+  - id: T02-Q04
+    kind: numeric
+    prompt: "$f(x) = (2x - 1)^3$. What is $f'(1)$?"
+    answer: 6
+    explanation: "$u = 2x - 1 = 1$, outer derivative $3u^2 = 3$, inner derivative 2, so $3 * 2 = 6$."
   - id: T02-Q01
     kind: numeric
     prompt: "$f(x) = x^3$. What is $f'(2)$?"
@@ -60,11 +79,6 @@ quiz:
     prompt: "$f(x) = e^{-x}$. What is $f'(0)$?"
     answer: -1
     explanation: "Chain rule: $f'(x) = e^{-x} * (-1)$; at 0 this is $1 * (-1) = -1$."
-  - id: T02-Q04
-    kind: numeric
-    prompt: "$f(x) = (2x - 1)^3$. What is $f'(1)$?"
-    answer: 6
-    explanation: "$u = 2x - 1 = 1$, outer derivative $3u^2 = 3$, inner derivative 2, so $3 * 2 = 6$."
   - id: T02-Q05
     kind: numeric
     prompt: "$f(x) = \\ln(1 + x^2)$. What is $f'(1)$?"
@@ -76,11 +90,6 @@ quiz:
     choices: ["f'(g(x)) * g'(x)", "f'(x) * g'(x)", "f'(g'(x))", "f(x) * g'(x) + f'(x) * g(x)"]
     answer: "f'(g(x)) * g'(x)"
     explanation: "The outer derivative is evaluated at the inner value g(x), then multiplied by the inner derivative. The last choice is the product rule."
-  - id: T02-Q07
-    kind: numeric
-    prompt: "$L = (a - 1)^2$, $a = 2z$, $z = 3w$. What is $dL/dw$ at $w = 1$?"
-    answer: 60
-    explanation: "At w = 1: z = 3, a = 6. dL/da = 2(a - 1) = 10, da/dz = 2, dz/dw = 3. Product: 10 * 2 * 3 = 60."
   - id: T02-Q08
     kind: free-text
     prompt: "State the chain rule and say why training a neural network depends on it."
@@ -120,6 +129,8 @@ th:
         อนุพันธ์ $f'(x)$ คือความชันของ $f$ ที่ $x$ นั่นคือ output เปลี่ยนไปเท่าไรต่อการเปลี่ยนแปลงเล็กน้อยของ input ถ้า $f'(x) > 0$ การเพิ่ม $x$ จะทำให้ $f$ เพิ่มขึ้น ถ้า $f'(x) < 0$ การเพิ่ม $x$ จะทำให้ $f$ ลดลง การ train ใช้หลักการนี้เองในการตัดสินว่าจะขยับ weight แต่ละตัวไปทางไหน
     - body: "กฎที่ต้องใช้ในโปรเจกต์นี้:"
     - body: >-
+        quotient rule ต้องใช้สองครั้งในภายหลัง: สำหรับอนุพันธ์ของ softmax (T11) และเป็นอีกวิธีหนึ่งในการหาอนุพันธ์ของ sigmoid (T06) ในตัวอย่าง $e^x \cdot e^x$ หักล้างกัน:
+    - body: >-
         chain rule ใช้หาอนุพันธ์ของฟังก์ชันที่อยู่ในฟังก์ชันอีกชั้นหนึ่ง ถ้า $y = f(u)$ และ $u = g(x)$ ให้นำอนุพันธ์ชั้นนอก (คิดที่ $u$) คูณกับอนุพันธ์ชั้นใน:
     - body: >-
         ตัวอย่างที่คำนวณ: $y = (3x + 1)^2$ ที่ $x = 1$ ชั้นใน $u = 3x + 1 = 4$ และ $du/dx = 3$ ชั้นนอก $y = u^2$, $dy/du = 2u = 8$ ดังนั้น $dy/dx = 8 \cdot 3 = 24$
@@ -128,6 +139,14 @@ th:
     - body: >-
         คุณตรวจสอบอนุพันธ์ใดๆ เชิงตัวเลขได้ด้วย central difference คือ $(f(x + h) - f(x - h)) / (2h)$ สำหรับ $h$ ค่าเล็กๆ เช่น $10^{-5}$ นี่คือวิธีมาตรฐานในการทดสอบการ implement backpropagation
   quiz:
+    - id: T02-Q07
+      prompt: "$L = (a - 1)^2$, $a = 2z$, $z = 3w$ $dL/dw$ ที่ $w = 1$ คือเท่าไร?"
+      answer: 60
+      explanation: "ที่ w = 1: z = 3, a = 6 dL/da = 2(a - 1) = 10, da/dz = 2, dz/dw = 3 ผลคูณ: 10 * 2 * 3 = 60"
+    - id: T02-Q04
+      prompt: "$f(x) = (2x - 1)^3$ $f'(1)$ คือเท่าไร?"
+      answer: 6
+      explanation: "$u = 2x - 1 = 1$ อนุพันธ์ชั้นนอก $3u^2 = 3$ อนุพันธ์ชั้นใน 2 ดังนั้น $3 * 2 = 6$"
     - id: T02-Q01
       prompt: "$f(x) = x^3$ $f'(2)$ คือเท่าไร?"
       answer: 12
@@ -141,10 +160,6 @@ th:
       prompt: "$f(x) = e^{-x}$ $f'(0)$ คือเท่าไร?"
       answer: -1
       explanation: "chain rule: $f'(x) = e^{-x} * (-1)$ ที่ 0 ได้ $1 * (-1) = -1$"
-    - id: T02-Q04
-      prompt: "$f(x) = (2x - 1)^3$ $f'(1)$ คือเท่าไร?"
-      answer: 6
-      explanation: "$u = 2x - 1 = 1$ อนุพันธ์ชั้นนอก $3u^2 = 3$ อนุพันธ์ชั้นใน 2 ดังนั้น $3 * 2 = 6$"
     - id: T02-Q05
       prompt: "$f(x) = \\ln(1 + x^2)$ $f'(1)$ คือเท่าไร?"
       answer: 1
@@ -154,10 +169,6 @@ th:
       choices: ["f'(g(x)) * g'(x)", "f'(x) * g'(x)", "f'(g'(x))", "f(x) * g'(x) + f'(x) * g(x)"]
       answer: "f'(g(x)) * g'(x)"
       explanation: "อนุพันธ์ชั้นนอกคำนวณที่ค่าชั้นใน g(x) แล้วคูณกับอนุพันธ์ชั้นใน ตัวเลือกสุดท้ายคือ product rule"
-    - id: T02-Q07
-      prompt: "$L = (a - 1)^2$, $a = 2z$, $z = 3w$ $dL/dw$ ที่ $w = 1$ คือเท่าไร?"
-      answer: 60
-      explanation: "ที่ w = 1: z = 3, a = 6 dL/da = 2(a - 1) = 10, da/dz = 2, dz/dw = 3 ผลคูณ: 10 * 2 * 3 = 60"
     - id: T02-Q08
       prompt: "จงบอก chain rule และอธิบายว่าทำไมการ train neural network จึงต้องพึ่ง chain rule"
       answer: >-

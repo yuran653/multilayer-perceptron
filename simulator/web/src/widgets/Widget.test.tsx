@@ -51,7 +51,7 @@ test("shows backend trace values", async () => {
   await screen.findByText(/Step 1 \/ 6/);
   for (let k = 0; k < 5; k++) fireEvent.click(screen.getByRole("button", { name: /Next/ }));
   expect(screen.getByText(/Step 6 \/ 6: Loss/)).toBeTruthy();
-  expect(container.textContent).toContain("0.6002");
+  expect(container.textContent).toContain("0.7956");
 
   fireEvent.change(screen.getByLabelText("x1"), { target: { value: "0.7" } });
   await waitFor(() => expect(container.textContent).toContain("0.1234"));
@@ -261,4 +261,20 @@ test("widget labels follow the language", async () => {
   expect(screen.getByLabelText("W1[1,1]")).toBeTruthy();
   expect(document.querySelector("svg.wg-diagram")?.getAttribute("aria-label")).toMatch(/เครือข่าย/);
   expect(Object.values(STRINGS.th).join(" ")).not.toContain("ซอฟต์แมกซ์"); // softmax stays English
+});
+
+// R-sim-widgets-03.g
+test("output neurons are benign then malignant", async () => {
+  mockFetch();
+  const { container } = render(<Widget id="forward-pass" />);
+  await screen.findByText(/Step 1 \/ 6/);
+  const nodes = [...container.querySelectorAll("svg.wg-diagram g.wg-node")]
+    .filter((g) => g.querySelector("circle")?.getAttribute("cx") === "320")
+    .map((g) => ({ label: g.querySelector("text")?.textContent, y: Number(g.querySelector("circle")?.getAttribute("cy")) }))
+    .sort((a, b) => a.y - b.y);
+  expect(nodes.map((n) => n.label)).toEqual(["B", "M"]);
+  const opts = [...screen.getByLabelText("label").querySelectorAll("option")].map((o) => o.getAttribute("value"));
+  expect(opts).toEqual(["B", "M"]);
+  for (let k = 0; k < 5; k++) fireEvent.click(screen.getByRole("button", { name: /Next/ }));
+  expect(container.textContent).toContain("01");
 });

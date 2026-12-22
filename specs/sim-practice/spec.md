@@ -45,7 +45,7 @@ Without an LLM grade, the user compares their answer with the reference and reco
 
 ### R-sim-practice-04: Spaced repetition
 
-Index: spaced repetition, review, due, Leitner
+Index: spaced repetition, review, due, Leitner, removed item
 
 Answered items come back for review on a schedule.
 
@@ -55,6 +55,8 @@ Answered items come back for review on a schedule.
   Test: `simulator/server/srs/srs_test.go::TestDueItems`
 - **R-sim-practice-04.c** [verified] WHEN the user's grade and the LLM grade of an answer differ THEN the schedule uses the user's grade; WHEN only the LLM graded THEN it uses the LLM's result.
   Test: `simulator/server/srs/srs_test.go::TestScheduleUsesUserGrade`
+- **R-sim-practice-04.d** [verified] WHEN the database holds review or progress rows for an item or topic that the content no longer has THEN the review list and the route leave them out, and every other row works as before.
+  Test: `simulator/server/httpapi/srs_test.go::TestRemovedContentRowsIgnored`
 
 ### R-sim-practice-05: LLM grading is advisory and falls back to self-grading
 
@@ -98,3 +100,5 @@ A full-width screen asks stored mock-defense questions like a corrector.
   Test: `simulator/server/mock/mock_test.go::TestAtMostOneFollowUpFromRubric`
 - **R-sim-practice-07.c** [verified] WHEN the mock-defense screen opens THEN it states that the questions are estimates, not checked against the official 42 evaluation scale.
   Test: `simulator/web/src/mock/MockDefense.test.tsx::shows unverified scale notice`
+- **R-sim-practice-07.d** [verified] WHEN a session holds an answer to a question that the content no longer has THEN that answer is ignored: the session continues, and a grade never applies to it.
+  Test: `simulator/server/mock/mock_test.go::TestRemovedQuestionIgnored`

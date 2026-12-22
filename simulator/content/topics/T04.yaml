@@ -26,9 +26,9 @@ lesson:
       \ln(e^x) = x \qquad \ln 1 = 0 \qquad \ln(ab) = \ln a + \ln b \qquad \lim_{x \to 0^+} \ln x = -\infty
   - type: text
     body: >-
-      A probability distribution over $K$ classes is a list of $K$ numbers, each
-      at least 0, that add up to 1. For two classes (malignant, benign) one
-      number $p$ is enough: the other class gets $1 - p$.
+      A probability distribution over $K$ classes is a list of $K$ numbers, each at least 0, that
+      add up to 1. For two classes (benign, malignant) one number $p$ is enough: the other class
+      gets $1 - p$.
   - type: formula
     body: |-
       p_k \ge 0, \qquad \sum_{k=1}^{K} p_k = 1
@@ -45,6 +45,23 @@ lesson:
       The cross-entropy loss in the subject averages this quantity over
       examples.
 quiz:
+  - id: T04-Q04
+    kind: numeric
+    prompt: "Scores $s = (0, \\ln 3)$. With $p_k = e^{s_k} / (e^{s_1} + e^{s_2})$, what is $p_2$?"
+    answer: 0.75
+    explanation: "$e^0 = 1$ and $e^{\\ln 3} = 3$; $p_2 = 3 / (1 + 3) = 0.75$."
+  - id: T04-Q05
+    kind: mcq
+    prompt: "A model outputs probability exactly 0 for the true class. What happens when you compute -log(p), and what is the usual fix?"
+    choices:
+      - "It is +infinity (numpy warns and returns inf); clip p to [eps, 1 - eps] first"
+      - "It is 0; no fix is needed"
+      - "It is -1; take the absolute value"
+      - "It is undefined; skip that example"
+    answer: "It is +infinity (numpy warns and returns inf); clip p to [eps, 1 - eps] first"
+    explanation: >-
+      ln x goes to -infinity as x goes to 0. Clipping with a tiny eps such as 1e-12, the value
+      your program uses, keeps the loss finite without hiding the example.
   - id: T04-Q01
     kind: numeric
     prompt: "What is ln(1)?"
@@ -61,21 +78,6 @@ quiz:
     prompt: "Compute -ln(0.5), rounded to 3 decimals."
     answer: 0.693
     explanation: "-ln(0.5) = ln(2) = 0.6931..."
-  - id: T04-Q04
-    kind: numeric
-    prompt: "Scores $s = (0, \\ln 3)$. With $p_k = e^{s_k} / (e^{s_1} + e^{s_2})$, what is $p_2$?"
-    answer: 0.75
-    explanation: "$e^0 = 1$ and $e^{\\ln 3} = 3$; $p_2 = 3 / (1 + 3) = 0.75$."
-  - id: T04-Q05
-    kind: mcq
-    prompt: "A model outputs probability exactly 0 for the true class. What happens when you compute -log(p), and what is the usual fix?"
-    choices:
-      - "It is +infinity (numpy warns and returns inf); clip p to [eps, 1 - eps] first"
-      - "It is 0; no fix is needed"
-      - "It is -1; take the absolute value"
-      - "It is undefined; skip that example"
-    answer: "It is +infinity (numpy warns and returns inf); clip p to [eps, 1 - eps] first"
-    explanation: "ln x goes to -infinity as x goes to 0. Clipping with a tiny eps such as 1e-15 keeps the loss finite without hiding the example."
 mock_defense: []
 th:
   title: exp, log และ probability distribution
@@ -85,12 +87,26 @@ th:
     - body: >-
         natural logarithm $\ln$ เป็นฟังก์ชันผกผันของ exp นิยามเฉพาะ $x > 0$ ใน machine learning "log" หมายถึง $\ln$ มันเปลี่ยนผลคูณให้เป็นผลบวก เป็นลบเมื่ออยู่ระหว่าง 0 ถึง 1 และไปสู่ลบอนันต์เมื่อ $x$ เข้าใกล้ 0 ข้อเท็จจริงสุดท้ายนี้คือเหตุผลที่ต้องหลีกเลี่ยง $\log(0)$ ในโค้ด: numpy จะคืนค่า -inf และ loss จะกลายเป็น inf หรือ nan
     - body: >-
-        probability distribution เหนือ $K$ class คือรายการตัวเลข $K$ ตัว แต่ละตัวไม่ต่ำกว่า 0 และรวมกันได้ 1 สำหรับสอง class (malignant, benign) ใช้ตัวเลขเพียงตัวเดียว $p$ ก็พอ: class อีกตัวได้ $1 - p$
+        probability distribution เหนือ $K$ class คือรายการตัวเลข $K$ ตัว แต่ละตัวไม่ต่ำกว่า 0 และรวมกันได้ 1 สำหรับสอง class (เนื้อดี, เนื้อร้าย) ใช้ตัวเลขเพียงตัวเดียว $p$ ก็พอ: class อีกตัวได้ $1 - p$
     - body: >-
         การเปลี่ยนคะแนนใดๆ ให้เป็น distribution: ยกกำลังด้วย exponential (ทำให้ทุกค่าเป็นบวก) แล้วหารด้วยผลรวม (ทำให้รวมกันได้ 1) ตัวอย่าง: คะแนน $(0, \ln 3)$ ให้ $(1, 3)$ หารด้วย 4 ได้ $(0.25, 0.75)$ นี่คือฟังก์ชัน softmax ที่ subject กำหนดให้ใช้ที่ output layer
     - body: >-
         $-\ln p$ วัดว่า model "แปลกใจ" แค่ไหนเมื่อ class ที่แท้จริงมีความน่าจะเป็น $p$: $-\ln 1 = 0$, $-\ln 0.5$ มีค่าประมาณ 0.693, $-\ln 0.01$ มีค่าประมาณ 4.6 cross-entropy loss ใน subject คือค่าเฉลี่ยของปริมาณนี้เหนือตัวอย่างทั้งหมด
   quiz:
+    - id: T04-Q04
+      prompt: "คะแนน $s = (0, \\ln 3)$ เมื่อ $p_k = e^{s_k} / (e^{s_1} + e^{s_2})$ $p_2$ คือเท่าไร?"
+      answer: 0.75
+      explanation: "$e^0 = 1$ และ $e^{\\ln 3} = 3$ $p_2 = 3 / (1 + 3) = 0.75$"
+    - id: T04-Q05
+      prompt: "model ให้ความน่าจะเป็นเท่ากับ 0 พอดีสำหรับ class ที่แท้จริง จะเกิดอะไรขึ้นเมื่อคำนวณ -log(p) และวิธีแก้ที่นิยมคืออะไร?"
+      choices:
+        - "ได้ +อนันต์ (numpy เตือนและคืนค่า inf) ให้ clip p ไว้ที่ [eps, 1 - eps] ก่อน"
+        - "ได้ 0 ไม่ต้องแก้อะไร"
+        - "ได้ -1 ให้ใช้ค่าสัมบูรณ์"
+        - "ไม่มีนิยาม ให้ข้ามตัวอย่างนั้น"
+      answer: "ได้ +อนันต์ (numpy เตือนและคืนค่า inf) ให้ clip p ไว้ที่ [eps, 1 - eps] ก่อน"
+      explanation: >-
+        ln x ไปสู่ -อนันต์เมื่อ x เข้าใกล้ 0 การ clip ด้วย eps ค่าเล็กๆ เช่น 1e-12 ซึ่งเป็นค่าที่โปรแกรมของคุณใช้ ทำให้ loss ยังมีค่าจำกัดโดยไม่ซ่อนตัวอย่างนั้น
     - id: T04-Q01
       prompt: "ln(1) คือเท่าไร?"
       answer: 0
@@ -104,16 +120,3 @@ th:
       prompt: "จงคำนวณ -ln(0.5) ปัดเป็นทศนิยม 3 ตำแหน่ง"
       answer: 0.693
       explanation: "-ln(0.5) = ln(2) = 0.6931..."
-    - id: T04-Q04
-      prompt: "คะแนน $s = (0, \\ln 3)$ เมื่อ $p_k = e^{s_k} / (e^{s_1} + e^{s_2})$ $p_2$ คือเท่าไร?"
-      answer: 0.75
-      explanation: "$e^0 = 1$ และ $e^{\\ln 3} = 3$ $p_2 = 3 / (1 + 3) = 0.75$"
-    - id: T04-Q05
-      prompt: "model ให้ความน่าจะเป็นเท่ากับ 0 พอดีสำหรับ class ที่แท้จริง จะเกิดอะไรขึ้นเมื่อคำนวณ -log(p) และวิธีแก้ที่นิยมคืออะไร?"
-      choices:
-        - "ได้ +อนันต์ (numpy เตือนและคืนค่า inf) ให้ clip p ไว้ที่ [eps, 1 - eps] ก่อน"
-        - "ได้ 0 ไม่ต้องแก้อะไร"
-        - "ได้ -1 ให้ใช้ค่าสัมบูรณ์"
-        - "ไม่มีนิยาม ให้ข้ามตัวอย่างนั้น"
-      answer: "ได้ +อนันต์ (numpy เตือนและคืนค่า inf) ให้ clip p ไว้ที่ [eps, 1 - eps] ก่อน"
-      explanation: "ln x ไปสู่ -อนันต์เมื่อ x เข้าใกล้ 0 การ clip ด้วย eps ค่าเล็กๆ เช่น 1e-15 ทำให้ loss ยังมีค่าจำกัดโดยไม่ซ่อนตัวอย่างนั้น"
