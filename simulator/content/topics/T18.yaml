@@ -138,7 +138,7 @@ th:
         ลำดับของ preprocessing แบ่งก่อน แล้วจึงคำนวณสถิติ normalization จากส่วน training เท่านั้น (T17)
         ไม่เช่นนั้นข้อมูล validation จะรั่วเข้าสู่ training
     - body: >-
-        Seed และ reproducibility การ shuffle และการ initialize weight เป็นแบบสุ่ม ดังนั้น seed ที่ต่างกันจึงได้ split ต่างกัน weight เริ่มต้นต่างกัน และ curve ต่างกัน Subject อนุญาตให้ใช้ seed ในโปรแกรมที่แบ่งข้อมูล คำสั่งของของคุณมี `--seed` ทั้งใน split และ train โดยค่าเริ่มต้นเป็น 42 ดังนั้นคำสั่งเดียวกันจึงให้ split เดียวกันและการ train แบบเดียวกันเสมอ สองส่วนถูกเขียนลงไฟล์ CSV เพื่อให้ training และ prediction ใช้ split เดียวกันเป๊ะ
+        Seed และ reproducibility การ shuffle และการ initialize weight เป็นแบบสุ่ม ดังนั้น seed ที่ต่างกันจึงได้ split ต่างกัน weight เริ่มต้นต่างกัน และ curve ต่างกัน Subject อนุญาตให้ใช้ seed ในโปรแกรมที่แบ่งข้อมูล คำสั่งของคุณมี `--seed` ทั้งใน split และ train โดยค่าเริ่มต้นเป็น 42 ดังนั้นคำสั่งเดิมจึงให้ split เดิมและผลการ train เดิมเสมอ สองส่วนถูกเขียนลงไฟล์ CSV เพื่อให้ training และ prediction ใช้ split เดียวกันเป๊ะ
     - body: >-
         ข้อจำกัด: validation set ที่มี 114 แถวนั้นเล็ก ดังนั้น validation accuracy จึงขยับเป็นขั้น ขั้นละ $1/114 = 0.9$ เปอร์เซ็นต์ ถ้าคุณเลือก hyperparameter (การตั้งค่าเช่น learning rate) หลายครั้งโดยเทียบกับมัน คะแนนของมันจะมองในแง่ดีเกินจริง มีเพียงส่วนที่สามที่คุณไม่เคยดูเลย คือ test set เท่านั้นที่จะให้การประเมินที่ตรงไปตรงมา
   quiz:

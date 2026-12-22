@@ -134,7 +134,7 @@ th:
   title: "Hyperparameters และผลของมัน (learning rate, batch size, epochs, ขนาดของ layer)"
   lesson:
     - body: >-
-        weights ถูกเรียนรู้ระหว่าง training ส่วน hyperparameters ถูกเลือกไว้ก่อน training และคงที่ตลอดการรัน โจทย์กำหนดให้โปรแกรมเป็นแบบ modular คือ network และค่าตั้งต้นของการ training มาจากไฟล์หรือจาก command-line arguments ของคุณรับ `train --layer 24 24 --epochs 84 --loss categoricalCrossentropy --batch_size 8 --learning_rate 0.0314`; ค่าเหล่านี้เป็นค่าเริ่มต้นของมัน โดยค่าเริ่มต้นต้องมี hidden layer อย่างน้อยสองชั้น
+        weights ถูกเรียนรู้ระหว่าง training ส่วน hyperparameters ถูกเลือกไว้ก่อน training และคงที่ตลอดการรัน โจทย์กำหนดให้โปรแกรมเป็นแบบ modular คือ network และค่าตั้งของการ training มาจากไฟล์หรือจาก command-line arguments โปรแกรมของคุณรับ `train --layer 24 24 --epochs 84 --loss categoricalCrossentropy --batch_size 8 --learning_rate 0.0314`; ค่าเหล่านี้เป็นค่าเริ่มต้นของมัน โดยค่าเริ่มต้นต้องมี hidden layer อย่างน้อยสองชั้น
     - body: |-
         ผลของแต่ละตัว:
         - Learning rate: สูงเกินไปอาจ overfit เร็ว แกว่ง หรือ diverge; ต่ำเกินไป training จะช้าและอาจหยุดก่อนที่โมเดลจะ fit
@@ -212,5 +212,5 @@ th:
       rubric:
         - "บอกว่าขนาดของ layer ควบคุม capacity"
         - "2 neuron: โดยทั่วไปอาจ underfit แต่ที่นี่ได้ validation accuracy เท่ากันคือ 0.9825"
-        - "500 neuron: parameters มากเกินไป ช้าลง overfit มากขึ้น accuracy ไม่ดีขึ้น"
+        - "500 neuron: parameters มากกว่ามาก ช้าลง overfit มากขึ้น accuracy ไม่ดีขึ้น"
         - "การเลือกอธิบายด้วยผล validation ไม่ใช่ด้วย training loss"

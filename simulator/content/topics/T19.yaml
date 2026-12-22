@@ -217,7 +217,7 @@ th:
         - "เชื่อมโยง validation loss ที่เพิ่มขึ้นกับ overfitting และ loss ที่สูงและแบนกับ underfitting"
     - id: T19-M02
       prompt: "คุณคำนวณ validation metric ในแต่ละ epoch อย่างไร และทำไม validation set ต้องไม่เปลี่ยน weight เด็ดขาด"
-      model_answer: "หลังการอัปเดต weight ของ epoch ผมรันเฉพาะ forward pass บน validation set หา cross-entropy เฉลี่ยสำหรับ `val_loss` และสัดส่วนของการทำนาย argmax ที่เท่ากับ label สำหรับ accuracy ไม่มีการคำนวณ gradient และไม่มี weight เปลี่ยน validation set เป็นตัวแทนของข้อมูลที่ไม่เคยเห็น ถ้ามันมีอิทธิพลต่อ weight loss ของมันจะมองในแง่ดีเกินจริงและจะตรวจจับ overfitting ไม่ได้อีกต่อไป"
+      model_answer: "หลังการอัปเดต weight ของ epoch ผมรันเฉพาะ forward pass บน validation set หา cross-entropy เฉลี่ยสำหรับ `val_loss` และสัดส่วนของการทำนาย argmax ที่เท่ากับ label สำหรับ accuracy ไม่มีการคำนวณ gradient และไม่มี weight เปลี่ยน validation set เป็นตัวแทนของข้อมูลที่ไม่เคยเห็น ถ้ามันมีอิทธิพลต่อ weight แล้ว loss ของมันจะมองในแง่ดีเกินจริงและจะตรวจจับ overfitting ไม่ได้อีกต่อไป"
       rubric:
         - "เฉพาะ forward pass ด้วย weight ปัจจุบัน"
         - "ใช้ loss function เดียวกับตอน training เฉลี่ยบนแถวของ validation"
