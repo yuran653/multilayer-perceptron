@@ -1,4 +1,4 @@
-// Real-browser checks of R-sim-route-07.f, R-sim-route-08.c and R-sim-widgets-03.d against the built binary.
+// Real-browser checks of R-sim-route-07.f, .h, R-sim-route-08.c and R-sim-widgets-03.d, .h against the built binary.
 // The server runs on a throwaway HTTPS setup in a temp folder; simulator/local/ is never touched.
 import { execFileSync, spawn, type ChildProcess } from "node:child_process";
 import { chmodSync, existsSync } from "node:fs";
@@ -253,5 +253,59 @@ test("signal pulses and count-up run only under full motion", async ({ browser }
       expect(left, `${motion}: animations or non-opacity transitions in the widget`).toEqual([]);
     }
     await ctx.close();
+  }
+});
+
+// R-sim-route-07.h
+test("every bundled font loads under the content security policy", async ({ browser }) => {
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const page = await ctx.newPage();
+  const blocked: string[] = [];
+  page.on("console", (m) => { if (m.text().includes("Content Security Policy")) blocked.push(m.text().slice(0, 120)); });
+  await open(page, "en", "off");
+  await show(page, "T11");
+  const fonts = await page.evaluate(() => Promise.all([...document.fonts].map((f) =>
+    f.load().then(() => ({ family: f.family, ok: true }), () => ({ family: f.family, ok: false })))));
+  expect(fonts.some((f) => f.family.includes("KaTeX_Size3"))).toBe(true);
+  expect(fonts.filter((f) => !f.ok)).toEqual([]);
+  expect(blocked).toEqual([]);
+  await ctx.close();
+});
+
+// R-sim-widgets-03.h
+test("network widget inputs neither overlap nor get cut off at 900 and 1440 px", async ({ browser }) => {
+  for (const width of [900, 1440]) {
+    for (const lang of ["en", "th"] as const) {
+      const ctx = await browser.newContext({ viewport: { width, height: 900 } });
+      const page = await ctx.newPage();
+      await open(page, lang, "off");
+      for (const [topic, widget] of [["T05", "forward-pass"], ["T11", "backward-pass"], ["T12", "weight-update"]]) {
+        await show(page, topic);
+        if (width < 1200) await page.locator('button[aria-controls="widget-panel"]').click();
+        const wg = page.locator(`#widget-panel .wg[data-widget="${widget}"]`);
+        await expect(wg).toBeVisible();
+        const inputs = wg.locator(".wg-fields input");
+        await expect(inputs).toHaveCount(20);
+        for (const k of [3, 17]) await inputs.nth(k).fill("-0.045"); // a weight and a bias
+        const bad = await wg.evaluate((root) => {
+          const els = [...root.querySelectorAll<HTMLElement>(".wg-fields input, .wg-fields select")];
+          const box = els.map((e) => e.getBoundingClientRect());
+          const frame = root.querySelector(".wg-fields")!.getBoundingClientRect();
+          const out: string[] = [];
+          els.forEach((e, i) => {
+            const a = box[i];
+            if (a.left < frame.left || a.right > frame.right) out.push(`${i} leaves the frame`);
+            if (e.scrollWidth > e.clientWidth) out.push(`${i} cuts its value off`);
+            box.forEach((b, j) => {
+              if (j > i && a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom) out.push(`${i} overlaps ${j}`);
+            });
+          });
+          return out;
+        });
+        expect(bad, `${widget} at ${width} ${lang}`).toEqual([]);
+        if (width < 1200) await page.locator("#widget-panel .panel-close").click();
+      }
+      await ctx.close();
+    }
   }
 });

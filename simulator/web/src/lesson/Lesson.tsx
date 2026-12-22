@@ -35,6 +35,25 @@ export function MathText({ text }: { text: string }) {
   );
 }
 
+// Lines starting with "- " or "1. " are list items; neighbors of the same kind share one list. Only real line
+// breaks count: the YAML folds the others into spaces.
+function TextBlock({ text }: { text: string }) {
+  const groups: { tag: "p" | "ul" | "ol"; start?: number; lines: string[] }[] = [];
+  for (const line of text.split("\n")) {
+    const marker = /^(?:-|(\d+)\.) /.exec(line);
+    const tag = !marker ? "p" : marker[1] ? "ol" : "ul";
+    const item = line.slice(marker?.[0].length ?? 0);
+    const last = groups[groups.length - 1];
+    if (last?.tag === tag) last.lines.push(item);
+    else groups.push({ tag, start: marker?.[1] ? Number(marker[1]) : undefined, lines: [item] });
+  }
+  return groups.map(({ tag, start, lines }, k) => {
+    if (tag === "p") return <p key={k}><MathText text={lines.join("\n")} /></p>;
+    const items = lines.map((l, j) => <li key={j}><MathText text={l} /></li>);
+    return tag === "ul" ? <ul key={k}>{items}</ul> : <ol key={k} start={start}>{items}</ol>;
+  });
+}
+
 // panelWidget is the topic's widget, already live in the widget panel: a block naming it points there
 // instead of mounting a second copy with its own state.
 export function Lesson({ blocks, panelWidget, onShowWidget }: {
@@ -46,7 +65,7 @@ export function Lesson({ blocks, panelWidget, onShowWidget }: {
       {blocks.map((b, k) => {
         switch (b.type) {
           case "text":
-            return <p key={k}><MathText text={b.body} /></p>;
+            return <TextBlock key={k} text={b.body} />;
           case "formula":
             return <div key={k} className="formula" dangerouslySetInnerHTML={{ __html: tex(b.body, true) }} />;
           case "figure":

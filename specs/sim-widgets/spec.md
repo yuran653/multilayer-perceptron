@@ -36,7 +36,7 @@ The backend rejects inputs that are not a 2-3-2 network or are out of range, and
 
 ### R-sim-widgets-03: Widget display
 
-Index: live widget, network diagram, weight sign, animation, autoplay, widget ids
+Index: live widget, network diagram, weight sign, animation, autoplay, widget ids, number input
 
 The three network widgets show the backend's numbers; every widget is animated under the motion setting and labeled in the chosen language.
 
@@ -54,6 +54,8 @@ The three network widgets show the backend's numbers; every widget is animated u
   Test: `simulator/web/src/widgets/Widget.test.tsx::widget labels follow the language`
 - **R-sim-widgets-03.g** [verified] WHEN a network widget is shown THEN its output neurons are labeled B, then M, from top to bottom, and the label vector in the loss step is (1, 0) for B and (0, 1) for M.
   Test: `simulator/web/src/widgets/Widget.test.tsx::output neurons are benign then malignant`
+- **R-sim-widgets-03.h** [verified] WHEN a network widget is shown at 900 px or 1440 px, in English or Thai, THEN none of its inputs overlaps another or leaves its frame, and a value such as -0.045 is fully visible.
+  Test: `simulator/web/e2e/browser.e2e.ts::network widget inputs neither overlap nor get cut off at 900 and 1440 px`
 
 ### R-sim-widgets-04: Browser-side explorers
 

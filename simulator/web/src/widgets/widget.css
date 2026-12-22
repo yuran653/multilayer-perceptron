@@ -34,7 +34,7 @@
 .wg :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .wg-fields { border-radius: 12px; display: grid; grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr)); gap: 0.5rem; border: 1px solid var(--border); margin-top: 1rem; }
 .wg-fields label, .wg-run label { display: flex; flex-direction: column; font-size: 0.85rem; color: var(--text-dim); }
-.wg-fields input { width: 100%; font-family: "Share Tech Mono", monospace; }
+.wg-fields input { width: 100%; box-sizing: border-box; font-family: "Share Tech Mono", monospace; }
 .wg input[aria-invalid="true"] { border-color: var(--err); }
 .wg-err { color: var(--err); font-size: 0.85rem; }
 .wg-run { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: flex-end; margin-top: 1rem; }
