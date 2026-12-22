@@ -49,7 +49,7 @@ The network has an input layer, one or more hidden layers whose sizes come from 
 
 Index: training, backpropagation, gradient descent, epoch, loss, accuracy, curves, saved model
 
-`mlp.py train` learns on the training file by mini-batch gradient descent on categorical cross-entropy (`--epochs`, `--batch_size`, `--learning_rate`, `--seed`), reports both sets each epoch, plots two curves and saves the model.
+`mlp.py train` learns on the training file by mini-batch gradient descent on categorical cross-entropy (`--loss`, `--epochs`, `--batch_size`, `--learning_rate`, `--seed`), reports both sets each epoch, plots two curves and saves the model.
 
 - **R-mlp-04.a** [verified] WHEN weights are computed by backpropagation THEN every gradient matches a finite-difference estimate within 1e-5 relative error on a small network.
   Test: `mlp/tests/test_mlp.py::test_backprop_matches_finite_differences`
@@ -61,6 +61,8 @@ Index: training, backpropagation, gradient descent, epoch, loss, accuracy, curve
   Test: `mlp/tests/test_mlp.py::test_model_saved_and_plots_optional`
 - **R-mlp-04.e** [verified] WHEN the same seed and arguments are used twice THEN the saved weights are identical.
   Test: `mlp/tests/test_mlp.py::test_same_seed_same_weights`
+- **R-mlp-04.f** [verified] WHEN `--loss categoricalCrossentropy` is given THEN training gives the same model as when `--loss` is omitted; WHEN `--loss` has any other value THEN `train` exits non-zero with a message naming the value and saves no model.
+  Test: `mlp/tests/test_mlp.py::test_loss_flag_accepts_only_categorical_crossentropy`
 
 ### R-mlp-05: Predict and evaluate
 
