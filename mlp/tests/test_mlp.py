@@ -261,6 +261,21 @@ def test_predict_matches_last_val_acc(tmp_path, capsys):
     assert last.split("val_acc: ")[1] == pred.split("accuracy: ")[1].strip()
 
 
+def test_predict_prints_each_row(tmp_path, capsys):
+    """R-mlp-05.d"""
+    tr, va, model = trained_files(tmp_path, epochs=5)
+    capsys.readouterr()
+    mlp.main(["predict", "--model", str(model), "--dataset", str(va)])
+    *lines, summary = capsys.readouterr().out.splitlines()
+    rows = data.read_rows(va)
+    net, mean, std = mlp.load_model(str(model))
+    p = net.predict_proba(data.standardize(data.to_xy(rows)[0], mean, std))
+    assert lines == [f"{r[0]} - predicted: {'M' if m > b else 'B'} - p(M): {m:.4f} - actual: {r[1]}"
+                     for r, (b, m) in zip(rows, p, strict=True)]
+    right = sum(l.split("predicted: ")[1][0] == l[-1] for l in lines)
+    assert summary.startswith("binary cross-entropy: ") and summary.endswith(f"accuracy: {right / len(rows):.4f}")
+
+
 def test_imports_are_allowlisted():
     """R-mlp-06.a"""
     local = {p.stem for p in MLP.glob("*.py")}
@@ -284,3 +299,20 @@ def test_bad_training_arguments_exit_nonzero(tmp_path):
                       "--no-plot", *bad])
         assert e.value.code != 0
     assert not (tmp_path / "x").exists()
+
+
+@pytest.mark.filterwarnings("ignore::RuntimeWarning")  # the overflow is the point
+def test_diverged_training_saves_no_model(tmp_path, monkeypatch):
+    """R-mlp-07.b"""
+    tr, va, model = trained_files(tmp_path, epochs=1)
+    before = model.read_bytes()
+    train = ["train", "--train", str(tr), "--valid", str(va), "--model", str(model), "--no-plot", "--epochs", "3"]
+    with pytest.raises(SystemExit) as e:
+        mlp.main([*train, "--learning_rate", "1e300"])
+    assert "epoch 1" in str(e.value.code) and "--learning_rate" in str(e.value.code)
+    # an infinite hidden weight can hide behind the clipped sigmoid and leave the loss finite
+    monkeypatch.setattr(Network, "train_epoch", lambda net, *a: net.weights[0].__setitem__((0, 0), np.inf))
+    with pytest.raises(SystemExit) as e:
+        mlp.main(train)
+    assert "epoch 1" in str(e.value.code)
+    assert model.read_bytes() == before

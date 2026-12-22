@@ -6,7 +6,7 @@ From-scratch multilayer perceptron (numpy + matplotlib only). Run from the repos
 python3 -m venv .venv && .venv/bin/pip install -r mlp/requirements.txt
 .venv/bin/python mlp/mlp.py split --dataset mlp/data/data.csv
 .venv/bin/python mlp/mlp.py train            # --layer 24 24 --epochs 84 --loss categoricalCrossentropy --batch_size 8 --learning_rate 0.0314
-.venv/bin/python mlp/mlp.py predict          # binary cross-entropy and accuracy on data_validation.csv
+.venv/bin/python mlp/mlp.py predict          # one prediction per row, then binary cross-entropy and accuracy on data_validation.csv
 ```
 
 `train` shows the loss and accuracy curves at the end (`--no-plot` skips them) and saves `saved_model.npy`.

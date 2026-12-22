@@ -54,6 +54,9 @@ def cmd_train(a):
     for e in range(1, a.epochs + 1):
         net.train_epoch(xt, yt1, a.learning_rate, a.batch_size, rng)
         (l, ac), (vl, vac) = net.evaluate(xt, yt), net.evaluate(xv, yv)
+        # weights too: the clipped sigmoid can hide an infinite one behind a finite loss
+        if not all(np.isfinite(v).all() for v in (l, vl, *net.weights, *net.biases)):
+            raise Fail(f"training diverged at epoch {e}, no model saved: try a smaller --learning_rate")
         for k, v in zip(history, (l, ac, vl, vac)):
             history[k].append(v)
         print(f"epoch {e:0{width}d}/{a.epochs} - loss: {l:.4f} - acc: {ac:.4f}"
@@ -90,9 +93,13 @@ def load_model(path):
 
 def cmd_predict(a):
     net, mean, std = load_model(a.model)
-    x, y = data.to_xy(data.read_rows(a.dataset))
+    rows = data.read_rows(a.dataset)
+    x, y = data.to_xy(rows)
     p = net.predict_proba(data.standardize(x, mean, std))
-    acc = float(np.mean(p.argmax(axis=1) == y))
+    pred = p.argmax(axis=1)
+    for r, k, pm in zip(rows, pred, p[:, 1]):
+        print(f"{r[0]} - predicted: {'BM'[k]} - p(M): {pm:.4f} - actual: {r[1]}")
+    acc = float(np.mean(pred == y))
     print(f"binary cross-entropy: {binary_cross_entropy(p[:, 1], y):.4f} - accuracy: {acc:.4f}")
 
 
