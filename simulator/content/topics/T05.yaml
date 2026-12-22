@@ -123,7 +123,7 @@ th:
         perceptron คือ neuron ที่ใช้สร้าง multilayer perceptron subject นิยามมันว่ามี connection ขาเข้าหนึ่งเส้นหรือมากกว่า activation function และ output เดียว แต่ละ connection มี weight (พารามิเตอร์) ที่เรียนรู้ระหว่างการ train
     - body: "output ของมันเกิดจากสองขั้นตอน ขั้นที่ 1 คือ weighted sum ของ input บวก bias ตรงตามที่เขียนใน subject:"
     - body: >-
-        ขั้นที่ 2 นำ activation function $f$ ไปใช้กับผลรวมนั้น ผลลัพธ์คือ output: $a = f(z)$ subject ให้เลือก $f$ ได้ (sigmoid, tanh และ ReLU เป็นตัวอย่างของ subject) และอธิบายว่ามันคือเกณฑ์ที่เหนือกว่านั้นแล้ว neuron จะถูกกระตุ้น
+        ขั้นที่ 2 นำ activation function $f$ ไปใช้กับผลรวมนั้น ผลลัพธ์คือ output: $a = f(z)$ subject ให้เลือก $f$ ได้ (sigmoid, tanh และ ReLU เป็นตัวอย่างของ subject) และอธิบายว่ามันคือเกณฑ์ที่เมื่อค่าเกินกว่านั้น neuron จะถูกกระตุ้น
     - body: >-
         ตัวอย่างที่คำนวณ: $x = (1, 2)$, $w = (0.5, -1)$, $b = 0.5$ จะได้ $z = 1 \cdot 0.5 + 2 \cdot (-1) + 0.5 = -1$ ถ้าใช้ step activation (1 ถ้า $z \ge 0$ นอกนั้น 0) output คือ 0 ถ้าใช้ sigmoid จะได้ $1 / (1 + e^1)$ ประมาณ 0.269
     - body: >-

@@ -147,7 +147,7 @@ th:
         - "กล่าวถึงจุดอ่อน: อนุพันธ์เป็น 0 เมื่อ z < 0 ดังนั้น neuron ที่ z ติดลบตลอดจะหยุดเรียนรู้ (dead ReLU)"
       explanation: เปรียบเทียบค่าอนุพันธ์สูงสุดของแต่ละ activation
     - id: T06-Q08
-      prompt: "อนุพันธ์ของ sigmoid มีค่าไม่เกิน 0.25 นัยของมันต่อ network ที่มี sigmoid layer จำนวนมากคืออะไร และอะไรไม่ใช่?"
+      prompt: "อนุพันธ์ของ sigmoid มีค่าไม่เกิน 0.25 นัยของมันต่อ network ที่มี sigmoid layer จำนวนมากคืออะไร และมันไม่ได้บ่งบอกอะไร?"
       answer: >-
         ที่ทุก layer backpropagation คูณ delta ด้วย weight และด้วย sigma'(z) ตัวประกอบ sigma' มีค่าไม่เกิน 0.25 และเกือบ 0 เมื่อ neuron saturate ดังนั้นเมื่อ weight มีขนาดปกติ gradient ที่ไปถึง layer แรกๆ อาจเล็กมากและ weight เหล่านั้นแทบไม่เรียนรู้ (vanishing gradient) มันไม่ได้หมายความว่าแต่ละ layer ปรับขนาด gradient ด้วยตัวคูณไม่เกิน 0.25: weight ก็คูณมันด้วย และ weight ที่ใหญ่สามารถทำให้มันไม่หดลงได้ ReLU ซึ่งมีอนุพันธ์ 1 สำหรับ unit ที่ active และการ initialize ที่เหมาะสมช่วยลดปัญหานี้
       rubric:

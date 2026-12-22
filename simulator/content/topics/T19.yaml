@@ -222,4 +222,4 @@ th:
         - "เฉพาะ forward pass ด้วย weight ปัจจุบัน"
         - "ใช้ loss function เดียวกับตอน training เฉลี่ยบนแถวของ validation"
         - "accuracy จาก argmax ของ softmax เทียบกับ label"
-        - "validation ต้องไม่เคยเห็น เพื่อประมาณ generalisation และตรวจจับ overfitting"
+        - "validation ต้องเป็นข้อมูลที่โมเดลไม่เคยเห็น เพื่อประมาณ generalisation และตรวจจับ overfitting"
