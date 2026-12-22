@@ -47,9 +47,9 @@ The network has an input layer, one or more hidden layers whose sizes come from 
 
 ### R-mlp-04: Train with backpropagation and gradient descent
 
-Index: training, backpropagation, gradient descent, epoch, loss, accuracy, curves, saved model
+Index: training, backpropagation, gradient descent, epoch, loss, accuracy, curves, plot file, saved model
 
-`mlp.py train` learns on the training file by mini-batch gradient descent on categorical cross-entropy (`--loss`, `--epochs`, `--batch_size`, `--learning_rate`, `--seed`), reports both sets each epoch, plots two curves and saves the model.
+`mlp.py train` learns on the training file by mini-batch gradient descent on categorical cross-entropy (`--loss`, `--epochs`, `--batch_size`, `--learning_rate`, `--seed`), reports both sets each epoch, saves the model and saves two curves as images.
 
 - **R-mlp-04.a** [verified] WHEN weights are computed by backpropagation THEN every gradient matches a finite-difference estimate within 1e-5 relative error on a small network.
   Test: `mlp/tests/test_mlp.py::test_backprop_matches_finite_differences`
@@ -57,12 +57,14 @@ Index: training, backpropagation, gradient descent, epoch, loss, accuracy, curve
   Test: `mlp/tests/test_mlp.py::test_default_training_learns_dataset`
 - **R-mlp-04.c** [verified] WHEN each epoch ends THEN one line `epoch NN/TOTAL - loss: X - acc: X - val_loss: X - val_acc: X` is printed, after one line each with the training and validation shapes.
   Test: `mlp/tests/test_mlp.py::test_epoch_lines_format`
-- **R-mlp-04.d** [verified] WHEN training ends THEN the model (topology, weights, biases, normalization) is saved to `--model` (default `saved_model.npy`) and its path is printed; with `--no-plot` the loss and accuracy curves are not displayed, otherwise both are.
+- **R-mlp-04.d** [verified] WHEN training ends THEN the model (topology, weights, biases, normalization) is saved to `--model` (default `saved_model.npy`) and its path is printed; with `--no-plot` the loss and accuracy curves are not drawn, otherwise both are.
   Test: `mlp/tests/test_mlp.py::test_model_saved_and_plots_optional`
 - **R-mlp-04.e** [verified] WHEN the same seed and arguments are used twice THEN the saved weights are identical.
   Test: `mlp/tests/test_mlp.py::test_same_seed_same_weights`
 - **R-mlp-04.f** [verified] WHEN `--loss categoricalCrossentropy` is given THEN training gives the same model as when `--loss` is omitted; WHEN `--loss` has any other value THEN `train` exits non-zero with a message naming the value and saves no model.
   Test: `mlp/tests/test_mlp.py::test_loss_flag_accepts_only_categorical_crossentropy`
+- **R-mlp-04.g** [verified] WHEN training ends without `--no-plot` THEN each curve is saved in the current directory as `<now>_loss.png` and `<now>_accuracy.png`, with the same local time `YYYYMMDD-HHMMSS` as `<now>`, each name is printed and no window opens; with `--no-plot` no image is saved.
+  Test: `mlp/tests/test_mlp.py::test_curves_saved_as_timestamped_files_without_window`
 
 ### R-mlp-05: Predict and evaluate
 

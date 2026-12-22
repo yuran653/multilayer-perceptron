@@ -9,7 +9,7 @@ python3 -m venv .venv && .venv/bin/pip install -r mlp/requirements.txt
 .venv/bin/python mlp/mlp.py predict          # one prediction per row, then binary cross-entropy and accuracy on data_validation.csv
 ```
 
-`train` shows the loss and accuracy curves at the end (`--no-plot` skips them) and saves `saved_model.npy`.
+`train` saves `saved_model.npy`, then the loss and accuracy curves as `<now>_loss.png` and `<now>_accuracy.png` in the current directory (for example `20261222-143005_loss.png`). No window opens. `--no-plot` skips the images.
 The model is a pickled dict: load only models you trained yourself.
 
 ## How it works (for the defense)

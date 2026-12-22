@@ -2,6 +2,7 @@
 import argparse
 import math
 import sys
+from datetime import datetime
 
 import numpy as np
 
@@ -28,15 +29,19 @@ def cmd_split(a):
 
 
 def plot(history):
-    import matplotlib.pyplot as plt  # lazy: tests and --no-plot never need a display
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11, 4))
-    for ax, key, title in ((ax1, "loss", "Loss"), (ax2, "acc", "Accuracy")):
+    """Save each curve as <now>_<name>.png in the current folder; no window is opened."""
+    from matplotlib.figure import Figure  # lazy: only this needs matplotlib; without pyplot no display is needed
+    now = datetime.now().strftime("%Y%m%d-%H%M%S")
+    for key, name in (("loss", "loss"), ("acc", "accuracy")):
+        fig = Figure()
+        ax = fig.subplots()
         ax.plot(history[key], label="training")
         ax.plot(history["val_" + key], label="validation")
-        ax.set(title=title, xlabel="epoch", ylabel=title.lower())
+        ax.set(title=name.capitalize(), xlabel="epoch", ylabel=name)
         ax.legend()
-    plt.tight_layout()
-    plt.show()
+        path = f"{now}_{name}.png"
+        fig.savefig(path)
+        print(f"> saving {name} curve '{path}' to disk...")
 
 
 def cmd_train(a):
@@ -124,7 +129,7 @@ def parser():
     t.add_argument("--learning_rate", type=float, default=0.0314)
     t.add_argument("--seed", type=int, default=42)
     t.add_argument("--model", default="saved_model.npy")
-    t.add_argument("--no-plot", action="store_true")
+    t.add_argument("--no-plot", action="store_true", help="do not save the curves")
     t.set_defaults(fn=cmd_train)
     r = sub.add_parser("predict", help="evaluate a saved model on a dataset")
     r.add_argument("--model", default="saved_model.npy")

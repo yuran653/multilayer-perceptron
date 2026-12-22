@@ -192,9 +192,28 @@ def test_model_saved_and_plots_optional(tmp_path, monkeypatch, capsys):
     mlp.load_model(str(bare))
     mlp.main(["train", "--train", str(tr), "--valid", str(va), "--model", str(model), "--epochs", "2"])
     assert shown == [["acc", "loss", "val_acc", "val_loss"]]
+
+
+def test_curves_saved_as_timestamped_files_without_window(tmp_path, monkeypatch, capsys):
+    """R-mlp-04.g"""
+    import re
     import matplotlib
     matplotlib.use("Agg")
-    mlp.plot({k: [1, 2] for k in ("loss", "acc", "val_loss", "val_acc")})  # draws both axes
+    import matplotlib.pyplot as plt
+    plt.close("all")
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(plt, "show", lambda *a, **k: pytest.fail("a window was opened"))
+    tr, va, model = trained_files(tmp_path, epochs=1)  # --no-plot
+    assert not list(tmp_path.glob("*.png"))
+    capsys.readouterr()
+    mlp.main(["train", "--train", str(tr), "--valid", str(va), "--model", str(model), "--epochs", "2"])
+    assert not plt.get_fignums()
+    accuracy, loss = sorted(p.name for p in tmp_path.glob("*.png"))
+    stamp = re.fullmatch(r"(\d{8}-\d{6})_loss\.png", loss)[1]
+    assert accuracy == f"{stamp}_accuracy.png"
+    out = capsys.readouterr().out
+    for name in (loss, accuracy):
+        assert (tmp_path / name).read_bytes().startswith(b"\x89PNG") and name in out
 
 
 def test_same_seed_same_weights(tmp_path):

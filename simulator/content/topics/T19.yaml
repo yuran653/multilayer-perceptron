@@ -16,7 +16,8 @@ lesson:
   - type: text
     body: >-
       The subject asks for "two learning curve graphs displayed at the end of the training phase"
-      and shows Loss and Accuracy as its example figures. Your program draws these two. Each graph
+      and shows Loss and Accuracy as its example figures. Your program draws these two and
+      saves them as PNG files; it opens no window, so open the files to display them. Each graph
       has the epoch on the x-axis and two lines, training and validation: one value per epoch is
       kept in a list for each metric, and the lists are plotted at the end.
   - type: formula
@@ -116,9 +117,9 @@ mock_defense:
   - id: T19-M01
     prompt: "Show me your two learning curves. What do they tell you about this training run?"
     model_answer: >-
-      The loss graph has training and validation loss per epoch; the accuracy graph has training
-      and validation accuracy per epoch. The first point is loss 0.5409, measured after the 57
-      updates of epoch 1. Both losses fall fast in the first epochs and then flatten: at epoch 84
+      Training saved them as two PNG files, so I open both. The loss graph has training and
+      validation loss per epoch; the accuracy graph has training and validation accuracy per
+      epoch. The first point is loss 0.5409, measured after the 57 updates of epoch 1. Both losses fall fast in the first epochs and then flatten: at epoch 84
       training loss is 0.0551 and validation loss 0.0458, with validation accuracy 0.9825.
       Validation loss is lowest at epoch 57, 0.0402, and then rises slightly while training loss
       keeps falling, so the last epochs overfit a little. Both losses are low, so the network does
@@ -143,7 +144,7 @@ th:
     - body: >-
         หลังจากแต่ละ epoch โปรแกรม training ของคุณจะวัด loss และ accuracy บน training set และบน validation set แล้วพิมพ์ออกมา เช่น `epoch 57/84 - loss: 0.0624 - acc: 0.9846 - val_loss: 0.0402 - val_acc: 1.0000` loss ทั้งสองคือ cross-entropy เฉลี่ยบนเซ็ตของมัน validation set ใช้เพียงวัดผลเท่านั้น ไม่เคยใช้อัปเดต weight
     - body: >-
-        Subject ขอ "two learning curve graphs displayed at the end of the training phase" และแสดง Loss กับ Accuracy เป็นภาพตัวอย่าง โปรแกรมของคุณวาดกราฟสองอันนี้ แต่ละกราฟมี epoch บนแกน x และมีสองเส้น คือ training และ validation: เก็บหนึ่งค่าต่อ epoch ไว้ใน list สำหรับแต่ละ metric แล้วพล็อต list เหล่านั้นตอนท้าย
+        Subject ขอ "two learning curve graphs displayed at the end of the training phase" และแสดง Loss กับ Accuracy เป็นภาพตัวอย่าง โปรแกรมของคุณวาดกราฟสองอันนี้และบันทึกเป็นไฟล์ PNG โดยไม่เปิดหน้าต่าง จึงต้องเปิดไฟล์เพื่อแสดงกราฟ แต่ละกราฟมี epoch บนแกน x และมีสองเส้น คือ training และ validation: เก็บหนึ่งค่าต่อ epoch ไว้ใน list สำหรับแต่ละ metric แล้วพล็อต list เหล่านั้นตอนท้าย
     - body: >-
         class ที่ทำนายคือ output ของ softmax ที่มี probability สูงกว่า ตัวอย่างการคำนวณ: ที่ epoch สุดท้าย 112 จาก 114 แถวของ validation ถูกทำนายถูกต้อง accuracy $= 112 / 114 = 0.982$
     - body: |-
@@ -209,7 +210,7 @@ th:
     - id: T19-M01
       prompt: "ช่วยแสดง learning curve ทั้งสองของคุณ มันบอกอะไรเกี่ยวกับการเทรนครั้งนี้"
       model_answer: >-
-        กราฟ loss มี training และ validation loss ต่อ epoch กราฟ accuracy มี training และ validation accuracy ต่อ epoch จุดแรกคือ loss 0.5409 ซึ่งวัดหลังจากอัปเดตไป 57 ครั้งของ epoch 1 loss ทั้งสองลดลงเร็วใน epoch แรกๆ แล้วจึงแบนลง: ที่ epoch 84 training loss คือ 0.0551 และ validation loss คือ 0.0458 โดย validation accuracy คือ 0.9825 validation loss ต่ำที่สุดที่ epoch 57 คือ 0.0402 แล้วค่อยๆ เพิ่มขึ้นเล็กน้อยขณะที่ training loss ยังลดลงต่อ ดังนั้น epoch ช่วงท้ายจึง overfit เล็กน้อย loss ทั้งสองต่ำ ดังนั้น network จึงไม่ underfit accuracy ขยับเป็นขั้นเพราะมันเปลี่ยนก็ต่อเมื่อการทำนายเปลี่ยน class; หนึ่งแถวจาก 114 คือ 0.9 เปอร์เซ็นต์
+        การ train บันทึกกราฟเป็นไฟล์ PNG สองไฟล์ ผมจึงเปิดทั้งสองไฟล์ กราฟ loss มี training และ validation loss ต่อ epoch กราฟ accuracy มี training และ validation accuracy ต่อ epoch จุดแรกคือ loss 0.5409 ซึ่งวัดหลังจากอัปเดตไป 57 ครั้งของ epoch 1 loss ทั้งสองลดลงเร็วใน epoch แรกๆ แล้วจึงแบนลง: ที่ epoch 84 training loss คือ 0.0551 และ validation loss คือ 0.0458 โดย validation accuracy คือ 0.9825 validation loss ต่ำที่สุดที่ epoch 57 คือ 0.0402 แล้วค่อยๆ เพิ่มขึ้นเล็กน้อยขณะที่ training loss ยังลดลงต่อ ดังนั้น epoch ช่วงท้ายจึง overfit เล็กน้อย loss ทั้งสองต่ำ ดังนั้น network จึงไม่ underfit ค่า accuracy เปลี่ยนแปลงเป็นขั้นๆ เพราะจะเปลี่ยนก็ต่อเมื่อการทำนายเปลี่ยน class; หนึ่งแถวจาก 114 คือ 0.9 เปอร์เซ็นต์
       rubric:
         - "ระบุทั้งสองกราฟ: loss และ accuracy โดยแต่ละกราฟมีเส้น training และ validation"
         - "อธิบายว่าแกน x คือ epoch และบันทึกหนึ่งค่าต่อ epoch"
