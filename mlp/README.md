@@ -5,7 +5,7 @@ From-scratch multilayer perceptron (numpy + matplotlib only). Run from the repos
 ```sh
 python3 -m venv .venv && .venv/bin/pip install -r mlp/requirements.txt
 .venv/bin/python mlp/mlp.py split --dataset mlp/data/data.csv
-.venv/bin/python mlp/mlp.py train            # --layer 24 24 --epochs 84 --batch_size 8 --learning_rate 0.0314
+.venv/bin/python mlp/mlp.py train            # --layer 24 24 --epochs 84 --loss categoricalCrossentropy --batch_size 8 --learning_rate 0.0314
 .venv/bin/python mlp/mlp.py predict          # binary cross-entropy and accuracy on data_validation.csv
 ```
 
@@ -14,7 +14,7 @@ The model is a pickled dict: load only models you trained yourself.
 
 ## How it works (for the defense)
 
-Notation: `a0 = x` is a batch of inputs (n × 30), layer `l` has weights `W_l` (in × out) and bias `b_l`.
+Notation: `a0 = x` is a batch of inputs (n × 30), layer `l` has weights `W_l` (in × out) and bias `b_l`. The program stores `W` as (previous layer, next layer), the transpose of the subject PDF's (next, previous), because batches are stored as rows: `Z = A W + b`.
 
 **Feedforward** (`network.py`, `Network.forward`). Each layer computes `z = a·W + b`, then `a = sigmoid(z) = 1 / (1 + e^-z)`; the last layer uses `softmax(z)_k = e^(z_k - max z) / Σ e^(z_j - max z)` (the max is subtracted so `exp` cannot overflow). The output is a probability pair (benign, malignant).
 

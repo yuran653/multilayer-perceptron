@@ -207,6 +207,26 @@ def test_same_seed_same_weights(tmp_path):
     assert all(np.array_equal(a, b) for a, b in zip(*w))
 
 
+def test_loss_flag_accepts_only_categorical_crossentropy(tmp_path, capsys):
+    """R-mlp-04.f"""
+    tr, va, default = trained_files(tmp_path, epochs=2)  # --loss omitted
+    train = ["train", "--train", str(tr), "--valid", str(va), "--no-plot", "--epochs", "2"]
+    named, bad = tmp_path / "named.npy", tmp_path / "bad.npy"
+    mlp.main([*train, "--model", str(named), "--loss", "categoricalCrossentropy"])
+    a, b = (np.load(m, allow_pickle=True).item() for m in (default, named))
+    for key in ("weights", "biases"):
+        assert all(np.array_equal(p, q) for p, q in zip(a[key], b[key], strict=True))
+    capsys.readouterr()
+    with pytest.raises(SystemExit) as e:
+        mlp.main([*train, "--model", str(bad), "--loss", "meanSquaredError"])
+    assert e.value.code not in (0, None) and "meanSquaredError" in capsys.readouterr().err
+    assert not bad.exists()
+    # the subject's own example arguments
+    args = mlp.parser().parse_args("train --layer 24 24 24 --epochs 84 --loss categoricalCrossentropy "
+                                   "--batch_size 8 --learning_rate 0.0314".split())
+    assert (args.layer, args.loss) == ([24, 24, 24], "categoricalCrossentropy")
+
+
 def test_binary_cross_entropy_value_and_saturation():
     """R-mlp-05.a"""
     p, y = np.array([0.9, 0.2]), np.array([1, 0])
