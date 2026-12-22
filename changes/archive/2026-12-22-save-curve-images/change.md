@@ -49,6 +49,8 @@ None.
 
 | Gate | Reviewer | Date | Commit | Result |
 |---|---|---|---|---|
+| Thai, first run | `openrouter/deepseek/deepseek-v4.1-flash-1214`, fresh context, only the English source and Thai output of the 5 changed texts | 2026-12-22 | `2f6df17` | Approved, one minor note on T19-M01. Fixed, so run again. |
+| Thai, final | same | 2026-12-22 | `5a5e0b8` | Approved. Two minor style notes on wording from before this change ("Subject ขอ" in T19, "ค่าตั้งของ network" in T24-M01), not changed and reported to the owner. |
 
 ## Checklist
 
@@ -58,6 +60,6 @@ None.
 
 ## Handoff
 
-- **Current step:** archived; next is the Thai gate, then the pull request
+- **Current step:** archived; Thai gate approved; next is the pull request, then CI and the merge
 - **Last passing check:** all `AGENTS.md` commands (pytest mlp 22 passed, vitest 78 passed, e2e 5 passed); a real `train` run saved both images and exited without a window; the notebook ran from start to end with `jupyter nbconvert --execute`
 - **Blockers / gotchas:** none
