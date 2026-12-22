@@ -111,6 +111,8 @@ def parser():
     t.add_argument("--valid", default="data_validation.csv")
     t.add_argument("--layer", type=int, nargs="+", default=[24, 24], help="hidden layer sizes")
     t.add_argument("--epochs", type=int, default=84)
+    t.add_argument("--loss", choices=["categoricalCrossentropy"], default="categoricalCrossentropy",
+                   help="training loss (the only one implemented)")
     t.add_argument("--batch_size", type=int, default=8)
     t.add_argument("--learning_rate", type=float, default=0.0314)
     t.add_argument("--seed", type=int, default=42)

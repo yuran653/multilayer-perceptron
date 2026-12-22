@@ -34,7 +34,7 @@ In the language of your choice, you are going to implement a multilayer perceptr
 
 Machine learning is a vast field in which artificial neural networks are only a small subset. Nevertheless, we are going to tackle it since it is a really powerful tool that resurfaced a few years ago.
 
-Contrary to what one may think, artificial neural networks have existed for a long time. In his 1948 paper 'Intelligent Machinery', Alan Turing introduced a type of neural network called B-type unorganised machine, which he considered the simplest possible model of the nervous system.
+Contrary to what one may think, artificial neural networks have existed for a long time. In his 1948 paper '[Intelligent Machinery](http://www.alanturing.net/intelligent_machinery/)', Alan Turing introduced a type of neural network called B-type unorganised machine, which he considered the simplest possible model of the nervous system.
 
 The perceptron was invented by Frank Rosenblatt in 1957. It is a single-layer linear classifier and also one of the first neural networks to be implemented. Unfortunately, the results were not as good as expected, and the idea was abandoned. A bit more than 10 years later, the algorithm was improved as the multilayer perceptron and was used once again.
 
@@ -42,9 +42,21 @@ The perceptron was invented by Frank Rosenblatt in 1957. It is a single-layer li
 
 The multilayer perceptron is a feedforward network (meaning that the data flows from the input layer to the output layer) defined by the presence of one or more hidden layers, as well as an interconnection of all the neurons of one layer to the next.
 
-The layers of such a network are dense layers (also called fully connected layers). An output of 2 neurons is perfect for binary classification. The weights of one layer to the next are represented by two-dimensional matrices noted $W_{l_j l_{j+1}}$. For example, the matrix $W_{l_0 l_1}$ is of size $(3, 4)$ when it contains the weights of the connections between a layer $l_0$ of 3 neurons and a layer $l_1$ of 4 neurons.
+> *Description of the PDF's diagram (transcriber's note, not subject wording):*
+>
+> ```text
+>  l0 (input)     l1 (hidden)     l2 (hidden)     l3 (output)
+>  4 neurons  ->  3 neurons   ->  3 neurons   ->  2 neurons
+>  + bias b^l0    + bias b^l1     + bias b^l2
+>            W_l0l1          W_l1l2          W_l2l3
+>            (3, 4)          (3, 3)          (2, 3)
+> ```
+>
+> Matrix sizes are (rows = neurons of the next layer, columns = neurons of the previous layer). Each bias neuron feeds every neuron of the following layer.
 
-The bias is often represented as a special neuron which has no inputs and an output always equal to 1. Like a perceptron, it is connected to all the neurons of the following layer. The bias is generally useful as it allows one to “control the behavior” of a layer.
+The diagram above represents a network containing 4 dense layers (also called fully connected layers). Its inputs consist of 4 neurons and its output consists of 2 (perfect for binary classification). The weights of one layer to the next are represented by two-dimensional matrices noted $W_{l_j l_{j+1}}$. The matrix $W_{l_0 l_1}$ is of size $(3, 4)$ for example, as it contains the weights of the connections between layer $l_0$ and layer $l_1$.
+
+The bias is often represented as a special neuron which has no inputs and an output always equal to 1. Like a perceptron, it is connected to all the neurons of the following layer (the bias neurons are noted $b^{l_j}$ on the diagram above). The bias is generally useful as it allows one to “control the behavior” of a layer.
 
 ### I.3 Perceptron
 
@@ -84,7 +96,7 @@ A non-negligible part of the evaluation will be based on your understanding of t
 
 The dataset is provided in the resources. It is a csv file with 32 columns, the diagnosis column being the label you want to predict, given all the other features of an example. It can be either the value M or B (for malignant or benign).
 
-The features of the dataset describe the characteristics of a cell nucleus of breast mass extracted with fine-needle aspiration..
+The features of the dataset describe the characteristics of a cell nucleus of breast mass extracted with [fine-needle aspiration](https://en.wikipedia.org/wiki/Fine-needle_aspiration). (For more detailed information, go [here](https://archive.ics.uci.edu/ml/machine-learning-databases/breast-cancer-wisconsin/wdbc.names)).
 
 As you will see, there is an important data understanding phase before starting to implement the algorithm that will be able to classify it. A good practice would be to begin by exploring the dataset, displaying it with graphs, visualizing, and manipulating its different features.
 
@@ -102,15 +114,17 @@ For example, you can add a hidden layer in the file:
 
 ```python
 cat example_network_modularity.txt
+
 network = model.createNetwork([
-layers.DenseLayer(input_shape, activation='sigmoid'),
-layers.DenseLayer(24, activation='sigmoid', weights_initializer='heUniform'),
-layers.DenseLayer(24, activation='sigmoid', weights_initializer='heUniform'),
-layers.DenseLayer(24, activation='sigmoid', weights_initializer='heUniform'),
-layers.DenseLayer(output_shape, activation='softmax', weights_initializer='heUniform')
+    layers.DenseLayer(input_shape, activation='sigmoid'),
+    layers.DenseLayer(24, activation='sigmoid', weights_initializer='heUniform'),
+    layers.DenseLayer(24, activation='sigmoid', weights_initializer='heUniform'),
+    layers.DenseLayer(24, activation='sigmoid', weights_initializer='heUniform'),
+    layers.DenseLayer(output_shape, activation='softmax', weights_initializer='heUniform')
 ])
+
 model.fit(network, data_train, data_valid, loss='categoricalCrossentropy', learning_rate=0.0314,
-batch_size=8, epochs=84)
+    batch_size=8, epochs=84)
 ```
 
 Or for example with arguments:
@@ -125,7 +139,10 @@ In order to evaluate the performance of your model in a robust way during traini
 
 You will also implement two learning curve graphs displayed at the end of the training phase (you are free to use any library you want for this purpose).
 
-The two curves are the loss and the accuracy.
+For example:
+
+- Figure IV.1: Loss
+- Figure IV.2: Accuracy
 
 ### IV.4 Submission
 
@@ -157,7 +174,7 @@ epoch 70/70 - loss: 0.0640 - val_loss: 0.0474
 
 - For the separate program, you are allowed to use a seed to obtain a repeatable result, because many random factors come into play (such as the weights and bias initialization).
 - The training program will use backpropagation and gradient descent to learn on the training dataset and will save the model (network topology and weights) at the end of its execution.
-- The prediction program will load the weights learned in the previous phase, perform a prediction on a given set (which will also be loaded), then evaluate it using the binary cross-entropy error function:
+- The prediction program will load the weights learned in the previous phase, perform a prediction on a given set (which will also be loaded), then evaluate it using the [binary cross-entropy error function](https://en.wikipedia.org/wiki/Cross_entropy#Cross-entropy_error_function_and_logistic_regression):
 
 $$E = -\frac{1}{N} \sum_{n=1}^{N} [y_n \log p_n + (1 - y_n) \log(1 - p_n)]$$
 
@@ -170,7 +187,7 @@ The bonus part will be evaluated only if the mandatory part is perfectly done. Y
 - A more complex optimization function (for example: Nesterov momentum, RMSprop, Adam, ...).
 - A display of multiple learning curves on the same graph (really useful to compare different models).
 - A history of the metrics obtained during training.
-- The implementation of early stopping.
+- The implementation of [early stopping](https://en.wikipedia.org/wiki/Early_stopping).
 - Evaluate the learning phase with multiple metrics.
 
 > The bonus part will only be assessed if the mandatory part is PERFECT. Perfect means the mandatory part has been completed in its entirety and works without malfunctioning. If you have not passed ALL the mandatory requirements, your bonus part will not be evaluated at all.
