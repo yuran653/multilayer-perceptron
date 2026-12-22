@@ -36,12 +36,14 @@ The route lists the topics in route order with their state; with sign-in, a topi
 
 ### R-sim-route-03: Lessons render their blocks
 
-Index: lesson, inline math, formula, text block
+Index: lesson, inline math, formula, text block, list, bullets
 
 A lesson shows its text, formula, figure and widget blocks in file order, with inline math typeset.
 
 - **R-sim-route-03.a** [verified] WHEN a topic opens THEN its blocks appear in file order, `$...$` in text is shown as typeset math, `\$` as a dollar sign, and formula blocks as display math.
   Test: `simulator/web/src/lesson/Lesson.test.tsx::renders blocks in order with inline math`
+- **R-sim-route-03.b** [verified] WHEN lines of a text block start with `- `, or with a number, a dot and a space, THEN neighboring lines of the same kind show as one bulleted or numbered list with one item per line, without the marker and with inline math and code typeset, and the lines before and after stay paragraphs; WHEN `- ` or `1. ` stands inside a line THEN it stays text.
+  Test: `simulator/web/src/lesson/Lesson.test.tsx::shows list lines as real lists`
 
 ### R-sim-route-04: Static figures
 
@@ -109,6 +111,8 @@ The app uses one dark theme that meets WCAG contrast, never signals status by co
   Test: none
 - **R-sim-route-07.g** [verified] WHEN the motion setting is `full` and the pointer moves over a panel THEN that panel's spotlight follows the pointer; WHEN it is `reduced` or `off` THEN the spotlight does not move.
   Test: `simulator/web/src/shell/spotlight.test.tsx::spotlight follows the pointer only under full motion`
+- **R-sim-route-07.h** [verified] WHEN any font of the built app is needed, math fonts included, THEN it loads and the content security policy blocks nothing.
+  Test: `simulator/web/e2e/browser.e2e.ts::every bundled font loads under the content security policy`
 
 ### R-sim-route-08: Quiz and mock text is typeset like lessons
 

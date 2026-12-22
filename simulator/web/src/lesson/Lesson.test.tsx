@@ -47,4 +47,26 @@ describe("R-sim-route-03.a lesson blocks", () => {
     expect(p.querySelector(".katex")).not.toBeNull();
     expect(p.textContent?.match(/`/g)).toHaveLength(1); // the unmatched one is kept as text
   });
+
+  // R-sim-route-03.b
+  it("shows list lines as real lists", () => {
+    const show = (body: string) => {
+      cleanup();
+      return [...render(<Lesson blocks={[{ type: "text", body }]} panelWidget={null} onShowWidget={() => {}} />)
+        .container.querySelector(".lesson")!.children];
+    };
+    const [lead, ul, tail, ol, ...rest] = show("Lead line:\n- rate $\\eta$\n- run `split`\nText after.\n1. first\n2. second");
+    expect([lead, ul, tail, ol].map((e) => e.tagName)).toEqual(["P", "UL", "P", "OL"]);
+    expect(rest).toEqual([]);
+    expect([lead.textContent, tail.textContent]).toEqual(["Lead line:", "Text after."]);
+    expect([...ul.children].map((e) => e.tagName)).toEqual(["LI", "LI"]);
+    expect(ul.children[0].querySelector(".katex")).not.toBeNull();
+    expect(ul.children[1].textContent).toBe("run split");
+    expect(ul.children[1].querySelector("code")?.textContent).toBe("split");
+    expect([...ol.children].map((e) => e.textContent)).toEqual(["first", "second"]);
+
+    // Folded text: the markers are inside one line, so it stays a paragraph.
+    const inline = "Compute z = 3 - 1 and repeat - see T08 1. of the list.";
+    expect(show(inline).map((e) => [e.tagName, e.textContent])).toEqual([["P", inline]]);
+  });
 });
