@@ -1,6 +1,6 @@
 id: T20
 title: "Overfitting, underfitting, generalisation"
-prereqs: [T19]
+prereqs: [T17, T19]
 depth: 2
 subject_ref: [IV.3, IV.4]
 widget: fit-lab
@@ -27,15 +27,15 @@ lesson:
       \text{gap} = \text{val\_loss} - \text{loss}
   - type: text
     body: >-
-      Worked example from the subject's output. At epoch 41, loss 0.0747 and
-      val_loss 0.0400. At epoch 70, loss 0.0640 and val_loss 0.0474. Training loss
-      fell by 0.0107 while validation loss rose by 0.0074 from that point. Of the
-      printed lines, epoch 41 has the lowest val_loss, so the late epochs add
-      mild overfitting; the epoch-41 weights would generalise best.
+      Worked example from your program's default run. At epoch 57, loss 0.0624 and val_loss
+      0.0402, its lowest value. At epoch 84, loss 0.0551 and val_loss 0.0458. From epoch 57 to 84
+      training loss fell by 0.0073 while validation loss rose by 0.0056: mild overfitting. By this
+      measure the epoch-57 weights generalise best; your program saves the weights of the last
+      epoch.
   - type: text
     body: |-
       What reduces overfitting:
-      - Stop earlier: fewer epochs, or early stopping (a listed bonus, T28).
+      - Stop earlier: train for fewer epochs. Early stopping automates this by ending training when val_loss stops improving.
       - Fewer or smaller hidden layers (less capacity).
       - More training data.
       - Regularisation such as L2 or dropout (not required by the subject).
@@ -58,19 +58,27 @@ quiz:
     prompt: "After 80 epochs: loss 0.65, `val_loss` 0.66, both flat since epoch 5. What is happening?"
     choices: ["Overfitting", "Underfitting", "Good fit", "Data leakage"]
     answer: "Underfitting"
-    explanation: "Both losses stay near 0.69 (a 50/50 guess). The model has not learned the training set itself."
+    explanation: >-
+      Both losses stay close to 0.69, the score of constant 0.5 outputs. The model has not learned
+      the training set itself.
   - id: T20-Q03
     kind: numeric
-    prompt: "In the subject's output, `val_loss` is 0.0400 at epoch 41 and 0.0474 at epoch 70. By how much did it rise? Give 4 decimals."
-    answer: 0.0074
-    explanation: "0.0474 - 0.0400 = 0.0074, while training loss fell from 0.0747 to 0.0640."
+    prompt: >-
+      In your default run, `val_loss` is 0.0402 at epoch 57 and 0.0458 at epoch 84. By how much
+      did it rise? Give 4 decimals.
+    answer: 0.0056
+    explanation: "0.0458 - 0.0402 = 0.0056, while training loss fell from 0.0624 to 0.0551."
   - id: T20-Q04
     kind: free-text
-    prompt: "Among the epoch lines printed in the subject's example, whose weights would you keep, and why?"
-    answer: "Epoch 41, because it has the lowest validation loss shown (0.0400). Validation loss is the estimate of performance on unseen data; later epochs lower training loss but raise validation loss."
+    prompt: >-
+      Your default run prints loss 0.0624 and `val_loss` 0.0402 at epoch 57, and loss 0.0551 and
+      `val_loss` 0.0458 at epoch 84. Whose weights would you keep, and why?
+    answer: >-
+      Epoch 57, because its validation loss is lower. Validation loss is the estimate of
+      performance on unseen data; the later epochs lower training loss but raise validation loss.
     rubric:
-      - "Keeps the epoch-41 weights"
-      - "Epoch 41 has the lowest validation loss shown (0.0400)"
+      - "Keeps the epoch-57 weights"
+      - "Epoch 57 has the lower validation loss (0.0402 against 0.0458)"
       - "Validation loss estimates performance on unseen data; later epochs lower training loss but raise validation loss"
     explanation: "Choose the model by validation loss, not training loss."
   - id: T20-Q05
@@ -100,18 +108,28 @@ quiz:
 mock_defense:
   - id: T20-M01
     prompt: "Is your model overfitting? Prove it with your curves."
-    model_answer: "I compare the two loss lines. Training loss falls throughout. Validation loss falls with it, reaches its minimum around epoch N and then stays flat or rises slightly; the gap at the end is small compared with the starting loss of about 0.69. So there is at most mild overfitting after the minimum. If validation loss climbed clearly while training loss kept falling, I would reduce epochs or use early stopping."
+    model_answer: >-
+      Slightly. I compare the two loss lines. Training loss falls through the whole run, to
+      0.0551. Validation loss falls with it, reaches its minimum of 0.0402 at epoch 57 and then
+      rises to 0.0458 at epoch 84. That is overfitting by definition, but a rise of 0.0056 is mild
+      and validation accuracy is still 0.9825. It is not underfitting, because both losses are
+      low. If validation loss climbed clearly, as it does with a learning rate 10 times larger, I
+      would train for fewer epochs, use a smaller network or get more data.
     rubric:
       - "Defines overfitting as training loss improving while validation loss worsens"
-      - "Points to the validation minimum and the gap at the end on the actual graph"
+      - "Points to the validation minimum (epoch 57) and the rise after it on the actual graph"
       - "Distinguishes it from underfitting (both losses high)"
-      - "Names a concrete remedy: fewer epochs, early stopping, smaller network, more data"
+      - "Names a concrete remedy: fewer epochs, smaller network, more data"
   - id: T20-M02
     prompt: "Validation loss starts rising at epoch 20 of 84. What do you change, and why?"
-    model_answer: "The network memorises the training set after epoch 20. I would train about 20 epochs or add early stopping that keeps the best validation weights. If I still want more epochs, I would reduce capacity, for example fewer or smaller hidden layers, or add regularisation. I would compare runs on validation loss, not training loss."
+    model_answer: >-
+      The network memorises the training set after epoch 20. I would train about 20 epochs, so
+      that I keep weights close to the best validation loss. If I still want more epochs, I would
+      reduce capacity, for example fewer or smaller hidden layers, or add regularisation. I would
+      compare runs on validation loss, not training loss.
     rubric:
       - "Identifies overfitting from epoch 20"
-      - "Proposes fewer epochs or early stopping with best weights restored"
+      - "Proposes fewer epochs, stopping near the lowest validation loss"
       - "Mentions reducing capacity or regularisation as alternatives"
       - "Uses validation loss to compare the runs"
 th:
@@ -128,13 +146,10 @@ th:
         - Good fit: ทั้งสองลดลงและอยู่ใกล้กัน
         - Overfitting: training loss ลดลงต่อเนื่อง ส่วน validation loss ถึงค่าต่ำสุดแล้วเพิ่มขึ้น โมเดลเรียนรู้ noise ของแถว training ซึ่งไม่เป็นจริงกับแถวใหม่
     - body: >-
-        ตัวอย่างการคำนวณจาก output ของ subject ที่ epoch 41, loss 0.0747 และ val_loss 0.0400
-        ที่ epoch 70, loss 0.0640 และ val_loss 0.0474 training loss ลดลง 0.0107 ขณะที่ validation loss
-        เพิ่มขึ้น 0.0074 จากจุดนั้น ในบรรทัดที่พิมพ์ออกมา epoch 41 มี val_loss ต่ำที่สุด
-        ดังนั้น epoch ช่วงท้ายเพิ่ม overfitting เล็กน้อย weight ของ epoch 41 จะ generalise ได้ดีที่สุด
+        ตัวอย่างการคำนวณจากการรันค่าเริ่มต้นของโปรแกรมคุณ ที่ epoch 57, loss 0.0624 และ val_loss 0.0402 ซึ่งเป็นค่าต่ำที่สุดของมัน ที่ epoch 84, loss 0.0551 และ val_loss 0.0458 จาก epoch 57 ถึง 84 training loss ลดลง 0.0073 ขณะที่ validation loss เพิ่มขึ้น 0.0056: overfitting เล็กน้อย ตามการวัดนี้ weight ของ epoch 57 จะ generalise ได้ดีที่สุด; โปรแกรมของคุณบันทึก weight ของ epoch สุดท้าย
     - body: |-
         สิ่งที่ลด overfitting:
-        - หยุดเร็วขึ้น: epoch น้อยลง หรือ early stopping (bonus ที่ระบุไว้, T28)
+        - หยุดเร็วขึ้น: train ด้วย epoch น้อยลง Early stopping ทำให้เรื่องนี้เป็นอัตโนมัติโดยหยุด train เมื่อ val_loss หยุดดีขึ้น
         - hidden layer น้อยลงหรือเล็กลง (capacity ต่ำลง)
         - ข้อมูล training มากขึ้น
         - Regularisation เช่น L2 หรือ dropout (subject ไม่ได้กำหนด)
@@ -153,17 +168,20 @@ th:
       prompt: "หลัง 80 epoch: loss 0.65, `val_loss` 0.66 ทั้งสองแบนมาตั้งแต่ epoch 5 เกิดอะไรขึ้น"
       choices: ["Overfitting", "Underfitting", "Good fit", "Data leakage"]
       answer: "Underfitting"
-      explanation: "loss ทั้งสองอยู่ใกล้ 0.69 (การเดา 50/50) โมเดลยังไม่ได้เรียนรู้แม้แต่ training set เอง"
+      explanation: "loss ทั้งสองอยู่ใกล้ 0.69 ซึ่งเป็นคะแนนของ output ที่คงที่ 0.5 โมเดลยังไม่ได้เรียนรู้แม้แต่ training set เอง"
     - id: T20-Q03
-      prompt: "ใน output ของ subject `val_loss` เป็น 0.0400 ที่ epoch 41 และ 0.0474 ที่ epoch 70 มันเพิ่มขึ้นเท่าใด ตอบเป็นทศนิยม 4 ตำแหน่ง"
-      answer: 0.0074
-      explanation: "0.0474 - 0.0400 = 0.0074 ขณะที่ training loss ลดจาก 0.0747 เป็น 0.0640"
+      prompt: >-
+        ในการรันค่าเริ่มต้นของคุณ `val_loss` เป็น 0.0402 ที่ epoch 57 และ 0.0458 ที่ epoch 84 มันเพิ่มขึ้นเท่าใด ตอบเป็นทศนิยม 4 ตำแหน่ง
+      answer: 0.0056
+      explanation: "0.0458 - 0.0402 = 0.0056 ขณะที่ training loss ลดจาก 0.0624 เป็น 0.0551"
     - id: T20-Q04
-      prompt: "ในบรรทัด epoch ที่พิมพ์ในตัวอย่างของ subject คุณจะเก็บ weight ของ epoch ใดไว้ และเพราะอะไร"
-      answer: "Epoch 41 เพราะมี validation loss ต่ำที่สุดที่แสดง (0.0400) validation loss คือค่าประมาณประสิทธิภาพบนข้อมูลที่ไม่เคยเห็น epoch ช่วงหลังลด training loss แต่เพิ่ม validation loss"
+      prompt: >-
+        การรันค่าเริ่มต้นของคุณพิมพ์ loss 0.0624 และ `val_loss` 0.0402 ที่ epoch 57 และพิมพ์ loss 0.0551 และ `val_loss` 0.0458 ที่ epoch 84 คุณจะเก็บ weight ของ epoch ใดไว้ และเพราะอะไร
+      answer: >-
+        Epoch 57 เพราะมี validation loss ต่ำกว่า validation loss คือค่าประมาณประสิทธิภาพบนข้อมูลที่ไม่เคยเห็น epoch ช่วงหลังลด training loss แต่เพิ่ม validation loss
       rubric:
-        - "เก็บ weight ของ epoch 41"
-        - "Epoch 41 มี validation loss ต่ำที่สุดที่แสดง (0.0400)"
+        - "เก็บ weight ของ epoch 57"
+        - "Epoch 57 มี validation loss ต่ำกว่า (0.0402 เทียบกับ 0.0458)"
         - "validation loss ประมาณประสิทธิภาพบนข้อมูลที่ไม่เคยเห็น epoch ช่วงหลังลด training loss แต่เพิ่ม validation loss"
       explanation: "เลือกโมเดลด้วย validation loss ไม่ใช่ training loss"
     - id: T20-Q05
@@ -190,17 +208,19 @@ th:
   mock_defense:
     - id: T20-M01
       prompt: "โมเดลของคุณ overfitting หรือไม่ พิสูจน์ด้วย curve ของคุณ"
-      model_answer: "ผมเปรียบเทียบเส้น loss สองเส้น training loss ลดลงตลอด validation loss ลดลงไปด้วย ถึงค่าต่ำสุดราว epoch N แล้วจึงคงที่หรือเพิ่มขึ้นเล็กน้อย ช่องว่างตอนท้ายเล็กเมื่อเทียบกับ loss เริ่มต้นประมาณ 0.69 ดังนั้นมี overfitting อย่างมากที่สุดเพียงเล็กน้อยหลังจุดต่ำสุด ถ้า validation loss เพิ่มขึ้นอย่างชัดเจนขณะที่ training loss ลดต่อ ผมจะลดจำนวน epoch หรือใช้ early stopping"
+      model_answer: >-
+        เล็กน้อยครับ ผมเปรียบเทียบเส้น loss สองเส้น training loss ลดลงตลอดการรันจนถึง 0.0551 validation loss ลดลงไปด้วย ถึงค่าต่ำสุดที่ 0.0402 ใน epoch 57 แล้วเพิ่มขึ้นเป็น 0.0458 ที่ epoch 84 นั่นคือ overfitting ตามนิยาม แต่การเพิ่มขึ้น 0.0056 นั้นเล็กน้อย และ validation accuracy ยังอยู่ที่ 0.9825 มันไม่ใช่ underfitting เพราะ loss ทั้งสองต่ำ ถ้า validation loss เพิ่มขึ้นอย่างชัดเจน เหมือนที่เกิดเมื่อ learning rate ใหญ่ขึ้น 10 เท่า ผมจะ train ด้วย epoch น้อยลง ใช้ network เล็กลง หรือหาข้อมูลมากขึ้น
       rubric:
         - "นิยาม overfitting ว่า training loss ดีขึ้นขณะที่ validation loss แย่ลง"
-        - "ชี้จุดต่ำสุดของ validation และช่องว่างตอนท้ายบนกราฟจริง"
+        - "ชี้จุดต่ำสุดของ validation (epoch 57) และการเพิ่มขึ้นหลังจากนั้นบนกราฟจริง"
         - "แยกมันออกจาก underfitting (loss ทั้งสองสูง)"
-        - "ระบุวิธีแก้ที่เป็นรูปธรรม: epoch น้อยลง, early stopping, เครือข่ายเล็กลง, ข้อมูลมากขึ้น"
+        - "ระบุวิธีแก้ที่เป็นรูปธรรม: epoch น้อยลง, network เล็กลง, ข้อมูลมากขึ้น"
     - id: T20-M02
       prompt: "validation loss เริ่มเพิ่มขึ้นที่ epoch 20 จาก 84 คุณเปลี่ยนอะไร และเพราะอะไร"
-      model_answer: "เครือข่ายจดจำ training set หลัง epoch 20 ผมจะเทรนประมาณ 20 epoch หรือเพิ่ม early stopping ที่เก็บ weight ที่ validation ดีที่สุด ถ้ายังต้องการ epoch มากขึ้น ผมจะลด capacity เช่น hidden layer น้อยลงหรือเล็กลง หรือเพิ่ม regularisation ผมจะเปรียบเทียบการรันด้วย validation loss ไม่ใช่ training loss"
+      model_answer: >-
+        network จดจำ training set หลัง epoch 20 ผมจะ train ประมาณ 20 epoch เพื่อเก็บ weight ที่ใกล้จุด validation loss ดีที่สุด ถ้ายังต้องการ epoch มากขึ้น ผมจะลด capacity เช่น hidden layer น้อยลงหรือเล็กลง หรือเพิ่ม regularisation ผมจะเปรียบเทียบการรันด้วย validation loss ไม่ใช่ training loss
       rubric:
         - "ระบุ overfitting ตั้งแต่ epoch 20"
-        - "เสนอ epoch น้อยลงหรือ early stopping พร้อมกู้คืน weight ที่ดีที่สุด"
+        - "เสนอ epoch น้อยลง หยุดใกล้จุดที่ validation loss ต่ำที่สุด"
         - "กล่าวถึงการลด capacity หรือ regularisation เป็นทางเลือก"
         - "ใช้ validation loss เปรียบเทียบการรัน"

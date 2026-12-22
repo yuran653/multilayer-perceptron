@@ -44,12 +44,21 @@ test("gd-bowl slider shows the outcome as a word, not only a color", () => {
   expect(screen.getByRole("status").textContent).toContain("DIVERGES");
 });
 
+// R-sim-route-04.e
+test("confusion matrix opens with the program's validation counts", () => {
+  render(<FigureBlock id="confusion-matrix" />);
+  const val = (re: RegExp) => (screen.getByRole("spinbutton", { name: re }) as HTMLInputElement).value;
+  expect({ tp: val(/^TP/), fn: val(/^FN/), fp: val(/^FP/), tn: val(/^TN/) }).toEqual({
+    tp: "41", fn: "1", fp: "1", tn: "71",
+  });
+});
+
 // R-sim-route-04.c
 test("confusion-matrix recomputes metrics when a count is edited", () => {
   render(<FigureBlock id="confusion-matrix" />);
   fireEvent.change(screen.getByRole("spinbutton", { name: /^FP/ }), { target: { value: "0" } });
   const status = screen.getByRole("status").textContent ?? "";
-  expect(status).toContain("1.000"); // precision 40/40
+  expect(status).toContain("1.000"); // precision 41/41
   fireEvent.change(screen.getByRole("spinbutton", { name: /^TP/ }), { target: { value: "-4" } });
   expect((screen.getByRole("spinbutton", { name: /^TP/ }) as HTMLInputElement).value).toBe("0");
   expect(screen.getByRole("status").textContent).toContain("n/a");

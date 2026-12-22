@@ -41,18 +41,32 @@ lesson:
   - type: formula
     body: |-
       \frac{\partial L}{\partial a} = \sum_{i} \frac{\partial L}{\partial u_i}\,\frac{\partial u_i}{\partial a}
+  - type: text
+    body: >-
+      Worked example: $u_1 = 2a$ and $u_2 = 3a$, with $\partial L/\partial u_1 = 4$ and $\partial
+      L/\partial u_2 = 1$ at the current point. Then $\partial L/\partial a = 4 \cdot 2 + 1 \cdot
+      3 = 11$. Taking only one path would give 8 or 3, both wrong.
 quiz:
+  - id: T03-Q07
+    kind: numeric
+    prompt: >-
+      An activation $a$ feeds two units, $u_1 = 2a$ and $u_2 = -3a$. At the current point $dL/du_1
+      = 0.5$ and $dL/du_2 = 0.2$. What is $dL/da$?
+    answer: 0.4
+    explanation: >-
+      Add both paths: $0.5 \cdot 2 + 0.2 \cdot (-3) = 1 - 0.6 = 0.4$. This sum is what a hidden
+      neuron's gradient is in backpropagation.
+  - id: T03-Q02
+    kind: numeric
+    prompt: "$f(x, y) = 3x^2 + 2xy$. What is the partial derivative with respect to $y$ at $(2, 5)$?"
+    answer: 4
+    explanation: "$df/dy = 2x$ ($3x^2$ does not depend on $y$); at $x = 2$ this is 4."
   - id: T03-Q01
     kind: mcq
     prompt: "What is the partial derivative of $f(x, y) = x y^2$ with respect to $x$?"
     choices: ["$y^2$", "$2xy$", "$x y^2$", "$2y$"]
     answer: "$y^2$"
     explanation: "Treat y as a constant: the derivative of x * (constant) is the constant $y^2$. 2xy is the partial with respect to y."
-  - id: T03-Q02
-    kind: numeric
-    prompt: "$f(x, y) = 3x^2 + 2xy$. What is the partial derivative with respect to $y$ at $(2, 5)$?"
-    answer: 4
-    explanation: "$df/dy = 2x$ ($3x^2$ does not depend on $y$); at $x = 2$ this is 4."
   - id: T03-Q03
     kind: mcq
     prompt: "In which direction does the gradient of a function point?"
@@ -72,15 +86,17 @@ quiz:
     explanation: "dL/dw = 2(w - 3) = 4. w = 5 - 0.1 * 4 = 4.6, closer to the minimum at 3."
   - id: T03-Q06
     kind: free-text
-    prompt: "A hidden activation a feeds two output units u1 and u2, and both affect the loss L. How do you compute dL/da?"
+    prompt: >-
+      A hidden activation $a$ feeds two output units, $u_1 = w_1 a + b_1$ and $u_2 = w_2 a + b_2$,
+      and both affect the loss $L$. How do you compute $dL/da$?
     answer: >-
-      Add the contributions of both paths:
-      $dL/da = dL/du1 \cdot du1/da + dL/du2 \cdot du2/da$. If $u_i = a \cdot w_i + \dots$,
-      then $du_i/da = w_i$, so $dL/da = dL/du1 \cdot w1 + dL/du2 \cdot w2$.
+      Add the contributions of both paths: $dL/da = dL/du_1 \cdot du_1/da + dL/du_2 \cdot
+      du_2/da$. Here $du_1/da = w_1$ and $du_2/da = w_2$, so $dL/da = dL/du_1 \cdot w_1 + dL/du_2
+      \cdot w_2$.
     rubric:
       - "Adds the contributions of both paths (multivariable chain rule)"
-      - "Writes dL/da = dL/du1 * du1/da + dL/du2 * du2/da"
-      - "Uses $du_i/da = w_i$ to get $dL/da = dL/du1 \\cdot w1 + dL/du2 \\cdot w2$"
+      - "Writes $dL/da = dL/du_1 \\cdot du_1/da + dL/du_2 \\cdot du_2/da$"
+      - "Uses $du_i/da = w_i$ to get $dL/da = dL/du_1 \\cdot w_1 + dL/du_2 \\cdot w_2$"
     explanation: "Multivariable chain rule. In matrix form this sum is the product of the next layer's deltas with the transposed weights."
 mock_defense:
   - id: T03-M01
@@ -108,16 +124,24 @@ th:
         สำหรับ network gradient ของ loss $L$ เทียบกับเมทริกซ์ weight $W$ มี shape เหมือน $W$: หนึ่งอนุพันธ์ย่อยต่อหนึ่ง weight เมทริกซ์ (24, 2) จึงมี gradient ที่เป็น (24, 2) gradient descent ขยับ weight ทุกตัวไปหนึ่งก้าวเล็กๆ สวนทางกับอนุพันธ์ย่อยของมัน โดยมี learning rate $\eta$:
     - body: >-
         chain rule หลายตัวแปร: เมื่อตัวแปรหนึ่งมีอิทธิพลต่อผลลัพธ์ผ่านหลายเส้นทาง ให้บวกส่วนที่มาจากทุกเส้นทาง ใน dense network hidden neuron หนึ่งตัวส่งไปยังทุก neuron ของ layer ถัดไป ดังนั้น gradient ของมันจึงเป็นผลรวมเหนือ neuron เหล่านั้น:
+    - body: >-
+        ตัวอย่างการคำนวณ: $u_1 = 2a$ และ $u_2 = 3a$ โดย $\partial L/\partial u_1 = 4$ และ $\partial L/\partial u_2 = 1$ ณ จุดปัจจุบัน ดังนั้น $\partial L/\partial a = 4 \cdot 2 + 1 \cdot 3 = 11$ ถ้าคิดเพียงเส้นทางเดียวจะได้ 8 หรือ 3 ซึ่งผิดทั้งคู่
   quiz:
+    - id: T03-Q07
+      prompt: >-
+        activation $a$ ส่งไปยังสอง unit คือ $u_1 = 2a$ และ $u_2 = -3a$ ณ จุดปัจจุบัน $dL/du_1 = 0.5$ และ $dL/du_2 = 0.2$ ค่า $dL/da$ คือเท่าใด?
+      answer: 0.4
+      explanation: >-
+        บวกทั้งสองเส้นทาง: $0.5 \cdot 2 + 0.2 \cdot (-3) = 1 - 0.6 = 0.4$ ผลรวมนี้คือ gradient ของ hidden neuron ใน backpropagation
+    - id: T03-Q02
+      prompt: "$f(x, y) = 3x^2 + 2xy$ อนุพันธ์ย่อยเทียบกับ $y$ ที่ $(2, 5)$ คือเท่าไร?"
+      answer: 4
+      explanation: "$df/dy = 2x$ ($3x^2$ ไม่ขึ้นกับ $y$) ที่ $x = 2$ ได้ 4"
     - id: T03-Q01
       prompt: "อนุพันธ์ย่อยของ $f(x, y) = x y^2$ เทียบกับ $x$ คืออะไร?"
       choices: ["$y^2$", "$2xy$", "$x y^2$", "$2y$"]
       answer: "$y^2$"
       explanation: "ถือ y เป็นค่าคงที่: อนุพันธ์ของ x * (ค่าคงที่) คือค่าคงที่ $y^2$ ส่วน 2xy คืออนุพันธ์ย่อยเทียบกับ y"
-    - id: T03-Q02
-      prompt: "$f(x, y) = 3x^2 + 2xy$ อนุพันธ์ย่อยเทียบกับ $y$ ที่ $(2, 5)$ คือเท่าไร?"
-      answer: 4
-      explanation: "$df/dy = 2x$ ($3x^2$ ไม่ขึ้นกับ $y$) ที่ $x = 2$ ได้ 4"
     - id: T03-Q03
       prompt: "gradient ของฟังก์ชันชี้ไปในทิศทางใด?"
       choices: ["เพิ่มขึ้นชันที่สุด", "ลดลงชันที่สุด", "ไปทางค่าต่ำสุด", "ไปตามเส้นระดับ"]
@@ -133,13 +157,14 @@ th:
       answer: 4.6
       explanation: "dL/dw = 2(w - 3) = 4 w = 5 - 0.1 * 4 = 4.6 เข้าใกล้ค่าต่ำสุดที่ 3 มากขึ้น"
     - id: T03-Q06
-      prompt: "hidden activation a ส่งไปยัง output unit สองตัวคือ u1 และ u2 และทั้งสองมีผลต่อ loss L คุณคำนวณ dL/da อย่างไร?"
+      prompt: >-
+        hidden activation $a$ ส่งไปยัง output unit สองตัว คือ $u_1 = w_1 a + b_1$ และ $u_2 = w_2 a + b_2$ และทั้งสองมีผลต่อ loss $L$ คุณคำนวณ $dL/da$ อย่างไร?
       answer: >-
-        บวกส่วนที่มาจากทั้งสองเส้นทาง: $dL/da = dL/du1 \cdot du1/da + dL/du2 \cdot du2/da$ ถ้า $u_i = a \cdot w_i + \dots$ แล้ว $du_i/da = w_i$ ดังนั้น $dL/da = dL/du1 \cdot w1 + dL/du2 \cdot w2$
+        บวกส่วนที่มาจากทั้งสองเส้นทาง: $dL/da = dL/du_1 \cdot du_1/da + dL/du_2 \cdot du_2/da$ ในที่นี้ $du_1/da = w_1$ และ $du_2/da = w_2$ ดังนั้น $dL/da = dL/du_1 \cdot w_1 + dL/du_2 \cdot w_2$
       rubric:
         - "บวกส่วนที่มาจากทั้งสองเส้นทาง (chain rule หลายตัวแปร)"
-        - "เขียน dL/da = dL/du1 * du1/da + dL/du2 * du2/da"
-        - "ใช้ $du_i/da = w_i$ เพื่อได้ $dL/da = dL/du1 \\cdot w1 + dL/du2 \\cdot w2$"
+        - "เขียน $dL/da = dL/du_1 \\cdot du_1/da + dL/du_2 \\cdot du_2/da$"
+        - "ใช้ $du_i/da = w_i$ เพื่อได้ $dL/da = dL/du_1 \\cdot w_1 + dL/du_2 \\cdot w_2$"
       explanation: "chain rule หลายตัวแปร ในรูปเมทริกซ์ ผลรวมนี้คือผลคูณของ delta ของ layer ถัดไปกับ weight ที่ transpose แล้ว"
   mock_defense:
     - id: T03-M01

@@ -24,11 +24,12 @@ lesson:
       $(1 - 2 \eta) = 0.8$.
   - type: text
     body: >-
-      The learning rate decides everything here. With $\eta = 1$ the factor is $-1$: $w$ jumps between 3 and
-      $-3$ forever. With $\eta = 1.1$ the factor is $-1.2$: $w = 3 - 1.1 \times 6 = -3.6$, then 4.32, and it
-      diverges. With $\eta = 0.001$ it moves in the right direction but needs thousands of steps. In
-      the network, too large an $\eta$ shows as a loss that oscillates, grows or becomes nan; too small
-      shows as a loss curve that falls very slowly.
+      The learning rate decides everything here. With $\eta = 1$ the factor is $-1$: $w$ jumps
+      between 3 and $-3$ forever. With $\eta = 1.1$ the factor is $-1.2$: $w = 3 - 1.1 \times 6 =
+      -3.6$, then 4.32, and it diverges. With $\eta = 0.001$ it moves in the right direction but
+      needs thousands of steps. In a network, too large an $\eta$ can make the loss oscillate,
+      grow or become nan; too small gives a loss curve that falls very slowly. Your network is
+      forgiving: at ten times the default rate it still converges, then overfits (T22).
   - type: figure
     body: gd-bowl
   - type: text
@@ -39,10 +40,10 @@ lesson:
       subject's batch_size = 8; see T13). One pass over the training set is an epoch.
   - type: text
     body: >-
-      Limits: gradient descent only uses local slope. The loss of a network with hidden layers is not
-      convex, so it reaches a local minimum or a flat region, not a guaranteed global minimum, and the
-      result depends on the initial weights. The subject's training program must use backpropagation
-      and gradient descent; better optimizers (momentum, RMSprop, Adam) are bonus work.
+      Limits: gradient descent only uses local slope. The loss of a network with hidden layers is
+      not convex, so it can end in a local minimum or a flat region, not a guaranteed global
+      minimum, and the result depends on the initial weights. The subject requires the training
+      program to use backpropagation and gradient descent.
   - type: widget
     body: weight-update
 quiz:
@@ -92,14 +93,14 @@ quiz:
     kind: free-text
     prompt: What does the learning rate do, and how would you tell from training that it is badly chosen?
     answer: >-
-      It scales the step taken against the gradient. Too large: steps overshoot the minimum, so the
-      loss oscillates, increases or becomes nan. Too small: the loss decreases steadily but very
-      slowly and may still be falling at the last epoch. A good value gives a loss that falls fast at
-      first and then flattens. I tune it by trying a few values (for example by factors of 10) and
-      comparing the loss curves.
+      It scales the step taken against the gradient. Too large: steps overshoot the minimum, so
+      the loss can oscillate, increase or become nan. Too small: the loss decreases steadily but
+      very slowly and may still be falling at the last epoch. A good value gives a loss that falls
+      fast at first and then flattens. I tune it by trying a few values (for example by factors of
+      10) and comparing the loss curves.
     rubric:
       - "The learning rate scales the step taken against the gradient"
-      - "Too large: steps overshoot, so the loss oscillates, increases or becomes nan"
+      - "Too large: steps overshoot, so the loss can oscillate, increase or become nan"
       - "Too small: the loss falls steadily but very slowly and may still be falling at the last epoch"
       - "Diagnoses it from the loss curves, for example comparing a few values that differ by factors of 10"
     explanation: Reading the loss curve is the practical diagnostic a corrector expects.
@@ -122,13 +123,14 @@ mock_defense:
   - id: T12-M01
     prompt: Explain gradient descent in your training, and what your learning rate does.
     model_answer: >-
-      After backpropagation I have $dL/dW$ and $dL/db$ for every layer. The gradient points where the loss
-      grows fastest, so I move each parameter a small step the other way: $W = W - \eta \, dL/dW$, and the
-      same for b. $\eta$ is the learning rate. I do this once per mini-batch: forward, loss, backward,
-      update; one pass over the training data is an epoch. For $L = w^2$ from $w = 3$ with $\eta = 0.1$ the
-      weight goes to 2.4, then 1.92, towards 0; with $\eta = 1.1$ it diverges. In my network a too large
-      $\eta$ makes the loss jump or go to nan, a too small one makes the curve fall slowly. It only
-      finds a local minimum because the loss is not convex.
+      After backpropagation I have $dL/dW$ and $dL/db$ for every layer. The gradient points where
+      the loss grows fastest, so I move each parameter a small step the other way: $W = W - \eta
+      \, dL/dW$, and the same for b. $\eta$ is the learning rate. I do this once per mini-batch:
+      forward, loss, backward, update; one pass over the training data is an epoch. For $L = w^2$
+      from $w = 3$ with $\eta = 0.1$ the weight goes to 2.4, then 1.92, towards 0; with $\eta =
+      1.1$ it diverges. In my network I measured it: 0.00314, ten times smaller than my default,
+      leaves the training loss at 0.17 after 84 epochs instead of 0.055; 0.314 does not diverge
+      but overfits early. It can end in a local minimum because the loss is not convex.
     rubric:
       - "Gives the update rule with the minus sign and explains why"
       - "Places the update in the training loop (per batch, after backprop)"
@@ -136,19 +138,23 @@ mock_defense:
       - "Supports it with a numeric example or the loss curve"
       - "Mentions local minimum / non-convex loss"
   - id: T12-M02
-    prompt: During training your loss suddenly jumps up and then prints nan. What are the likely causes, and what do you change?
+    prompt: >-
+      Suppose a training loss suddenly jumps up and then prints nan. What are the likely causes,
+      what do you change, and can it happen in your program?
     model_answer: >-
-      Most likely the learning rate is too large: updates overshoot, the weights and logits grow, and
-      eventually exp overflows or a probability hits exactly 0 so log(0) gives inf and then nan. I
-      would lower the learning rate first, for example by a factor of 10. I would also check that the
-      softmax subtracts the row max, that probabilities are clipped before the log, that the update
-      uses minus the gradient, and that the gradient is averaged over the batch rather than summed,
-      since a sum makes the effective step `batch_size` times larger.
+      In general the first suspect is a too large learning rate: updates overshoot, weights and
+      logits grow, then exp overflows or a probability hits exactly 0, and log(0) gives inf and
+      then nan. I would lower the learning rate first, for example by a factor of 10. My program
+      is protected against the numerical causes: softmax subtracts the row maximum, the sigmoid
+      clips z, probabilities are clipped at 1e-12 before the log, and the CSV reader refuses
+      values that are not finite. Even a learning rate 100 times my default gave no nan. So in my
+      code I would look for a bug: the sign of the update, a gradient summed instead of averaged,
+      which makes the step `batch_size` times larger, or features that were not standardized.
     rubric:
-      - "Names a too large learning rate as the first suspect and explains the mechanism"
+      - "Names a too large learning rate as the first suspect in general, explains the mechanism and lowers it"
       - "Mentions numerical causes: softmax overflow, log(0)"
-      - "Proposes lowering the learning rate"
-      - "Mentions at least one code check (sign of update, mean vs sum over batch, stable softmax, clipping)"
+      - "Says how the program prevents them: row-max subtraction and clipping at 1e-12"
+      - "Mentions at least one code check (sign of update, mean vs sum over batch, standardized inputs)"
 th:
   title: Gradient descent และ learning rate
   lesson:
@@ -161,21 +167,14 @@ th:
         เมื่อ $\eta = 0.1$: $w = 3 - 0.1 \times 6 = 2.4$ แล้ว 1.92 และต่อไปเรื่อย ๆ เข้าหา 0 แต่ละก้าวคูณ $w$ ด้วย
         $(1 - 2 \eta) = 0.8$
     - body: >-
-        learning rate เป็นตัวกำหนดทุกอย่างตรงนี้ เมื่อ $\eta = 1$ ตัวคูณคือ $-1$: $w$ กระโดดไปมาระหว่าง 3 และ
-        $-3$ ตลอดไป เมื่อ $\eta = 1.1$ ตัวคูณคือ $-1.2$: $w = 3 - 1.1 \times 6 = -3.6$ แล้ว 4.32 และ
-        diverge เมื่อ $\eta = 0.001$ มันเคลื่อนไปในทิศทางที่ถูกต้องแต่ต้องใช้หลายพันก้าว ใน
-        network ถ้า $\eta$ ใหญ่เกินไปจะเห็นเป็น loss ที่แกว่ง เพิ่มขึ้น หรือกลายเป็น nan; ถ้าเล็กเกินไป
-        จะเห็นเป็นเส้นโค้ง loss ที่ลดลงช้ามาก
+        learning rate เป็นตัวกำหนดทุกอย่างตรงนี้ เมื่อ $\eta = 1$ ตัวคูณคือ $-1$: $w$ กระโดดไปมาระหว่าง 3 และ $-3$ ตลอดไป เมื่อ $\eta = 1.1$ ตัวคูณคือ $-1.2$: $w = 3 - 1.1 \times 6 = -3.6$ แล้ว 4.32 และ diverge เมื่อ $\eta = 0.001$ มันเคลื่อนไปในทิศทางที่ถูกต้องแต่ต้องใช้หลายพันก้าว ใน network ถ้า $\eta$ ใหญ่เกินไปอาจทำให้ loss แกว่ง เพิ่มขึ้น หรือกลายเป็น nan; ถ้าเล็กเกินไปจะให้เส้นโค้ง loss ที่ลดลงช้ามาก network ของคุณค่อนข้างยืดหยุ่น: ที่ สิบเท่าของค่าเริ่มต้นมันยังคง converge แล้วค่อย overfit (T22)
     - body: >-
         หนึ่งก้าวของการ train: forward pass บน batch, loss, backward pass เพื่อหา gradient ทั้งหมด แล้วอัปเดต
         parameter ทุกตัวพร้อมกัน ข้อมูลที่ใช้ในแต่ละก้าวแบ่งเป็นสามแบบ: batch gradient descent
         (ทั้ง training set ต่อก้าว), stochastic (หนึ่งตัวอย่าง) และ mini-batch (ไม่กี่ตัวอย่าง
         batch_size = 8 ของโจทย์; ดู T13) การผ่าน training set หนึ่งรอบคือ epoch
     - body: >-
-        ข้อจำกัด: gradient descent ใช้เฉพาะความชันเฉพาะที่ loss ของ network ที่มี hidden layer ไม่เป็น
-        convex จึงไปถึง local minimum หรือบริเวณราบ ไม่รับประกันว่าจะได้ global minimum และ
-        ผลขึ้นกับ weight เริ่มต้น โปรแกรม train ของโจทย์ต้องใช้ backpropagation
-        และ gradient descent; optimizer ที่ดีกว่า (momentum, RMSprop, Adam) เป็นงานโบนัส
+        ข้อจำกัด: gradient descent ใช้เฉพาะความชันเฉพาะที่ loss ของ network ที่มี hidden layer ไม่เป็น convex จึงอาจไปจบที่ local minimum หรือบริเวณราบ ไม่รับประกันว่าจะได้ global minimum และผลขึ้นกับ weight เริ่มต้น โจทย์กำหนดให้โปรแกรม train ต้องใช้ backpropagation และ gradient descent
   quiz:
     - id: T12-Q01
       prompt: weight คือ $w = 0.5$ gradient ของมันคือ $dL/dw = -2$ และ learning rate คือ 0.1 หลังอัปเดตหนึ่งครั้ง w คือเท่าใด?
@@ -217,13 +216,10 @@ th:
     - id: T12-Q06
       prompt: learning rate ทำหน้าที่อะไร และคุณจะดูจากการ train อย่างไรว่าเลือกไม่ดี?
       answer: >-
-        มันกำหนดขนาดของก้าวที่เดินสวนทาง gradient ใหญ่เกินไป: ก้าวข้าม minimum ไป ดังนั้น
-        loss แกว่ง เพิ่มขึ้น หรือกลายเป็น nan เล็กเกินไป: loss ลดลงสม่ำเสมอแต่ช้ามาก
-        และอาจยังลดลงอยู่ที่ epoch สุดท้าย ค่าที่ดีให้ loss ที่ลดลงเร็วในตอนแรกแล้ว
-        ราบลง ผมปรับโดยลองหลายค่า (เช่นทีละ 10 เท่า) และเปรียบเทียบเส้นโค้ง loss
+        มันกำหนดขนาดของก้าวที่เดินสวนทาง gradient ใหญ่เกินไป: ก้าวข้าม minimum ไป ดังนั้น loss อาจแกว่ง เพิ่มขึ้น หรือกลายเป็น nan เล็กเกินไป: loss ลดลงสม่ำเสมอแต่ช้ามาก และอาจยังลดลงอยู่ที่ epoch สุดท้าย ค่าที่ดีให้ loss ที่ลดลงเร็วในตอนแรกแล้วราบลง ผมปรับโดยลองหลายค่า (เช่นทีละ 10 เท่า) และเปรียบเทียบเส้นโค้ง loss
       rubric:
         - "learning rate กำหนดขนาดของก้าวที่เดินสวนทาง gradient"
-        - "ใหญ่เกินไป: ก้าวข้ามไป ดังนั้น loss แกว่ง เพิ่มขึ้น หรือกลายเป็น nan"
+        - "ใหญ่เกินไป: ก้าวข้ามไป ดังนั้น loss อาจแกว่ง เพิ่มขึ้น หรือกลายเป็น nan"
         - "เล็กเกินไป: loss ลดลงสม่ำเสมอแต่ช้ามาก และอาจยังลดลงอยู่ที่ epoch สุดท้าย"
         - "วินิจฉัยจากเส้นโค้ง loss เช่น เปรียบเทียบหลายค่าที่ต่างกันทีละ 10 เท่า"
       explanation: การอ่านเส้นโค้ง loss คือการวินิจฉัยเชิงปฏิบัติที่ corrector คาดหวัง
@@ -244,13 +240,7 @@ th:
     - id: T12-M01
       prompt: อธิบาย gradient descent ในการ train ของคุณ และ learning rate ของคุณทำหน้าที่อะไร
       model_answer: >-
-        หลัง backpropagation ผมมี $dL/dW$ และ $dL/db$ ของทุก layer gradient ชี้ไปทางที่ loss
-        โตเร็วที่สุด ผมจึงเลื่อนทุก parameter ไปก้าวเล็ก ๆ ในทางตรงข้าม: $W = W - \eta \, dL/dW$ และ
-        เช่นเดียวกับ b $\eta$ คือ learning rate ผมทำสิ่งนี้หนึ่งครั้งต่อ mini-batch: forward, loss, backward,
-        อัปเดต; การผ่านข้อมูล train หนึ่งรอบคือ epoch สำหรับ $L = w^2$ จาก $w = 3$ ด้วย $\eta = 0.1$
-        weight ไปที่ 2.4 แล้ว 1.92 เข้าหา 0; ด้วย $\eta = 1.1$ มัน diverge ใน network ของผม $\eta$ ที่ใหญ่เกินไป
-        ทำให้ loss กระโดดหรือไปที่ nan ส่วนที่เล็กเกินไปทำให้เส้นโค้งลดลงช้า มันหาได้เพียง
-        local minimum เพราะ loss ไม่เป็น convex
+        หลัง backpropagation ผมมี $dL/dW$ และ $dL/db$ ของทุก layer gradient ชี้ไปทางที่ loss โตเร็วที่สุด ผมจึงเลื่อนทุก parameter ไปก้าวเล็ก ๆ ในทางตรงข้าม: $W = W - \eta \, dL/dW$ และเช่นเดียวกับ b $\eta$ คือ learning rate ผมทำสิ่งนี้หนึ่งครั้งต่อ mini-batch: forward, loss, backward, อัปเดต; การผ่านข้อมูล train หนึ่งรอบคือ epoch สำหรับ $L = w^2$ จาก $w = 3$ ด้วย $\eta = 0.1$ weight ไปที่ 2.4 แล้ว 1.92 เข้าหา 0; ด้วย $\eta = 1.1$ มัน diverge ใน network ของผม ผมวัดมาแล้ว: 0.00314 ซึ่งเล็กกว่าค่าเริ่มต้นของผม สิบเท่า ทิ้ง training loss ไว้ที่ 0.17 หลัง 84 epoch แทนที่จะเป็น 0.055; 0.314 ไม่ diverge แต่ overfit เร็ว มันอาจไปจบที่ local minimum เพราะ loss ไม่เป็น convex
       rubric:
         - "ให้กฎการอัปเดตพร้อมเครื่องหมายลบและอธิบายเหตุผล"
         - "วางการอัปเดตในลูปการ train (ต่อ batch หลัง backprop)"
@@ -258,16 +248,12 @@ th:
         - "สนับสนุนด้วยตัวอย่างตัวเลขหรือเส้นโค้ง loss"
         - "กล่าวถึง local minimum / loss ที่ไม่เป็น convex"
     - id: T12-M02
-      prompt: ระหว่างการ train loss ของคุณพุ่งขึ้นอย่างฉับพลันแล้วพิมพ์ nan สาเหตุที่น่าจะเป็นคืออะไร และคุณจะเปลี่ยนอะไร?
+      prompt: >-
+        สมมติว่า training loss พุ่งขึ้นอย่างฉับพลันแล้วพิมพ์ nan สาเหตุที่น่าจะเป็นคืออะไร คุณจะเปลี่ยนอะไร และมันเกิดขึ้นในโปรแกรมของคุณได้หรือไม่?
       model_answer: >-
-        น่าจะเป็นเพราะ learning rate ใหญ่เกินไป: การอัปเดตก้าวข้าม weight และ logit โตขึ้น และ
-        ในที่สุด exp overflow หรือ probability เป็น 0 พอดีจน log(0) ให้ inf แล้วเป็น nan ผม
-        จะลด learning rate ก่อน เช่นลง 10 เท่า ผมจะตรวจด้วยว่า
-        softmax ลบ max ของแถวหรือไม่ probability ถูก clip ก่อน log หรือไม่ การอัปเดต
-        ใช้ลบ gradient หรือไม่ และ gradient ถูกเฉลี่ยบน batch แทนที่จะถูกรวมหรือไม่
-        เพราะการรวมทำให้ก้าวที่มีผลจริงใหญ่ขึ้น `batch_size` เท่า
+        โดยทั่วไปผู้ต้องสงสัยแรกคือ learning rate ใหญ่เกินไป: การอัปเดตก้าวข้าม weight และ logit โตขึ้น แล้ว exp overflow หรือ probability เป็น 0 พอดีจน log(0) ให้ inf แล้วเป็น nan ผมจะลด learning rate ก่อน เช่นลง 10 เท่า โปรแกรมของผมป้องกันสาเหตุเชิงตัวเลขไว้แล้ว: softmax ลบค่าสูงสุดของแถว, sigmoid clip ค่า z, probability ถูก clip ที่ 1e-12 ก่อน log และตัวอ่าน CSV ปฏิเสธค่าที่ไม่เป็น finite แม้แต่ learning rate ที่ใหญ่กว่าค่าเริ่มต้นของผม 100 เท่าก็ยังไม่เกิด nan ดังนั้นในโค้ดของผม ผมจะหาบั๊กแทน: เครื่องหมายของการอัปเดต, gradient ที่ถูกรวมแทนที่จะถูกเฉลี่ย ซึ่งทำให้ก้าวใหญ่ขึ้น `batch_size` เท่า หรือ feature ที่ไม่ได้ standardize
       rubric:
-        - "ระบุ learning rate ที่ใหญ่เกินไปเป็นผู้ต้องสงสัยแรกและอธิบายกลไก"
+        - "ระบุ learning rate ที่ใหญ่เกินไปเป็นผู้ต้องสงสัยแรกโดยทั่วไป อธิบายกลไก และลดค่ามันลง"
         - "กล่าวถึงสาเหตุเชิงตัวเลข: softmax overflow, log(0)"
-        - "เสนอให้ลด learning rate"
-        - "กล่าวถึงการตรวจโค้ดอย่างน้อยหนึ่งอย่าง (เครื่องหมายของการอัปเดต, mean เทียบกับ sum บน batch, softmax ที่เสถียร, การ clip)"
+        - "บอกว่าโปรแกรมป้องกันอย่างไร: การลบ max ของแถวและการ clip ที่ 1e-12"
+        - "กล่าวถึงการตรวจโค้ดอย่างน้อยหนึ่งอย่าง (เครื่องหมายของการอัปเดต, mean เทียบกับ sum บน batch, input ที่ standardize แล้ว)"

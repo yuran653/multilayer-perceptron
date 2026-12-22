@@ -7,10 +7,11 @@ widget: forward-pass
 lesson:
   - type: text
     body: >-
-      A loss is one number that says how wrong the predicted probabilities are; training lowers it.
-      For classification we use cross-entropy, which uses the natural log. The label is one-hot:
-      $y = (1, 0)$ for M and $(0, 1)$ for B. For one example the categorical cross-entropy is minus the
-      log of the probability given to the true class. Over a batch of $N$ examples take the mean.
+      A loss is one number that says how wrong the predicted probabilities are; training lowers
+      it. For classification we use cross-entropy, which uses the natural log. The label is
+      one-hot: $y = (1, 0)$ for B and $(0, 1)$ for M, benign first as in your program. For one
+      example the categorical cross-entropy is minus the log of the probability given to the true
+      class. Over a batch of $N$ examples take the mean.
   - type: formula
     body: |-
       L = -\frac{1}{N} \sum_{n=1}^{N} \sum_{k} y_{n,k} \log p_{n,k}
@@ -34,14 +35,16 @@ lesson:
       and evaluating with the BCE formula therefore measure the same thing.
   - type: text
     body: >-
-      A useful reference value: a model that outputs 0.5 for every example has loss $\ln 2 = 0.693$.
-      The subject's example starts at epoch 01 with loss 0.6882, close to that: an untrained network
-      is near a coin flip.
+      A useful reference value: a model that outputs 0.5 for every example has loss $\ln 2 =
+      0.693$. An untrained network is not that model: its random weights give unequal outputs, so
+      it usually scores worse. Over 200 seeds your network's loss before any update averaged 0.81,
+      from 0.56 to 1.79. Your program's first printed loss, 0.5409, is measured after 57 updates.
+      The subject's sample prints 0.6882 at epoch 01 and does not explain it.
   - type: text
     body: >-
       $\log(0)$ is minus infinity. If a probability reaches exactly 0 for the true class, the loss
-      becomes inf or nan. Clip probabilities to $[\varepsilon, 1 - \varepsilon]$, for example $\varepsilon = 10^{-15}$, before
-      taking the log.
+      becomes inf or nan. Your program clips probabilities at $10^{-12}$ before taking the log, so
+      one example costs at most $-\ln 10^{-12} = 27.6$.
   - type: text
     body: >-
       Why not mean squared error? Cross-entropy is the negative log-likelihood of the labels, and
@@ -71,11 +74,11 @@ quiz:
     choices: ["ln 2, about 0.693", "0.5", "0", "1"]
     answer: "ln 2, about 0.693"
     explanation: >-
-      -ln(0.5) = ln 2 = 0.693 for every example, whatever its label. The subject's first epoch loss
-      of 0.6882 is close to this baseline.
+      -ln(0.5) = ln 2 = 0.693 for every example, whatever its label. It is the score of constant
+      0.5 outputs, not of an untrained network: random weights give unequal outputs.
   - id: T10-Q04
     kind: mcq
-    prompt: Your output layer is a 2-neuron softmax (M, B). In the subject's BCE formula, what are $p_n$ and $y_n$?
+    prompt: "Your output layer is a 2-neuron softmax (B, M). In the subject's BCE formula, what are $p_n$ and $y_n$?"
     choices:
       - "$p_n$ is the softmax output for M, $y_n$ is 1 if the example is M and 0 if B"
       - "$p_n$ is the larger of the two softmax outputs, $y_n$ is always 1"
@@ -135,16 +138,17 @@ mock_defense:
   - id: T10-M01
     prompt: Which loss do you train with, and what does the BCE number printed by your prediction program actually mean?
     model_answer: >-
-      I train with categorical cross-entropy: for each example, minus the log of the probability the
-      softmax gave to the true class, averaged over the batch. The prediction program reports the
-      subject's BCE, E = -1/N sum [y log p + (1 - y) log(1 - p)], with p the softmax output for M and
-      y = 1 for M. It is the average surprise of the model on that set: 0 is perfect, ln 2 = 0.693 is
-      what a coin-flip model scores, and lower is better. Unlike accuracy it also measures how
-      confident the correct predictions are. I clip p to avoid log(0).
+      I train with categorical cross-entropy: for each example, minus the log of the probability
+      the softmax gave to the true class, averaged over the batch. The prediction program reports
+      the subject's BCE, E = -1/N sum [y log p + (1 - y) log(1 - p)], with p the softmax output
+      for M, my second output, and y = 1 for M. It is the average surprise of the model on that
+      set: 0 is perfect, ln 2 = 0.693 is what a model that always outputs 0.5 scores, and lower is
+      better. Mine prints 0.0458 on the validation set. Unlike accuracy it also measures how
+      confident the correct predictions are. I clip p at 1e-12 to avoid log(0).
     rubric:
       - "Names the training loss and gives its formula"
       - "Identifies $p_n$ as the M softmax output and $y_n = 1$ for M"
-      - "Interprets the value: 0 is perfect, about 0.693 is chance, lower is better"
+      - "Interprets the value: 0 is perfect, 0.693 is what constant 0.5 outputs score, lower is better"
       - "Mentions clipping to avoid log(0)"
   - id: T10-M02
     prompt: >-
@@ -165,10 +169,7 @@ th:
   title: Cross-entropy loss (categorical เทียบกับ binary)
   lesson:
     - body: >-
-        loss คือตัวเลขเดียวที่บอกว่า probability ที่ทำนายผิดมากเพียงใด การ train คือการทำให้มันลดลง
-        สำหรับ classification เราใช้ cross-entropy ซึ่งใช้ log ธรรมชาติ label เป็นแบบ one-hot:
-        $y = (1, 0)$ สำหรับ M และ $(0, 1)$ สำหรับ B สำหรับหนึ่งตัวอย่าง categorical cross-entropy
-        คือค่าลบของ log ของ probability ที่ให้กับ class จริง สำหรับ batch ที่มี $N$ ตัวอย่างให้หาค่าเฉลี่ย
+        loss คือตัวเลขเดียวที่บอกว่า probability ที่ทำนายผิดมากเพียงใด การ train คือการทำให้มันลดลง สำหรับ classification เราใช้ cross-entropy ซึ่งใช้ log ธรรมชาติ label เป็นแบบ one-hot: $y = (1, 0)$ สำหรับ B และ $(0, 1)$ สำหรับ M โดยวางเนื้อดีไว้ก่อนตามโปรแกรมของคุณ สำหรับหนึ่งตัวอย่าง categorical cross-entropy คือค่าลบของ log ของ probability ที่ให้กับ class จริง สำหรับ batch ที่มี $N$ ตัวอย่างให้หาค่าเฉลี่ย
     - body: >-
         ตัวอย่างการคำนวณ: class จริงคือ M ถ้า $p_M = 0.8$ loss คือ $-\ln 0.8 = 0.223$ ถ้า $p_M = 0.1$
         จะเป็น $-\ln 0.1 = 2.303$ คำตอบที่ผิดแต่มั่นใจถูกลงโทษหนัก; $p_M = 1$ ที่สมบูรณ์แบบมีต้นทุน 0
@@ -180,13 +181,9 @@ th:
         categorical คือวงเล็บใน $E$ พอดี การ train ด้วย 'categoricalCrossentropy' (ตัวอย่างของโจทย์)
         และประเมินด้วยสูตร BCE จึงวัดสิ่งเดียวกัน
     - body: >-
-        ค่าอ้างอิงที่มีประโยชน์: model ที่ output 0.5 ให้ทุกตัวอย่างมี loss $\ln 2 = 0.693$
-        ตัวอย่างของโจทย์เริ่มที่ epoch 01 ด้วย loss 0.6882 ใกล้เคียงค่านี้: network
-        ที่ยังไม่ได้ train ก็เหมือนโยนเหรียญ
+        ค่าอ้างอิงที่มีประโยชน์: model ที่ output 0.5 ให้ทุกตัวอย่างมี loss $\ln 2 = 0.693$ network ที่ยังไม่ได้ train ไม่ใช่ model นั้น: weight แบบสุ่มของมันให้ output ที่ไม่เท่ากัน จึงมักได้คะแนนแย่กว่า เมื่อลอง 200 seed ค่า loss ของ network คุณก่อนการอัปเดตใดๆ เฉลี่ยอยู่ที่ 0.81 ตั้งแต่ 0.56 ถึง 1.79 ค่า loss แรกที่โปรแกรมคุณพิมพ์คือ 0.5409 ซึ่งวัดหลังจากอัปเดตไป 57 ครั้ง ตัวอย่างของโจทย์พิมพ์ 0.6882 ที่ epoch 01 และไม่ได้อธิบายไว้
     - body: >-
-        $\log(0)$ คือลบอนันต์ ถ้า probability ของ class จริงเป็น 0 พอดี loss จะกลายเป็น inf หรือ nan
-        ให้ clip probability ไว้ที่ $[\varepsilon, 1 - \varepsilon]$ เช่น $\varepsilon = 10^{-15}$ ก่อน
-        คำนวณ log
+        $\log(0)$ คือลบอนันต์ ถ้า probability ของ class จริงเป็น 0 พอดี loss จะกลายเป็น inf หรือ nan โปรแกรมของคุณ clip probability ไว้ที่ $10^{-12}$ ก่อนคำนวณ log ดังนั้นหนึ่งตัวอย่างจึงมีค่า loss ไม่เกิน $-\ln 10^{-12} = 27.6$
     - body: >-
         ทำไมไม่ใช้ mean squared error? Cross-entropy คือค่าลบของ log-likelihood ของ label และเมื่อ
         ใช้ร่วมกับ softmax gradient เทียบกับ logit คือ $p - y$ อย่างง่าย (ดู T11) ส่วน
@@ -210,10 +207,9 @@ th:
       choices: ["ln 2 ประมาณ 0.693", "0.5", "0", "1"]
       answer: "ln 2 ประมาณ 0.693"
       explanation: >-
-        -ln(0.5) = ln 2 = 0.693 สำหรับทุกตัวอย่าง ไม่ว่า label จะเป็นอะไร loss ของ epoch แรกในโจทย์
-        คือ 0.6882 ใกล้เคียงค่าฐานนี้
+        -ln(0.5) = ln 2 = 0.693 สำหรับทุกตัวอย่าง ไม่ว่า label จะเป็นอะไร มันคือคะแนนของ output ที่คงที่ 0.5 ไม่ใช่ของ network ที่ยังไม่ได้ train: weight แบบสุ่มให้ output ที่ไม่เท่ากัน
     - id: T10-Q04
-      prompt: output layer ของคุณเป็น softmax 2 neuron (M, B) ในสูตร BCE ของโจทย์ $p_n$ และ $y_n$ คืออะไร?
+      prompt: "output layer ของคุณเป็น softmax 2 neuron (B, M) ในสูตร BCE ของโจทย์ $p_n$ และ $y_n$ คืออะไร?"
       choices:
         - "$p_n$ คือ softmax output ของ M, $y_n$ เป็น 1 ถ้าตัวอย่างเป็น M และ 0 ถ้าเป็น B"
         - "$p_n$ คือค่าที่มากกว่าของ softmax output ทั้งสอง, $y_n$ เป็น 1 เสมอ"
@@ -269,16 +265,11 @@ th:
     - id: T10-M01
       prompt: คุณ train ด้วย loss ตัวไหน และตัวเลข BCE ที่โปรแกรม prediction ของคุณพิมพ์ออกมาหมายถึงอะไรกันแน่?
       model_answer: >-
-        ผม train ด้วย categorical cross-entropy: สำหรับแต่ละตัวอย่าง คือค่าลบของ log ของ probability
-        ที่ softmax ให้กับ class จริง เฉลี่ยบน batch โปรแกรม prediction รายงาน BCE ของโจทย์
-        E = -1/N sum [y log p + (1 - y) log(1 - p)] โดย p คือ softmax output ของ M และ
-        y = 1 สำหรับ M มันคือ "ความประหลาดใจ" เฉลี่ยของ model บนชุดข้อมูลนั้น: 0 คือสมบูรณ์แบบ ln 2 = 0.693 คือ
-        คะแนนของ model ที่โยนเหรียญ และยิ่งต่ำยิ่งดี ต่างจาก accuracy ตรงที่มันวัดด้วยว่า
-        การทำนายที่ถูกมั่นใจเพียงใด ผม clip p เพื่อหลีกเลี่ยง log(0)
+        ผม train ด้วย categorical cross-entropy: สำหรับแต่ละตัวอย่าง คือค่าลบของ log ของ probability ที่ softmax ให้กับ class จริง เฉลี่ยบน batch โปรแกรม prediction รายงาน BCE ของโจทย์ E = -1/N sum [y log p + (1 - y) log(1 - p)] โดย p คือ softmax output ของ M ซึ่งเป็น output ตัวที่สองของผม และ y = 1 สำหรับ M มันคือ "ความประหลาดใจ" เฉลี่ยของ model บนชุดข้อมูลนั้น: 0 คือสมบูรณ์แบบ ln 2 = 0.693 คือคะแนนของ model ที่ output 0.5 เสมอ และยิ่งต่ำยิ่งดี ของผมพิมพ์ 0.0458 บน validation set ต่างจาก accuracy ตรงที่มันวัดด้วยว่าการทำนายที่ถูกมั่นใจเพียงใด ผม clip p ที่ 1e-12 เพื่อหลีกเลี่ยง log(0)
       rubric:
         - "ระบุ loss ที่ใช้ train และให้สูตร"
         - "ระบุว่า $p_n$ คือ softmax output ของ M และ $y_n = 1$ สำหรับ M"
-        - "ตีความค่า: 0 คือสมบูรณ์แบบ ประมาณ 0.693 คือระดับสุ่ม ยิ่งต่ำยิ่งดี"
+        - "ตีความค่า: 0 คือสมบูรณ์แบบ 0.693 คือคะแนนของ output ที่คงที่ 0.5 ยิ่งต่ำยิ่งดี"
         - "กล่าวถึงการ clip เพื่อหลีกเลี่ยง log(0)"
     - id: T10-M02
       prompt: >-

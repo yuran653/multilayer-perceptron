@@ -37,12 +37,25 @@ lesson:
       $(4,10,18)$. In numpy, `@` is the matrix product and `*` is element-wise.
   - type: text
     body: >-
-      Why this matters here: the subject stores the weights between two layers
-      in a matrix. $W$ between a layer of 3 neurons and a layer of 4 neurons has
-      shape (3, 4). A batch of 8 examples, shape (8, 3), times $W$ gives shape
-      (8, 4): one row per example, one column per neuron of the next layer.
+      Why this matters here: the weights between two layers form a matrix. In the subject's
+      example, $W$ between layer $l_0$ (4 neurons) and layer $l_1$ (3 neurons) is of size (3, 4):
+      one row per neuron of the next layer, one column per neuron of the previous layer. Your
+      program stores the transpose, (previous, next), because each row of its batches is one
+      example. A batch of 8 examples, shape (8, 4), times $W$ of shape (4, 3) gives (8, 3): one
+      row per example, one column per neuron of the next layer. T07 compares the two layouts.
       Checking shapes at every step is the fastest way to find a bug.
 quiz:
+  - id: T01-Q05
+    kind: mcq
+    prompt: "A batch X has shape (8, 30) and a weight matrix W has shape (30, 24). What is the shape of X W?"
+    choices: ["(8, 24)", "(30, 30)", "(24, 8)", "(8, 30)"]
+    answer: "(8, 24)"
+    explanation: "Inner 30 matches; the result has one row per example (8) and one column per next-layer neuron (24)."
+  - id: T01-Q06
+    kind: numeric
+    prompt: "Let A = [[1, 2], [3, 4]] and B = [[0, 1], [1, 0]]. What is the entry in row 2, column 1 of A B?"
+    answer: 4
+    explanation: "Row 2 of A is (3, 4), column 1 of B is (0, 1): 3*0 + 4*1 = 4. The full product is [[2, 1], [4, 3]]: B swaps the columns of A."
   - id: T01-Q01
     kind: mcq
     prompt: "A has shape (2, 3) and B has shape (3, 5). What is the shape of A B?"
@@ -66,17 +79,6 @@ quiz:
     choices: ["(2, 3) @ (2, 3)", "(2, 3) @ (3, 2)", "(3, 2) @ (2, 3)", "(1, 4) @ (4, 1)"]
     answer: "(2, 3) @ (2, 3)"
     explanation: "A has 3 columns but B has 2 rows; the inner sizes must be equal."
-  - id: T01-Q05
-    kind: mcq
-    prompt: "A batch X has shape (8, 30) and a weight matrix W has shape (30, 24). What is the shape of X W?"
-    choices: ["(8, 24)", "(30, 30)", "(24, 8)", "(8, 30)"]
-    answer: "(8, 24)"
-    explanation: "Inner 30 matches; the result has one row per example (8) and one column per next-layer neuron (24)."
-  - id: T01-Q06
-    kind: numeric
-    prompt: "Let A = [[1, 2], [3, 4]] and B = [[0, 1], [1, 0]]. What is the entry in row 2, column 1 of A B?"
-    answer: 4
-    explanation: "Row 2 of A is (3, 4), column 1 of B is (0, 1): 3*0 + 4*1 = 4. The full product is [[2, 1], [4, 3]]: B swaps the columns of A."
   - id: T01-Q07
     kind: numeric
     prompt: "A network stores three weight matrices of shapes (30, 24), (24, 24) and (24, 2). How many entries do they hold in total?"
@@ -97,20 +99,21 @@ quiz:
     explanation: "The shape rule follows directly from the definition of each entry as a dot product."
 mock_defense:
   - id: T01-M01
-    prompt: "The subject says W between a layer of 3 neurons and a layer of 4 neurons has shape (3, 4). What does that shape mean, and what do you multiply it with?"
+    prompt: >-
+      The subject says W between layer l0 (4 neurons) and layer l1 (3 neurons) is of size (3, 4).
+      What does that size mean, and is your matrix the same?
     model_answer: >-
-      Row i holds the weights leaving neuron i of the first layer; column j
-      holds the weights entering neuron j of the second layer, so entry (i, j)
-      is the weight of the connection i -> j and there are 3 * 4 = 12 weights.
-      I multiply the previous layer's outputs by it: a batch of shape (B, 3)
-      times W (3, 4) gives (B, 4), one weighted sum per example and per neuron.
-      If W were stored as (4, 3) I would compute W x instead; either works if
-      used consistently.
+      In the subject's layout, row i holds the weights entering neuron i of the next layer and
+      column j holds the weights leaving neuron j of the previous layer: 3 * 4 = 12 weights, one
+      per connection. My W is the transpose of the subject's, (previous, next) = (4, 3), because
+      each row of my batch is one example: a batch (N, 4) times (4, 3) gives (N, 3), one weighted
+      sum per example and per neuron. The subject's layout fits an example stored as a column, W
+      a. Since $(W a)^T = a^T W^T$, both give the same weighted sums.
     rubric:
-      - "Rows index the source layer, columns the destination layer"
-      - "Entry (i, j) is the weight of one connection; 12 weights in total"
-      - "Activations (B, 3) times W (3, 4) give (B, 4)"
-      - "Inner dimensions must match"
+      - "In the subject's (3, 4), rows index the next layer and columns the previous layer"
+      - "Each entry is the weight of one connection; 12 weights in total"
+      - "My W is the transpose, (previous, next) = (4, 3), because my examples are rows"
+      - "(N, 4) times (4, 3) gives (N, 3); the weighted sums are the same in both layouts"
 th:
   title: เวกเตอร์ เมทริกซ์ ผลคูณเมทริกซ์ และ shape
   lesson:
@@ -123,8 +126,17 @@ th:
     - body: >-
         อย่าสับสนกับผลคูณแบบ element-wise (Hadamard) ซึ่งต้องการ shape ที่เท่ากันและคูณ entry ที่อยู่ตำแหน่งตรงกัน: $(1,2,3)$ และ $(4,5,6)$ ให้ $(4,10,18)$ ใน numpy `@` คือผลคูณเมทริกซ์ และ `*` คือ element-wise
     - body: >-
-        ทำไมเรื่องนี้จึงสำคัญในที่นี้: subject เก็บ weight ระหว่างสอง layer ไว้ในเมทริกซ์ $W$ ระหว่าง layer ที่มี 3 neuron กับ layer ที่มี 4 neuron มี shape (3, 4) batch ของ 8 ตัวอย่างที่มี shape (8, 3) คูณกับ $W$ จะได้ shape (8, 4): หนึ่งแถวต่อหนึ่งตัวอย่าง หนึ่งคอลัมน์ต่อหนึ่ง neuron ของ layer ถัดไป การตรวจ shape ในทุกขั้นตอนคือวิธีที่เร็วที่สุดในการหาบั๊ก
+        ทำไมเรื่องนี้จึงสำคัญในที่นี้: weight ระหว่างสอง layer ประกอบเป็นเมทริกซ์ ในตัวอย่างของ subject $W$ ระหว่าง layer $l_0$ (4 neuron) และ layer $l_1$ (3 neuron) มีขนาด (3, 4): หนึ่งแถวต่อหนึ่ง neuron ของ layer ถัดไป หนึ่งคอลัมน์ต่อหนึ่ง neuron ของ layer ก่อนหน้า โปรแกรมของคุณเก็บแบบ transpose คือ (ก่อนหน้า, ถัดไป) เพราะแต่ละแถวของ batch คือหนึ่งตัวอย่าง batch ของ 8 ตัวอย่างที่มี shape (8, 4) คูณกับ $W$ ที่มี shape (4, 3) จะได้ (8, 3): หนึ่งแถวต่อหนึ่งตัวอย่าง หนึ่งคอลัมน์ต่อหนึ่ง neuron ของ layer ถัดไป T07 เปรียบเทียบรูปแบบการจัดวางทั้งสองแบบ การตรวจ shape ในทุกขั้นตอนคือวิธีที่เร็วที่สุดในการหาบั๊ก
   quiz:
+    - id: T01-Q05
+      prompt: "batch X มี shape (8, 30) และเมทริกซ์ weight W มี shape (30, 24) X W มี shape อะไร?"
+      choices: ["(8, 24)", "(30, 30)", "(24, 8)", "(8, 30)"]
+      answer: "(8, 24)"
+      explanation: "ขนาดด้านใน 30 ตรงกัน ผลลัพธ์มีหนึ่งแถวต่อหนึ่งตัวอย่าง (8) และหนึ่งคอลัมน์ต่อหนึ่ง neuron ของ layer ถัดไป (24)"
+    - id: T01-Q06
+      prompt: "ให้ A = [[1, 2], [3, 4]] และ B = [[0, 1], [1, 0]] entry ที่แถว 2 คอลัมน์ 1 ของ A B คือเท่าไร?"
+      answer: 4
+      explanation: "แถว 2 ของ A คือ (3, 4) คอลัมน์ 1 ของ B คือ (0, 1): 3*0 + 4*1 = 4 ผลคูณเต็มคือ [[2, 1], [4, 3]]: B สลับคอลัมน์ของ A"
     - id: T01-Q01
       prompt: "A มี shape (2, 3) และ B มี shape (3, 5) A B มี shape อะไร?"
       choices: ["(2, 5)", "(3, 3)", "(5, 2)", "(2, 3)"]
@@ -144,15 +156,6 @@ th:
       choices: ["(2, 3) @ (2, 3)", "(2, 3) @ (3, 2)", "(3, 2) @ (2, 3)", "(1, 4) @ (4, 1)"]
       answer: "(2, 3) @ (2, 3)"
       explanation: "A มี 3 คอลัมน์ แต่ B มี 2 แถว ขนาดด้านในต้องเท่ากัน"
-    - id: T01-Q05
-      prompt: "batch X มี shape (8, 30) และเมทริกซ์ weight W มี shape (30, 24) X W มี shape อะไร?"
-      choices: ["(8, 24)", "(30, 30)", "(24, 8)", "(8, 30)"]
-      answer: "(8, 24)"
-      explanation: "ขนาดด้านใน 30 ตรงกัน ผลลัพธ์มีหนึ่งแถวต่อหนึ่งตัวอย่าง (8) และหนึ่งคอลัมน์ต่อหนึ่ง neuron ของ layer ถัดไป (24)"
-    - id: T01-Q06
-      prompt: "ให้ A = [[1, 2], [3, 4]] และ B = [[0, 1], [1, 0]] entry ที่แถว 2 คอลัมน์ 1 ของ A B คือเท่าไร?"
-      answer: 4
-      explanation: "แถว 2 ของ A คือ (3, 4) คอลัมน์ 1 ของ B คือ (0, 1): 3*0 + 4*1 = 4 ผลคูณเต็มคือ [[2, 1], [4, 3]]: B สลับคอลัมน์ของ A"
     - id: T01-Q07
       prompt: "network หนึ่งเก็บเมทริกซ์ weight สามตัวที่มี shape (30, 24), (24, 24) และ (24, 2) ทั้งหมดมีกี่ entry?"
       answer: 1344
@@ -168,11 +171,12 @@ th:
       explanation: "กฎเรื่อง shape เป็นผลโดยตรงจากนิยามของแต่ละ entry ว่าเป็น dot product"
   mock_defense:
     - id: T01-M01
-      prompt: "subject บอกว่า W ระหว่าง layer ที่มี 3 neuron กับ layer ที่มี 4 neuron มี shape (3, 4) shape นี้หมายความว่าอย่างไร และคุณนำไปคูณกับอะไร?"
+      prompt: >-
+        subject บอกว่า W ระหว่าง layer l0 (4 neuron) และ layer l1 (3 neuron) มีขนาด (3, 4) ขนาดนี้หมายความว่าอย่างไร และเมทริกซ์ของคุณเหมือนกันหรือไม่?
       model_answer: >-
-        แถว i เก็บ weight ที่ออกจาก neuron i ของ layer แรก คอลัมน์ j เก็บ weight ที่เข้าสู่ neuron j ของ layer ที่สอง ดังนั้น entry (i, j) คือ weight ของการเชื่อมต่อ i -> j และมี weight ทั้งหมด 3 * 4 = 12 ตัว ผมนำ output ของ layer ก่อนหน้าไปคูณกับมัน: batch ที่มี shape (B, 3) คูณ W (3, 4) ได้ (B, 4) คือ weighted sum หนึ่งค่าต่อหนึ่งตัวอย่างและต่อหนึ่ง neuron ถ้า W ถูกเก็บเป็น (4, 3) ผมจะคำนวณ W x แทน ทั้งสองแบบใช้ได้ถ้าใช้อย่างสม่ำเสมอ
+        ในรูปแบบของ subject แถว i เก็บ weight ที่เข้าสู่ neuron i ของ layer ถัดไป และคอลัมน์ j เก็บ weight ที่ออกจาก neuron j ของ layer ก่อนหน้า: 3 * 4 = 12 weight หนึ่งตัวต่อหนึ่งการเชื่อมต่อ W ของผมเป็น transpose ของ subject คือ (ก่อนหน้า, ถัดไป) = (4, 3) เพราะแต่ละแถวของ batch ของผมคือหนึ่งตัวอย่าง: batch (N, 4) คูณ (4, 3) ได้ (N, 3) คือ weighted sum หนึ่งค่าต่อหนึ่งตัวอย่างและต่อหนึ่ง neuron รูปแบบของ subject เหมาะกับตัวอย่างที่เก็บเป็นคอลัมน์ คือ W a เนื่องจาก $(W a)^T = a^T W^T$ ทั้งสองแบบจึงให้ weighted sum เท่ากัน
       rubric:
-        - "แถวระบุ layer ต้นทาง คอลัมน์ระบุ layer ปลายทาง"
-        - "entry (i, j) คือ weight ของการเชื่อมต่อหนึ่งเส้น รวมเป็น weight 12 ตัว"
-        - "activation (B, 3) คูณ W (3, 4) ให้ (B, 4)"
-        - "ขนาดด้านในต้องตรงกัน"
+        - "ในขนาด (3, 4) ของ subject แถวระบุ layer ถัดไป และคอลัมน์ระบุ layer ก่อนหน้า"
+        - "แต่ละ entry คือ weight ของการเชื่อมต่อหนึ่งเส้น รวมเป็น weight 12 ตัว"
+        - "W ของผมคือแบบ transpose คือ (ก่อนหน้า, ถัดไป) = (4, 3) เพราะตัวอย่างของผมเป็นแถว"
+        - "(N, 4) คูณ (4, 3) ได้ (N, 3); weighted sum เท่ากันในทั้งสองรูปแบบ"

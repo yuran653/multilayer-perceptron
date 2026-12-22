@@ -1,28 +1,32 @@
 id: T14
 title: Weight initialization (heUniform, symmetry breaking)
-prereqs: [T06, T07]
+prereqs: [T06, T07, T11]
 depth: 2
 subject_ref: [IV.3]
 widget: init-lab
 lesson:
   - type: text
     body: >-
-      Training starts from initial weights, and the choice matters. Why not all zeros? If every
-      weight in a layer is equal, every neuron of that layer computes the same output, receives the
-      same delta in backpropagation and gets the same update. They stay identical forever, so 24
-      neurons behave like 1. Random initial weights break this symmetry. Biases can start at 0
-      because the random weights already make the neurons different.
+      Training starts from initial weights, and the choice matters. Why not all zeros? If two
+      neurons of a layer have equal incoming weights and equal outgoing weights, they compute the
+      same output, receive the same delta in backpropagation and get the same update, so they stay
+      identical forever. With every weight of the network at 0, this holds for all 24 neurons of a
+      layer: they behave like 1. Your network trained that way predicts benign for every row.
+      Random initial weights break the symmetry. Biases can start at 0 because the random weights
+      already make the neurons different.
   - type: widget
     body: init-lab
   - type: text
     body: >-
-      Why not large random weights? Each neuron sums fan_in terms, where fan_in is the number of
-      inputs to the layer. With many inputs and big weights, $z$ becomes large, a sigmoid saturates
-      near 0 or 1, its derivative is close to 0, and learning stalls. So the range of the random
-      weights shrinks as fan_in grows.
+      Both conditions matter. With only $W_1$ at 0, the random $W_2$ gives each neuron of the
+      first layer a different delta, so they separate at the first update; your network still
+      reaches 0.98 validation accuracy. Why not large random weights? Each neuron sums fan_in
+      terms, where fan_in is the number of inputs to the layer. With many inputs and big weights,
+      $z$ becomes large, a sigmoid saturates, its derivative is close to 0, and learning stalls.
+      So the range of the random weights shrinks as fan_in grows.
   - type: text
     body: >-
-      The subject's example uses weights_initializer='heUniform': draw each weight uniformly between
+      The subject's example and your program use heUniform: draw each weight uniformly between
       -limit and +limit with
   - type: formula
     body: |-
@@ -38,21 +42,22 @@ lesson:
       which one you chose and why.
   - type: text
     body: >-
-      Initialization is random, so two runs give different curves. The subject allows a seed for
-      repeatable results because of random factors such as weights and bias initialization.
+      Initialization is random, so two seeds give different curves. The `--seed` of your training
+      command (42 by default) makes the draw repeatable.
 quiz:
   - id: T14-Q01
     kind: mcq
-    prompt: What happens if all weights of a hidden layer are initialized to 0?
+    prompt: "What happens if every weight of the network, in all layers, is initialized to 0?"
     choices:
-      - "All neurons of the layer compute the same output and get the same updates, so they stay identical"
+      - "All neurons of a hidden layer compute the same output and get the same updates, so they stay identical"
       - "Training is faster because the start is neutral"
       - "The network cannot compute an output at all"
-      - "Only the biases learn, which is enough"
-    answer: "All neurons of the layer compute the same output and get the same updates, so they stay identical"
+      - "The neurons separate by themselves after a few updates"
+    answer: "All neurons of a hidden layer compute the same output and get the same updates, so they stay identical"
     explanation: >-
-      Equal weights give equal outputs and equal deltas, so symmetry is never broken; the layer acts
-      like a single neuron.
+      Equal incoming and equal outgoing weights give equal outputs and equal deltas, so the layer
+      acts like a single neuron. Zeroing only one layer is different: unequal weights leaving it
+      give unequal deltas, and the neurons separate.
   - id: T14-Q02
     kind: numeric
     prompt: With `heUniform`, what is the limit for a layer whose `fan_in` is 24?
@@ -80,34 +85,28 @@ mock_defense:
   - id: T14-M01
     prompt: How are your weights initialized, and why not simply all zeros?
     model_answer: >-
-      I use `heUniform` as in the subject's example: each weight is drawn from $U(-\text{limit}, \text{limit})$ with
-      $\text{limit} = \sqrt{6 / \text{fan\_in}}$, for example 0.447 for the first layer with 30 inputs; biases start
-      at 0. All zeros would not work: every neuron of a layer would compute the same value, get the
-      same gradient and the same update, so they would stay identical and the layer would act like
-      one neuron. Random values break that symmetry. Scaling by `fan_in` keeps the weighted sums small
-      enough that the activations do not saturate. A seed makes the random draw repeatable.
+      I use `heUniform` as in the subject's example: each weight is drawn from $U(-\text{limit},
+      \text{limit})$ with $\text{limit} = \sqrt{6 / \text{fan\_in}}$, for example 0.447 for the
+      first layer with 30 inputs; biases start at 0. All zeros in every layer would not work: the
+      neurons of a layer would have the same incoming and the same outgoing weights, so they would
+      compute the same value, get the same gradient and the same update, and act like one neuron.
+      If only one layer were zero, the random weights after it would still give different deltas
+      and break the symmetry. Scaling by `fan_in` keeps the weighted sums small enough that the
+      activations do not saturate. A seed makes the random draw repeatable.
     rubric:
       - "Names the initializer and its formula or range"
-      - "Explains the symmetry problem with zero (or equal) weights"
-      - "Explains why the scale depends on `fan_in` (saturation / vanishing gradients)"
+      - "Explains the symmetry problem: equal incoming and equal outgoing weights keep neurons identical"
+      - "Explains why the scale depends on `fan_in` (saturation, small derivatives)"
       - "Mentions randomness and the seed for reproducibility"
 th:
   title: การกำหนดค่าเริ่มต้นของ weight (heUniform, การทำลาย symmetry)
   lesson:
     - body: >-
-        การ train เริ่มจาก weight เริ่มต้น และการเลือกมีผล ทำไมไม่ใช้ศูนย์ทั้งหมด? ถ้า
-        weight ทุกตัวใน layer เท่ากัน neuron ทุกตัวของ layer นั้นจะคำนวณ output เดียวกัน ได้รับ
-        delta เดียวกันใน backpropagation และได้รับการอัปเดตเดียวกัน พวกมันจะเหมือนกันตลอดไป ดังนั้น 24
-        neuron ทำตัวเหมือน 1 ตัว weight เริ่มต้นแบบสุ่มทำลาย symmetry นี้ bias เริ่มที่ 0 ได้
-        เพราะ weight สุ่มทำให้ neuron ต่างกันอยู่แล้ว
+        การ train เริ่มจาก weight เริ่มต้น และการเลือกมีผล ทำไมไม่ใช้ศูนย์ทั้งหมด? ถ้า neuron สองตัวใน layer มี weight ขาเข้าเท่ากันและ weight ขาออกเท่ากัน พวกมันจะคำนวณ output เดียวกัน ได้รับ delta เดียวกันใน backpropagation และได้รับการอัปเดตเดียวกัน ดังนั้นพวกมันจะเหมือนกันตลอดไป เมื่อ weight ทุกตัวของ network เป็น 0 สิ่งนี้เกิดขึ้นกับทั้ง 24 neuron ของ layer: พวกมันทำตัวเหมือน 1 ตัว network ของคุณที่ train แบบนั้นจะทำนายว่าเนื้อดีสำหรับทุกแถว weight เริ่มต้นแบบสุ่มทำลาย symmetry นี้ bias เริ่มที่ 0 ได้ เพราะ weight สุ่มทำให้ neuron ต่างกันอยู่แล้ว
     - body: >-
-        ทำไมไม่ใช้ weight สุ่มค่าใหญ่? แต่ละ neuron รวม fan_in พจน์ โดย fan_in คือจำนวน
-        input ของ layer เมื่อมี input มากและ weight ใหญ่ $z$ จะใหญ่ sigmoid จะอิ่มตัว
-        ใกล้ 0 หรือ 1 อนุพันธ์ของมันใกล้ 0 และการเรียนรู้หยุดชะงัก ดังนั้นช่วงของ weight สุ่ม
-        จึงหดลงเมื่อ fan_in เพิ่ม
+        ทั้งสองเงื่อนไขมีความสำคัญ ถ้ามีเพียง $W_1$ ที่เป็น 0 ค่า $W_2$ แบบสุ่มจะให้ delta ที่ต่างกันแก่แต่ละ neuron ของ layer แรก พวกมันจึงแยกออกจากกันตั้งแต่การอัปเดตครั้งแรก; network ของคุณยังคงได้ validation accuracy 0.98 ทำไมไม่ใช้ weight สุ่มค่าใหญ่? แต่ละ neuron รวม fan_in พจน์ โดย fan_in คือจำนวน input ของ layer เมื่อมี input มากและ weight ใหญ่ $z$ จะใหญ่ sigmoid จะอิ่มตัว อนุพันธ์ของมันใกล้ 0 และการเรียนรู้หยุดชะงัก ดังนั้นช่วงของ weight สุ่มจึงหดลงเมื่อ fan_in เพิ่ม
     - body: >-
-        ตัวอย่างของโจทย์ใช้ weights_initializer='heUniform': สุ่มแต่ละ weight แบบ uniform ระหว่าง
-        -limit และ +limit โดย
+        ตัวอย่างของโจทย์และโปรแกรมของคุณใช้ heUniform: สุ่มแต่ละ weight แบบ uniform ระหว่าง -limit และ +limit โดย
     - body: >-
         ตัวอย่างการคำนวณ: layer ที่รับ 30 input feature มี limit $\sqrt{6/30} = 0.447$; layer ที่ตามหลัง
         layer 24 neuron มี limit $\sqrt{6/24} = 0.5$ He initialization ออกแบบมาสำหรับ
@@ -116,20 +115,18 @@ th:
         heUniform กับ sigmoid; ซึ่ง train ได้ดีบน network ขนาดเล็กนี้ และคุณควรบอกได้ว่า
         คุณเลือกแบบใดและเพราะอะไร
     - body: >-
-        การกำหนดค่าเริ่มต้นเป็นแบบสุ่ม ดังนั้นสอง run ให้เส้นโค้งต่างกัน โจทย์อนุญาตให้ใช้ seed
-        เพื่อให้ผลทำซ้ำได้ เพราะปัจจัยสุ่มเช่นการกำหนดค่าเริ่มต้นของ weight และ bias
+        การกำหนดค่าเริ่มต้นเป็นแบบสุ่ม ดังนั้นสอง seed ให้เส้นโค้งต่างกัน `--seed` ของคำสั่ง training ของคุณ (ค่าเริ่มต้น 42) ทำให้การสุ่มทำซ้ำได้
   quiz:
     - id: T14-Q01
-      prompt: จะเกิดอะไรขึ้นถ้า weight ทั้งหมดของ hidden layer ถูกกำหนดค่าเริ่มต้นเป็น 0?
+      prompt: "จะเกิดอะไรขึ้นถ้า weight ทุกตัวของ network ในทุก layer ถูกกำหนดค่าเริ่มต้นเป็น 0?"
       choices:
-        - "neuron ทั้งหมดของ layer คำนวณ output เดียวกันและได้รับการอัปเดตเดียวกัน จึงเหมือนกันตลอดไป"
+        - "neuron ทั้งหมดของ hidden layer คำนวณ output เดียวกันและได้รับการอัปเดตเดียวกัน จึงเหมือนกันตลอดไป"
         - "train เร็วขึ้นเพราะจุดเริ่มต้นเป็นกลาง"
         - "network ไม่สามารถคำนวณ output ได้เลย"
-        - "มีเพียง bias ที่เรียนรู้ ซึ่งก็เพียงพอ"
-      answer: "neuron ทั้งหมดของ layer คำนวณ output เดียวกันและได้รับการอัปเดตเดียวกัน จึงเหมือนกันตลอดไป"
+        - "neuron แยกออกจากกันได้เองหลังจากอัปเดตไปไม่กี่ครั้ง"
+      answer: "neuron ทั้งหมดของ hidden layer คำนวณ output เดียวกันและได้รับการอัปเดตเดียวกัน จึงเหมือนกันตลอดไป"
       explanation: >-
-        weight เท่ากันให้ output เท่ากันและ delta เท่ากัน ดังนั้น symmetry ไม่เคยถูกทำลาย;
-        layer ทำตัวเหมือน neuron ตัวเดียว
+        weight ขาเข้าเท่ากันและ weight ขาออกเท่ากันให้ output เท่ากันและ delta เท่ากัน ดังนั้น layer จึงทำตัวเหมือน neuron ตัวเดียว การตั้งให้เป็นศูนย์เพียง layer เดียวต่างออกไป: weight ที่ออกจากมันซึ่งไม่เท่ากันจะให้ delta ที่ไม่เท่ากัน และ neuron จึงแยกออกจากกัน
     - id: T14-Q02
       prompt: เมื่อใช้ `heUniform` limit ของ layer ที่มี `fan_in` เท่ากับ 24 คือเท่าใด?
       answer: 0.5
@@ -154,14 +151,9 @@ th:
     - id: T14-M01
       prompt: weight ของคุณถูกกำหนดค่าเริ่มต้นอย่างไร และทำไมไม่ใช้ศูนย์ทั้งหมดอย่างง่าย ๆ?
       model_answer: >-
-        ผมใช้ `heUniform` ตามตัวอย่างของโจทย์: แต่ละ weight ถูกสุ่มจาก $U(-\text{limit}, \text{limit})$ โดย
-        $\text{limit} = \sqrt{6 / \text{fan\_in}}$ เช่น 0.447 สำหรับ layer แรกที่มี 30 input; bias เริ่มที่
-        0 ศูนย์ทั้งหมดใช้ไม่ได้: ทุก neuron ของ layer จะคำนวณค่าเดียวกัน ได้ gradient
-        เดียวกันและการอัปเดตเดียวกัน จึงเหมือนกันตลอดไปและ layer จะทำตัวเหมือน
-        neuron ตัวเดียว ค่าสุ่มทำลาย symmetry นั้น การปรับสเกลด้วย `fan_in` ทำให้ผลรวมถ่วงน้ำหนักเล็กพอ
-        ที่ activation ไม่อิ่มตัว seed ทำให้การสุ่มทำซ้ำได้
+        ผมใช้ `heUniform` ตามตัวอย่างของโจทย์: แต่ละ weight ถูกสุ่มจาก $U(-\text{limit}, \text{limit})$ โดย $\text{limit} = \sqrt{6 / \text{fan\_in}}$ เช่น 0.447 สำหรับ layer แรกที่มี 30 input; bias เริ่มที่ 0 ศูนย์ทั้งหมดในทุก layer ใช้ไม่ได้: neuron ของ layer จะมี weight ขาเข้าและ weight ขาออกเหมือนกัน จึงคำนวณค่าเดียวกัน ได้ gradient เดียวกันและการอัปเดตเดียวกัน และทำตัวเหมือน neuron ตัวเดียว ถ้ามีเพียง layer เดียวที่เป็นศูนย์ weight สุ่มที่อยู่ถัดไปจะยังให้ delta ที่ต่างกันและทำลาย symmetry การปรับสเกลด้วย `fan_in` ทำให้ผลรวมถ่วงน้ำหนักเล็กพอที่ activation ไม่อิ่มตัว seed ทำให้การสุ่มทำซ้ำได้
       rubric:
         - "ระบุ initializer และสูตรหรือช่วงของมัน"
-        - "อธิบายปัญหา symmetry เมื่อ weight เป็นศูนย์ (หรือเท่ากัน)"
-        - "อธิบายว่าทำไมสเกลขึ้นกับ `fan_in` (การอิ่มตัว / vanishing gradient)"
+        - "อธิบายปัญหา symmetry: weight ขาเข้าเท่ากันและ weight ขาออกเท่ากันทำให้ neuron เหมือนกัน"
+        - "อธิบายว่าทำไมสเกลขึ้นกับ `fan_in` (การอิ่มตัว, อนุพันธ์ขนาดเล็ก)"
         - "กล่าวถึงความสุ่มและ seed เพื่อการทำซ้ำ"

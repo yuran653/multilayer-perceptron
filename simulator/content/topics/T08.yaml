@@ -37,11 +37,11 @@ lesson:
     body: forward-pass
   - type: text
     body: >-
-      Keep every $Z$ and $A$ of the pass: backpropagation needs them, $A^{(l-1)}$
-      for the weight gradients and $Z^{(l)}$ (or $A^{(l)}$) for the activation
-      derivatives. Feedforward runs on every training batch before
-      backpropagation, on the training and validation sets to report the
-      per-epoch metrics, and alone in the prediction program.
+      Keep every $A$ of the pass: backpropagation needs $A^{(l-1)}$ for the weight gradients and
+      $f'(Z^{(l)})$ for the deltas. With sigmoid $f'$ is $a(1 - a)$, so your program stores only
+      the activations, not $Z$. Feedforward runs on every training batch before backpropagation,
+      on the training and validation sets to report the per-epoch metrics, and alone in the
+      prediction program.
 quiz:
   - id: T08-Q01
     kind: mcq
@@ -76,14 +76,16 @@ quiz:
     explanation: "One per connection between consecutive layers: input->h1, h1->h2, h2->h3, h3->output."
   - id: T08-Q06
     kind: mcq
-    prompt: "Why does training store each layer's Z and A during feedforward?"
+    prompt: "Why does training store each layer's activations during feedforward?"
     choices:
       - "Backpropagation needs them for activation derivatives and weight gradients"
       - "To print them at each epoch"
       - "The prediction program reloads them"
       - "Softmax needs every layer's output"
     answer: "Backpropagation needs them for activation derivatives and weight gradients"
-    explanation: "$dL/dW$ of a layer uses the previous activations $A^{(l-1)}$; $f'(z)$ uses $Z$ or $A$."
+    explanation: >-
+      $dL/dW$ of a layer uses the previous activations $A^{(l-1)}$; the sigmoid derivative is
+      computed from $A$ alone, as $a(1 - a)$.
   - id: T08-Q07
     kind: mcq
     prompt: "Why process a batch with one matrix product per layer instead of looping over examples?"
@@ -98,27 +100,26 @@ quiz:
     kind: free-text
     prompt: "When does your program run a feedforward pass?"
     answer: >-
-      In training, on every batch before backpropagation and the weight
-      update; after each epoch on the training and validation sets to compute
-      the loss and accuracy that are printed and plotted; and in the
-      prediction program, on the loaded data with the loaded weights, to get
-      the probabilities evaluated with binary cross-entropy.
+      In training, on every batch before backpropagation and the weight update; after each epoch
+      on the training and validation sets to report the metrics of the epoch; and in the
+      prediction program, on the loaded data with the loaded weights, to get the class
+      probabilities.
     rubric:
       - "In training, on every batch before backpropagation and the weight update"
-      - "After each epoch, on the training and validation sets, to compute the printed and plotted loss and accuracy"
-      - "In the prediction program, with the loaded weights, to get the probabilities evaluated with binary cross-entropy"
+      - "After each epoch, on the training and validation sets, to report the metrics of the epoch"
+      - "In the prediction program, with the loaded weights, to get the class probabilities"
     explanation: "Training, per-epoch metrics, and prediction all need it; only training follows it with backprop."
 mock_defense:
   - id: T08-M01
     prompt: "Explain feedforward on your network."
     model_answer: >-
-      Feedforward turns an input batch into predictions. X has shape (B, 30).
-      For each layer I compute the weighted sums $Z = A_{\text{prev}} W + b$, one matrix
-      product for the whole batch, then apply the activation: my hidden
-      activation in the hidden layers, softmax in the output layer. The output
-      is (B, 2): per example, the probabilities of malignant and benign, which
-      sum to 1. Data only moves forward and weights are not changed. During
-      training I keep every Z and A because backpropagation needs them.
+      Feedforward turns an input batch into predictions. X has shape (B, 30). For each layer I
+      compute the weighted sums $Z = A_{\text{prev}} W + b$, one matrix product for the whole
+      batch, then apply the activation: my hidden activation in the hidden layers, softmax in the
+      output layer. The output is (B, 2): per example, the probabilities of benign and malignant,
+      in that order, which sum to 1. Data only moves forward and weights are not changed. During
+      training I keep every layer's activation because backpropagation needs it; the sigmoid
+      derivative is a(1 - a), so I do not store Z.
     rubric:
       - "Starts from the input batch and its shape"
       - "Per layer Z = A W + b then activation"
@@ -128,11 +129,11 @@ mock_defense:
   - id: T08-M02
     prompt: "Take one example from your dataset. What are the shapes at each step from input to predicted label?"
     model_answer: >-
-      The example is a row of 30 preprocessed features, shape (1, 30). Times W1
-      (30, 24) plus b1 gives (1, 24), then the activation keeps (1, 24). The
-      same with W2 (24, 24) gives (1, 24). Times W3 (24, 2) plus b3 gives
-      (1, 2); softmax turns it into two probabilities that sum to 1. The
-      predicted label is the class with the larger probability, M or B.
+      The example is a row of 30 preprocessed features, shape (1, 30). Times W1 (30, 24) plus b1
+      gives (1, 24), then the activation keeps (1, 24). The same with W2 (24, 24) gives (1, 24).
+      Times W3 (24, 2) plus b3 gives (1, 2); softmax turns it into two probabilities that sum to
+      1. The predicted label is the class with the larger probability: the first output is B, the
+      second is M.
     rubric:
       - "Input (1, 30)"
       - "Correct shape after each layer for their topology"
@@ -162,11 +163,7 @@ th:
         $x W_1 = (1, 1)$ เมื่อบวก $b_1$ จะได้ $Z_1 = (1, 0)$ แล้ว ReLU ให้ $A_1 = (1, 0)$
         เมื่อ $W_2 = [[2], [3]]$ และ $b_2 = 0.5$: $z_2 = 1 \cdot 2 + 0 \cdot 3 + 0.5 = 2.5$
     - body: >-
-        เก็บ $Z$ และ $A$ ทุกตัวของ pass นี้ไว้: backpropagation ต้องใช้ $A^{(l-1)}$
-        สำหรับ gradient ของ weight และใช้ $Z^{(l)}$ (หรือ $A^{(l)}$) สำหรับอนุพันธ์ของ
-        activation Feedforward ทำงานกับทุก training batch ก่อน backpropagation
-        ทำงานกับ training set และ validation set เพื่อรายงาน metric ต่อ epoch
-        และทำงานตามลำพังในโปรแกรม prediction
+        เก็บ $A$ ทุกตัวของ pass นี้ไว้: backpropagation ต้องใช้ $A^{(l-1)}$ สำหรับ gradient ของ weight และ $f'(Z^{(l)})$ สำหรับ delta ด้วย sigmoid ค่า $f'$ คือ $a(1 - a)$ ดังนั้นโปรแกรมของคุณจึงเก็บเฉพาะ activation ไม่เก็บ $Z$ Feedforward ทำงานกับทุก training batch ก่อน backpropagation ทำงานกับ training set และ validation set เพื่อรายงาน metric ต่อ epoch และทำงานตามลำพังในโปรแกรม prediction
   quiz:
     - id: T08-Q01
       prompt: "ระหว่าง feedforward pass เกิดอะไรขึ้น?"
@@ -195,14 +192,15 @@ th:
       answer: 4
       explanation: "หนึ่งครั้งต่อการเชื่อมระหว่าง layer ที่ติดกัน: input->h1, h1->h2, h2->h3, h3->output"
     - id: T08-Q06
-      prompt: "ทำไมระหว่าง feedforward การ train จึงเก็บ Z และ A ของแต่ละ layer ไว้?"
+      prompt: "ทำไมระหว่าง feedforward การ train จึงเก็บ activation ของแต่ละ layer ไว้?"
       choices:
         - "backpropagation ต้องใช้สำหรับอนุพันธ์ของ activation และ gradient ของ weight"
         - "เพื่อพิมพ์ออกมาในทุก epoch"
         - "โปรแกรม prediction โหลดกลับมาใช้"
         - "softmax ต้องใช้ output ของทุก layer"
       answer: "backpropagation ต้องใช้สำหรับอนุพันธ์ของ activation และ gradient ของ weight"
-      explanation: "$dL/dW$ ของ layer ใช้ activation ก่อนหน้า $A^{(l-1)}$; $f'(z)$ ใช้ $Z$ หรือ $A$"
+      explanation: >-
+        $dL/dW$ ของ layer ใช้ activation ก่อนหน้า $A^{(l-1)}$; อนุพันธ์ของ sigmoid คำนวณจาก $A$ เพียงอย่างเดียวเป็น $a(1 - a)$
     - id: T08-Q07
       prompt: "ทำไมจึงประมวลผล batch ด้วยการคูณ matrix หนึ่งครั้งต่อ layer แทนการวน loop ทีละตัวอย่าง?"
       choices:
@@ -215,26 +213,17 @@ th:
     - id: T08-Q08
       prompt: "โปรแกรมของคุณรัน feedforward pass เมื่อใด?"
       answer: >-
-        ตอน train ทุก batch ก่อน backpropagation และการอัปเดต weight; หลังแต่ละ epoch
-        กับ training set และ validation set เพื่อคำนวณ loss และ accuracy ที่พิมพ์และ
-        plot; และในโปรแกรม prediction กับข้อมูลและ weight ที่โหลดมา เพื่อให้ได้
-        probability ที่ประเมินด้วย binary cross-entropy
+        ตอน train ทุก batch ก่อน backpropagation และการอัปเดต weight; หลังแต่ละ epoch กับ training set และ validation set เพื่อรายงาน metric ของ epoch; และในโปรแกรม prediction กับข้อมูลและ weight ที่โหลดมา เพื่อให้ได้ class probability
       rubric:
         - "ตอน train ทุก batch ก่อน backpropagation และการอัปเดต weight"
-        - "หลังแต่ละ epoch กับ training set และ validation set เพื่อคำนวณ loss และ accuracy ที่พิมพ์และ plot"
-        - "ในโปรแกรม prediction ด้วย weight ที่โหลดมา เพื่อให้ได้ probability ที่ประเมินด้วย binary cross-entropy"
+        - "หลังแต่ละ epoch กับ training set และ validation set เพื่อรายงาน metric ของ epoch"
+        - "ในโปรแกรม prediction ด้วย weight ที่โหลดมา เพื่อให้ได้ class probability"
       explanation: "การ train, metric ต่อ epoch และ prediction ล้วนต้องใช้ แต่มีเพียงการ train ที่ตามด้วย backprop"
   mock_defense:
     - id: T08-M01
       prompt: "อธิบาย feedforward บน network ของคุณ"
       model_answer: >-
-        Feedforward เปลี่ยน input batch เป็น prediction X มีขนาด (B, 30)
-        ในแต่ละ layer ผมคำนวณผลรวมถ่วงน้ำหนัก $Z = A_{\text{prev}} W + b$ ด้วยการคูณ matrix
-        หนึ่งครั้งสำหรับทั้ง batch แล้วใช้ activation: activation ของ hidden ใน hidden
-        layer และ softmax ใน output layer output มีขนาด (B, 2): ต่อหนึ่งตัวอย่างคือ
-        probability ของ malignant และ benign ซึ่งรวมกันได้ 1 ข้อมูลเคลื่อนไปข้างหน้า
-        เท่านั้นและ weight ไม่ถูกเปลี่ยน ระหว่างการ train ผมเก็บ Z และ A ทุกตัวไว้
-        เพราะ backpropagation ต้องใช้
+        Feedforward เปลี่ยน input batch เป็น prediction X มีขนาด (B, 30) ในแต่ละ layer ผมคำนวณผลรวมถ่วงน้ำหนัก $Z = A_{\text{prev}} W + b$ ด้วยการคูณ matrix หนึ่งครั้งสำหรับทั้ง batch แล้วใช้ activation: activation ของ hidden ใน hidden layer และ softmax ใน output layer output มีขนาด (B, 2): ต่อหนึ่งตัวอย่างคือ probability ของเนื้อดีและเนื้อร้ายตามลำดับนั้น ซึ่งรวมกันได้ 1 ข้อมูลเคลื่อนไปข้างหน้าเท่านั้นและ weight ไม่ถูกเปลี่ยน ระหว่างการ train ผมเก็บ activation ของทุก layer ไว้เพราะ backpropagation ต้องใช้; อนุพันธ์ของ sigmoid คือ a(1 - a) ผมจึงไม่เก็บ Z
       rubric:
         - "เริ่มจาก input batch และขนาดของมัน"
         - "ในแต่ละ layer คำนวณ Z = A W + b แล้วใช้ activation"
@@ -244,11 +233,7 @@ th:
     - id: T08-M02
       prompt: "ยกตัวอย่างหนึ่งตัวอย่างจาก dataset ของคุณ ขนาดในแต่ละขั้นจาก input ถึง label ที่ทำนายคือเท่าใด?"
       model_answer: >-
-        ตัวอย่างคือแถวของ 30 feature ที่ผ่านการ preprocess แล้ว ขนาด (1, 30) คูณ W1
-        (30, 24) บวก b1 ได้ (1, 24) จากนั้น activation คงขนาด (1, 24) เช่นเดียวกัน
-        กับ W2 (24, 24) ได้ (1, 24) คูณ W3 (24, 2) บวก b3 ได้
-        (1, 2); softmax เปลี่ยนเป็นสอง probability ที่รวมกันได้ 1
-        label ที่ทำนายคือ class ที่มี probability สูงกว่า คือ M หรือ B
+        ตัวอย่างคือแถวของ 30 feature ที่ผ่านการ preprocess แล้ว ขนาด (1, 30) คูณ W1 (30, 24) บวก b1 ได้ (1, 24) จากนั้น activation คงขนาด (1, 24) เช่นเดียวกันกับ W2 (24, 24) ได้ (1, 24) คูณ W3 (24, 2) บวก b3 ได้ (1, 2); softmax เปลี่ยนเป็นสอง probability ที่รวมกันได้ 1 label ที่ทำนายคือ class ที่มี probability สูงกว่า: output แรกคือ B ตัวที่สองคือ M
       rubric:
         - "Input (1, 30)"
         - "ขนาดที่ถูกต้องหลังแต่ละ layer ตามโครงสร้างของตน"

@@ -4,15 +4,15 @@
 
 ## Purpose
 
-The study simulator's live forward, backward and update steps on one fixed 2-3-2 network (sigmoid hidden layer, softmax output, labels one-hot in the order (M, B)), every number computed by the backend, used by a student to see how one training step works.
+The study simulator's live forward, backward and update steps on one fixed 2-3-2 network (sigmoid hidden layer, softmax output, labels one-hot in the order (B, M), as in the owner's program), every number computed by the backend, used by a student to see how one training step works.
 
 ## Requirements
 
 ### R-sim-widgets-01: Backend computes the full step trace
 
-Index: widget, forward pass, backward pass, weight update, trace
+Index: widget, forward pass, backward pass, weight update, trace, class order
 
-For given inputs, weights, biases, label and learning rate, the backend returns the forward values, loss, gradients, updated parameters and the loss after the update.
+For given inputs, weights, biases, label and learning rate, the backend returns the forward values, loss, gradients, updated parameters and the loss after the update. Output values are in the order (B, M).
 
 - **R-sim-widgets-01.a** [verified] WHEN a step is requested THEN the trace has z1, a1, z2, p and loss; delta2, dW2, db2, delta1, dW1 and db1; the updated W1, b1, W2 and b2; and loss_after, each with the shape of the 2-3-2 network.
   Test: `simulator/server/widgets/trace_test.go::TestTraceShape`
@@ -22,6 +22,8 @@ For given inputs, weights, biases, label and learning rate, the backend returns 
   Test: `simulator/server/widgets/trace_test.go::TestSoftmaxSumsToOne`
 - **R-sim-widgets-01.d** [verified] WHEN the default network is stepped THEN the trace equals the stored golden trace within 1e-12.
   Test: `simulator/server/widgets/trace_test.go::TestGoldenTrace`
+- **R-sim-widgets-01.e** [verified] WHEN the label is B THEN the one-hot label is (1, 0), and WHEN it is M THEN (0, 1), so delta2 is p minus that vector; WHEN the true class has a probability below 1e-12 THEN the loss is -ln(1e-12), about 27.631.
+  Test: `simulator/server/widgets/trace_test.go::TestClassOrderAndClip`
 
 ### R-sim-widgets-02: Widget input validation
 
@@ -50,6 +52,8 @@ The three network widgets show the backend's numbers; every widget is animated u
   Test: `simulator/web/src/widgets/Widget.test.tsx::play steps to the last phase and pause holds`
 - **R-sim-widgets-03.f** [verified] WHEN the language is Thai THEN the widget's labels, buttons and captions are Thai, with technical terms (W, b, softmax) unchanged.
   Test: `simulator/web/src/widgets/Widget.test.tsx::widget labels follow the language`
+- **R-sim-widgets-03.g** [verified] WHEN a network widget is shown THEN its output neurons are labeled B, then M, from top to bottom, and the label vector in the loss step is (1, 0) for B and (0, 1) for M.
+  Test: `simulator/web/src/widgets/Widget.test.tsx::output neurons are benign then malignant`
 
 ### R-sim-widgets-04: Browser-side explorers
 
@@ -57,7 +61,7 @@ Index: activation explorer, softmax lab, bce curve, learning curves, fit lab, th
 
 Seven widgets compute illustrative curves in the browser from pure functions and show them with a text alternative.
 
-- **R-sim-widgets-04.a** [verified] WHEN the shipped content is loaded THEN `activation-explorer` is named by T06 and T15, `softmax-lab` by T09, `bce-curve` by T10 and T23, `learning-curves` by T19 and T28, `fit-lab` by T20, `threshold-lab` by T21, and `gd-lab` by T12 and T22.
+- **R-sim-widgets-04.a** [verified] WHEN the shipped content is loaded THEN `activation-explorer` is named by T06 and T15, `softmax-lab` by T09, `bce-curve` by T10 and T23, `learning-curves` by T19, `fit-lab` by T20, `threshold-lab` by T21, and `gd-lab` by T12 and T22.
   Test: `simulator/server/catalog/catalog_test.go::TestExplorerWidgetsPlaced`
 - **R-sim-widgets-04.b** [verified] WHEN z is set THEN `activation-explorer` shows sigmoid, tanh and ReLU and their derivatives equal to the formulas at z.
   Test: `simulator/web/src/widgets/explorers/maths.test.ts::activation values match formulas`
@@ -78,16 +82,14 @@ Seven widgets compute illustrative curves in the browser from pure functions and
 
 ### R-sim-widgets-05: Server-computed explorers
 
-Index: optimizer race, minibatch, init lab, normalize, split seed, widget registry, momentum, Adam
+Index: minibatch, init lab, normalize, split seed, widget registry, symmetry
 
-Five widgets show numbers computed by the backend from validated parameters sent to `POST /api/widgets/{id}`.
+Four widgets show numbers computed by the backend from validated parameters sent to `POST /api/widgets/{id}`.
 
-- **R-sim-widgets-05.a** [verified] WHEN a request names `optimizer-race`, `minibatch`, `init-lab`, `normalize` or `split-seed` with valid parameters THEN the response is 200 with that widget's result; WHEN the id is unknown THEN 404.
+- **R-sim-widgets-05.a** [verified] WHEN a request names `minibatch`, `init-lab`, `normalize` or `split-seed` with valid parameters THEN the response is 200 with that widget's result; WHEN the id is unknown, the removed `optimizer-race` included, THEN 404.
   Test: `simulator/server/httpapi/widgets_test.go::TestWidgetRegistryRoute`
 - **R-sim-widgets-05.b** [verified] WHEN a parameter is missing, not finite, outside its range or of the wrong shape THEN the response is 400 naming the field and contains no result.
   Test: `simulator/server/httpapi/widgets_test.go::TestWidgetRegistryRoute`
-- **R-sim-widgets-05.c** [verified] WHEN `optimizer-race` runs THEN the SGD, momentum (beta 0.9) and Adam (beta1 0.9, beta2 0.999, eps 1e-8) paths equal the stored golden paths within 1e-12, each with steps+1 points and a loss per point.
-  Test: `simulator/server/widgets/optimizer_test.go::TestOptimizerGolden`
 - **R-sim-widgets-05.d** [verified] WHEN `minibatch` runs for n samples, batch_size b and e epochs THEN batches per epoch is ceil(n/b), the last batch has n - b*(that - 1) samples, updates is e times batches per epoch, and the first epoch's batches cover every sample index exactly once; the same seed gives the same batches.
   Test: `simulator/server/widgets/minibatch_test.go::TestMinibatchCounts`
 - **R-sim-widgets-05.e** [verified] WHEN `init-lab` runs with `he_uniform` THEN every weight lies within +-sqrt(6/fan_in) and the same seed gives the same weights; WHEN the scheme is `zeros` or `constant` THEN all hidden units have identical activations and gradients and `symmetric` is true.
@@ -98,5 +100,7 @@ Five widgets show numbers computed by the backend from validated parameters sent
   Test: `simulator/server/widgets/split_test.go::TestSplitSeed`
 - **R-sim-widgets-05.h** [verified] WHEN a widget of R-sim-widgets-05 is shown THEN it displays only the backend's numbers, is labeled in the chosen language, has a text alternative and, when the motion setting is not `full`, has no moving element.
   Test: `simulator/web/src/widgets/explorers/ServerWidgets.test.tsx::server widgets show backend numbers`
-- **R-sim-widgets-05.i** [verified] WHEN the shipped content is loaded THEN `optimizer-race` is named by T27, `minibatch` by T13, `init-lab` by T14, `normalize` by T17 and `split-seed` by T18.
+- **R-sim-widgets-05.i** [verified] WHEN the shipped content is loaded THEN `minibatch` is named by T13, `init-lab` by T14, `normalize` by T17 and `split-seed` by T18.
   Test: `simulator/server/catalog/catalog_test.go::TestWidgetIdsKnown`
+- **R-sim-widgets-05.j** [verified] WHEN `init-lab` shows identical units THEN its text, in English and Thai, says that they stay identical only if the weights leaving them are equal too.
+  Test: `simulator/web/src/widgets/explorers/ServerWidgets.test.tsx::init lab says when identical units stay identical`

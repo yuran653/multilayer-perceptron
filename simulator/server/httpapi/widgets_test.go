@@ -63,11 +63,10 @@ func TestWidgetStepRejectsBadInput(t *testing.T) {
 func TestWidgetRegistryRoute(t *testing.T) {
 	h := newHandler(t)
 	ok := map[string]string{
-		"optimizer-race": `{"lr":0.05,"steps":5,"start":[2,1]}`,
-		"minibatch":      `{"n":10,"batch_size":4,"epochs":2,"seed":1}`,
-		"init-lab":       `{"scheme":"he_uniform","fan_in":3,"hidden":4,"seed":1}`,
-		"normalize":      `{"fit_on":"train"}`,
-		"split-seed":     `{"seed":1,"fraction":0.25}`,
+		"minibatch":  `{"n":10,"batch_size":4,"epochs":2,"seed":1}`,
+		"init-lab":   `{"scheme":"he_uniform","fan_in":3,"hidden":4,"seed":1}`,
+		"normalize":  `{"fit_on":"train"}`,
+		"split-seed": `{"seed":1,"fraction":0.25}`,
 	}
 	for id, body := range ok {
 		if code, out := call(t, h, "POST", "/api/widgets/"+id, body); code != 200 || !strings.HasPrefix(out, "{") {
@@ -77,11 +76,11 @@ func TestWidgetRegistryRoute(t *testing.T) {
 	if code, _ := call(t, h, "POST", "/api/widgets/nope", `{}`); code != 404 {
 		t.Errorf("unknown id: status %d, want 404", code)
 	}
+	if code, _ := call(t, h, "POST", "/api/widgets/optimizer-race", `{"lr":0.05,"steps":5,"start":[2,1]}`); code != 404 {
+		t.Errorf("removed optimizer-race: status %d, want 404", code)
+	}
 	bad := []struct{ id, body, field string }{
-		{"optimizer-race", `{"steps":5,"start":[2,1]}`, "lr"},
-		{"optimizer-race", `{"lr":5,"steps":5,"start":[2,1]}`, "lr"},
-		{"optimizer-race", `{"lr":0.05,"steps":5,"start":[2]}`, "start"},
-		{"optimizer-race", `{"lr":1e400,"steps":5,"start":[2,1]}`, "body"},
+		{"minibatch", `{"n":1e400,"batch_size":4,"epochs":2,"seed":1}`, "body"},
 		{"minibatch", `{"n":10,"batch_size":11,"epochs":2,"seed":1}`, "batch_size"},
 		{"init-lab", `{"scheme":"xavier","fan_in":3,"hidden":4,"seed":1}`, "scheme"},
 		{"normalize", `{"fit_on":"test"}`, "fit_on"},

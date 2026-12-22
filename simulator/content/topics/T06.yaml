@@ -13,12 +13,24 @@ lesson:
       product, and two linear layers collapse into one, since
       $(x W_1) W_2 = x (W_1 W_2)$. Depth would add nothing.
   - type: text
-    body: "The subject names three common choices. Sigmoid squashes $z$ into $(0, 1)$:"
+    body: >-
+      The subject names three common choices. Sigmoid, the hidden activation of your program,
+      squashes $z$ into $(0, 1)$:
   - type: widget
     body: activation-explorer
   - type: formula
     body: |-
-      \sigma(z) = \frac{1}{1 + e^{-z}} \qquad \sigma'(z) = \sigma(z)\,\bigl(1 - \sigma(z)\bigr)
+      \sigma(z) = \frac{1}{1 + e^{-z}}
+  - type: text
+    body: >-
+      Its derivative comes from the chain rule. Write $\sigma = u^{-1}$ with $u = 1 + e^{-z}$, so
+      $d\sigma/du = -u^{-2}$ and $du/dz = -e^{-z}$. Multiply them, then split the fraction in two;
+      the second factor is $1 - \sigma(z)$:
+  - type: formula
+    body: |-
+      \sigma'(z) = \frac{e^{-z}}{(1 + e^{-z})^2}
+      = \frac{1}{1 + e^{-z}} \cdot \frac{e^{-z}}{1 + e^{-z}}
+      = \sigma(z)\,\bigl(1 - \sigma(z)\bigr)
   - type: text
     body: "Hyperbolic tangent squashes into $(-1, 1)$ and is centred on 0:"
   - type: formula
@@ -44,13 +56,11 @@ lesson:
     body: forward-pass
   - type: text
     body: >-
-      Backpropagation multiplies the incoming gradient by $f'(z)$ element-wise
-      at every layer. Because $\sigma'$ is at most 0.25 and near 0 when $|z|$ is
-      large (saturation), gradients shrink as they cross many sigmoid layers.
-      ReLU keeps a derivative of 1 for active units, which is why it is a
-      common default in deep networks; its risk is "dead" units stuck at
-      $z < 0$ with zero gradient. The subject's example uses sigmoid hidden
-      layers and softmax on the output layer.
+      Backpropagation (T11) multiplies the incoming gradient by $f'(z)$ element-wise at every
+      layer. When $|z|$ is large the sigmoid is saturated: $\sigma'$ is near 0 and the neuron
+      learns slowly. T15 shows what this does to deep networks. ReLU keeps a derivative of 1 for
+      active units; its risk is "dead" units stuck at $z < 0$ with zero gradient. The subject's
+      example and your program both use sigmoid hidden layers and softmax on the output layer.
 quiz:
   - id: T06-Q01
     kind: mcq
@@ -94,33 +104,17 @@ quiz:
       - "Otherwise backpropagation needs no derivative"
     answer: "Otherwise any stack of layers equals a single linear layer"
     explanation: "(x W1) W2 = x (W1 W2): composing linear maps gives a linear map, so hidden layers would add no power."
-  - id: T06-Q08
-    kind: free-text
-    prompt: "The sigmoid derivative is at most 0.25. What does that imply for a network with many sigmoid layers?"
-    answer: >-
-      Backpropagation multiplies the gradient by sigma'(z) at every layer, so
-      each sigmoid layer scales it by at most 0.25, and by almost 0 when the
-      neuron saturates. Across many layers the gradients reaching the first
-      layers become tiny and those weights barely learn (vanishing gradient).
-      ReLU, with derivative 1 for active units, and suitable initialization
-      reduce the problem.
-    rubric:
-      - "Backpropagation multiplies the gradient by sigma'(z) at every layer"
-      - "Each sigmoid layer scales the gradient by at most 0.25, and by almost 0 when the neuron saturates"
-      - "Across many layers the gradients reaching the first layers become tiny and those weights barely learn (vanishing gradient)"
-      - "Names a remedy: ReLU (derivative 1 for active units) or suitable initialization"
-    explanation: "This is the main argument for ReLU in deeper networks."
 mock_defense:
   - id: T06-M01
     prompt: "Which activation did you choose for your hidden layers, and what is its derivative? Show me where the derivative is used."
     model_answer: >-
-      For example sigmoid, $\sigma(z) = 1 / (1 + e^{-z})$, output in (0, 1). Its
-      derivative is sigma(z)(1 - sigma(z)), which I compute from the cached
-      activation as a(1 - a). In backpropagation the gradient arriving at a
-      layer's outputs is multiplied element-wise by this derivative to get
-      the layer's delta, which then gives the weight gradient. I chose it
-      because it is smooth and matches the subject's example; with ReLU the
-      derivative would be 1 for z > 0 and 0 otherwise.
+      Sigmoid, $\sigma(z) = 1 / (1 + e^{-z})$, output in (0, 1). By the chain rule on $(1 +
+      e^{-z})^{-1}$ its derivative is $e^{-z} / (1 + e^{-z})^2$, which equals $\sigma(z)(1 -
+      \sigma(z))$. My code computes it from the stored activation as a(1 - a). In backpropagation
+      the gradient arriving at a layer's outputs is multiplied element-wise by this derivative to
+      get the layer's delta, which then gives the weight gradient. I chose sigmoid because it is
+      smooth and matches the subject's example; with ReLU the derivative would be 1 for z > 0 and
+      0 for z < 0.
     rubric:
       - "Names the function and writes its formula"
       - "Writes the correct derivative"
@@ -143,7 +137,10 @@ th:
   lesson:
     - body: >-
         activation $f$ เปลี่ยน weighted sum $z$ ของ neuron ให้เป็น output $a = f(z)$ มันต้องไม่เชิงเส้น: ถ้าไม่มี ทุก layer ก็เป็นเพียงผลคูณเมทริกซ์ และ layer เชิงเส้นสองชั้นจะยุบเหลือชั้นเดียว เพราะ $(x W_1) W_2 = x (W_1 W_2)$ ความลึกจะไม่เพิ่มอะไรเลย
-    - body: "subject ระบุตัวเลือกที่พบบ่อยสามแบบ sigmoid บีบ $z$ ให้อยู่ใน $(0, 1)$:"
+    - body: >-
+        subject ระบุตัวเลือกที่พบบ่อยสามแบบ sigmoid ซึ่งเป็น hidden activation ของโปรแกรมคุณ บีบ $z$ ให้อยู่ใน $(0, 1)$:
+    - body: >-
+        อนุพันธ์ของมันได้มาจาก chain rule เขียน $\sigma = u^{-1}$ โดย $u = 1 + e^{-z}$ ดังนั้น $d\sigma/du = -u^{-2}$ และ $du/dz = -e^{-z}$ นำมาคูณกันแล้วแยกเศษส่วนเป็นสองพจน์ ตัวประกอบที่สองคือ $1 - \sigma(z)$:
     - body: "hyperbolic tangent บีบให้อยู่ใน $(-1, 1)$ และมีศูนย์กลางที่ 0:"
     - body: "rectified linear unit เก็บค่าบวกไว้และทำให้ที่เหลือเป็นศูนย์:"
     - body: >-
@@ -151,7 +148,7 @@ th:
     - body: >-
         ตัวอย่างที่คำนวณ: $z = 0$ ให้ $\sigma = 0.5$ และ $\sigma' = 0.25$ ซึ่งเป็นค่ามากที่สุดที่ $\sigma'$ เคยมี $z = 2$ ให้ $\sigma$ ประมาณ 0.881 และ $\sigma'$ ประมาณ 0.105 สังเกตว่า $\sigma'$ และ $\tanh'$ คำนวณได้จาก output ที่ cache ไว้ $a$ เพียงอย่างเดียว: $a(1 - a)$ และ $1 - a^2$
     - body: >-
-        backpropagation คูณ gradient ที่ไหลเข้ามาด้วย $f'(z)$ แบบ element-wise ที่ทุก layer เนื่องจาก $\sigma'$ มีค่าไม่เกิน 0.25 และเข้าใกล้ 0 เมื่อ $|z|$ มาก (saturation) gradient จึงหดลงเมื่อผ่าน sigmoid layer หลายชั้น ReLU คงอนุพันธ์ 1 ไว้สำหรับ unit ที่ active ซึ่งเป็นเหตุผลที่มันเป็นค่าเริ่มต้นที่พบบ่อยใน deep network ความเสี่ยงของมันคือ unit "ตาย" ที่ค้างอยู่ที่ $z < 0$ และมี gradient เป็นศูนย์ ตัวอย่างของ subject ใช้ sigmoid ใน hidden layer และ softmax ที่ output layer
+        backpropagation (T11) คูณ gradient ที่ไหลเข้ามาด้วย $f'(z)$ แบบ element-wise ที่ทุก layer เมื่อ $|z|$ มาก sigmoid จะ saturate: $\sigma'$ เข้าใกล้ 0 และ neuron เรียนรู้ช้า T15 แสดงให้เห็นว่าสิ่งนี้ทำอะไรกับ deep network ReLU คงอนุพันธ์ 1 ไว้สำหรับ unit ที่ active ความเสี่ยงของมันคือ unit "ตาย" ที่ค้างอยู่ที่ $z < 0$ และมี gradient เป็นศูนย์ ตัวอย่างของ subject และโปรแกรมของคุณต่างใช้ sigmoid ใน hidden layer และ softmax ที่ output layer
   quiz:
     - id: T06-Q01
       prompt: "ช่วงของ output ของฟังก์ชัน sigmoid คืออะไร?"
@@ -188,21 +185,11 @@ th:
         - "ไม่เช่นนั้น backpropagation จะไม่ต้องใช้อนุพันธ์"
       answer: "ไม่เช่นนั้น layer ที่ซ้อนกันกี่ชั้นก็เท่ากับ layer เชิงเส้นชั้นเดียว"
       explanation: "(x W1) W2 = x (W1 W2): การประกอบ linear map ได้ linear map ดังนั้น hidden layer จะไม่เพิ่มความสามารถ"
-    - id: T06-Q08
-      prompt: "อนุพันธ์ของ sigmoid มีค่าไม่เกิน 0.25 นัยของมันต่อ network ที่มี sigmoid layer จำนวนมากคืออะไร?"
-      answer: >-
-        backpropagation คูณ gradient ด้วย sigma'(z) ที่ทุก layer ดังนั้น sigmoid layer แต่ละชั้นจะปรับ gradient ด้วยตัวคูณไม่เกิน 0.25 และเกือบ 0 เมื่อ neuron saturate เมื่อผ่านหลาย layer gradient ที่ไปถึง layer แรกๆ จะเล็กมากและ weight เหล่านั้นแทบไม่เรียนรู้ (vanishing gradient) ReLU ซึ่งมีอนุพันธ์ 1 สำหรับ unit ที่ active และการ initialize ที่เหมาะสมช่วยลดปัญหานี้
-      rubric:
-        - "backpropagation คูณ gradient ด้วย sigma'(z) ที่ทุก layer"
-        - "sigmoid layer แต่ละชั้นปรับ gradient ด้วยตัวคูณไม่เกิน 0.25 และเกือบ 0 เมื่อ neuron saturate"
-        - "เมื่อผ่านหลาย layer gradient ที่ไปถึง layer แรกๆ จะเล็กมากและ weight เหล่านั้นแทบไม่เรียนรู้ (vanishing gradient)"
-        - "ระบุวิธีแก้: ReLU (อนุพันธ์ 1 สำหรับ unit ที่ active) หรือการ initialize ที่เหมาะสม"
-      explanation: "นี่คือข้อโต้แย้งหลักที่สนับสนุน ReLU ใน network ที่ลึกกว่า"
   mock_defense:
     - id: T06-M01
       prompt: "คุณเลือก activation ใดสำหรับ hidden layer และอนุพันธ์ของมันคืออะไร? แสดงให้ดูว่าใช้อนุพันธ์ตรงไหน"
       model_answer: >-
-        เช่น sigmoid, $\sigma(z) = 1 / (1 + e^{-z})$ ที่ให้ output ใน (0, 1) อนุพันธ์ของมันคือ sigma(z)(1 - sigma(z)) ซึ่งผมคำนวณจาก activation ที่ cache ไว้เป็น a(1 - a) ใน backpropagation gradient ที่มาถึง output ของ layer จะถูกคูณแบบ element-wise ด้วยอนุพันธ์นี้เพื่อให้ได้ delta ของ layer ซึ่งจะนำไปหา gradient ของ weight ผมเลือกมันเพราะเรียบและตรงกับตัวอย่างของ subject ถ้าเป็น ReLU อนุพันธ์จะเป็น 1 เมื่อ z > 0 และเป็น 0 ในกรณีอื่น
+        sigmoid, $\sigma(z) = 1 / (1 + e^{-z})$ ที่ให้ output ใน (0, 1) จาก chain rule บน $(1 + e^{-z})^{-1}$ อนุพันธ์ของมันคือ $e^{-z} / (1 + e^{-z})^2$ ซึ่งเท่ากับ $\sigma(z)(1 - \sigma(z))$ โค้ดของผมคำนวณมันจาก activation ที่เก็บไว้เป็น a(1 - a) ใน backpropagation gradient ที่มาถึง output ของ layer จะถูกคูณแบบ element-wise ด้วยอนุพันธ์นี้เพื่อให้ได้ delta ของ layer ซึ่งจะนำไปหา gradient ของ weight ผมเลือกมันเพราะเรียบและตรงกับตัวอย่างของ subject ถ้าเป็น ReLU อนุพันธ์จะเป็น 1 เมื่อ z > 0 และ 0 เมื่อ z < 0
       rubric:
         - "ระบุชื่อฟังก์ชันและเขียนสูตรของมัน"
         - "เขียนอนุพันธ์ที่ถูกต้อง"

@@ -1,6 +1,6 @@
 id: T25
 title: "Model persistence: topology and weights saved, then loaded"
-prereqs: [T07]
+prereqs: [T07, T17]
 depth: 2
 subject_ref: [IV.4]
 widget: null
@@ -13,21 +13,23 @@ lesson:
       `> saving model './saved_model.npy' to disk...`.
   - type: text
     body: |-
-      What the file needs so prediction can rebuild the exact same network:
-      - Topology: the size of every layer and each layer's activation (softmax on the output).
+      What your file holds, so prediction can rebuild the exact same network:
+      - Topology: the size of every layer.
       - Weights: one weight matrix and one bias vector per dense layer.
-      - Preprocessing: the training-set statistics used to normalise features, so new data is scaled the same way. The subject does not name this, but prediction is wrong without it.
+      - Preprocessing: the training mean and standard deviation of each feature, so new data is scaled the same way. The subject does not name this, but prediction is wrong without it.
+      The activations are not in the file: the code fixes them, sigmoid in hidden layers and softmax on the output.
   - type: text
     body: >-
-      Shapes follow the topology: a network 30-24-24-2 has three weight matrices,
-      of shapes (30, 24), (24, 24) and (24, 2), and three bias vectors of lengths
+      Shapes follow the topology, in your (previous, next) layout: a network 30-24-24-2 has three
+      weight matrices, of shapes (30, 24), (24, 24) and (24, 2), and three bias vectors of lengths
       24, 24 and 2.
   - type: text
     body: >-
-      With numpy, one way is to put everything in a dictionary and call `np.save`.
-      A dictionary is stored as a pickled object, so loading needs
-      `np.load(path, allow_pickle=True).item()`. Only load model files you created
-      yourself: unpickling an untrusted file can run code.
+      Your program puts these five values in a dictionary and calls `np.save`. A dictionary is
+      stored as a pickled object, so loading needs `np.load(path, allow_pickle=True).item()`. Only
+      load model files you created yourself: unpickling an untrusted file can run code. After
+      loading, the program checks that the shapes agree with the layer sizes and that every number
+      is finite.
   - type: text
     body: >-
       Check: predictions from the loaded model must equal the predictions the
@@ -47,18 +49,29 @@ quiz:
   - id: T25-Q03
     kind: free-text
     prompt: "Why save the topology and not only the weight arrays?"
-    answer: "The prediction program must rebuild the same network: number of layers, their sizes and activations, including the softmax output. Weight arrays alone do not say which activation each layer uses, and a modular program may train different topologies."
+    answer: >-
+      The prediction program must rebuild the same network, and a modular program may train
+      different topologies, so the file must say how many layers there are and how big each one
+      is. The sizes also let the program check that every weight matrix and bias vector has the
+      right shape. The activations are not saved in your program because the code fixes them,
+      sigmoid hidden and softmax output; if they could be chosen, they would have to be saved too.
     rubric:
-      - "The prediction program must rebuild the same network: number of layers, their sizes and activations, including the softmax output"
-      - "Weight arrays alone do not say which activation each layer uses"
+      - "The prediction program must rebuild the same network: number of layers and their sizes"
       - "A modular program may train different topologies"
-    explanation: "Topology plus weights fully define the forward pass."
+      - "Activations need no saving here because the code fixes them (sigmoid hidden, softmax output); if configurable, they would have to be saved"
+    explanation: "Layer sizes, weights, biases and the fixed activations fully define the forward pass."
 mock_defense:
   - id: T25-M01
     prompt: "Your prediction program is a separate process. How does it know the network shape and how to preprocess the data?"
-    model_answer: "Everything it needs is in the saved model file: the layer sizes and activations, the weight matrix and bias vector of each layer, and the mean and standard deviation computed on the training set. Prediction loads the file, rebuilds the layers from the topology, assigns the weights, normalises the new data with the saved statistics and runs the forward pass."
+    model_answer: >-
+      Everything it needs is in the saved model file: the layer sizes, the weight matrix and bias
+      vector of each layer, and the mean and standard deviation computed on the training set. The
+      activations are not in the file, because my code fixes them: sigmoid in the hidden layers,
+      softmax on the output. Prediction loads the file, rebuilds the layers from the topology,
+      assigns the weights, normalises the new data with the saved statistics and runs the forward
+      pass.
     rubric:
-      - "Topology saved: layer sizes and activations"
+      - "Topology saved as layer sizes; the activations are fixed in the code"
       - "Weights and biases saved per layer"
       - "Training preprocessing statistics saved and reused"
       - "Prediction rebuilds the network from the file, no retraining"
@@ -70,19 +83,15 @@ th:
         และโปรแกรม prediction "จะโหลด weights ที่เรียนรู้ในขั้นก่อนหน้า" (IV.4)
         output ของโจทย์ปิดท้ายด้วย `> saving model './saved_model.npy' to disk...`
     - body: |-
-        สิ่งที่ไฟล์ต้องมีเพื่อให้ prediction สร้าง network ตัวเดิมขึ้นมาใหม่ได้เหมือนเดิม:
-        - Topology: ขนาดของทุก layer และ activation ของแต่ละ layer (softmax ที่เอาต์พุต)
+        สิ่งที่ไฟล์ของคุณเก็บไว้ เพื่อให้ prediction สร้าง network ตัวเดิมขึ้นมาใหม่ได้เหมือนเดิม:
+        - Topology: ขนาดของทุก layer
         - Weights: weight matrix หนึ่งตัวและ bias vector หนึ่งตัวต่อ dense layer หนึ่งชั้น
-        - Preprocessing: ค่าสถิติของ training set ที่ใช้ normalise features เพื่อให้ข้อมูลใหม่ถูก scale แบบเดียวกัน โจทย์ไม่ได้ระบุเรื่องนี้ แต่ถ้าไม่มี prediction จะผิด
+        - Preprocessing: ค่า mean และ standard deviation จาก training ของแต่ละ feature เพื่อให้ข้อมูลใหม่ถูก scale แบบเดียวกัน โจทย์ไม่ได้ระบุเรื่องนี้ แต่ถ้าไม่มี prediction จะผิด
+        activation ไม่ได้อยู่ในไฟล์: โค้ดกำหนดมันตายตัวไว้แล้ว คือ sigmoid ใน hidden layer และ softmax ที่ output
     - body: >-
-        รูปร่างตามมาจาก topology: network 30-24-24-2 มี weight matrix สามตัว
-        รูปร่าง (30, 24), (24, 24) และ (24, 2) และ bias vector สามตัวที่มีความยาว
-        24, 24 และ 2
+        รูปร่างตามมาจาก topology ในรูปแบบ (ก่อนหน้า, ถัดไป) ของคุณ: network 30-24-24-2 มี weight matrix สามตัว รูปร่าง (30, 24), (24, 24) และ (24, 2) และ bias vector สามตัวที่มีความยาว 24, 24 และ 2
     - body: >-
-        เมื่อใช้ numpy วิธีหนึ่งคือใส่ทุกอย่างลงใน dictionary แล้วเรียก `np.save`
-        dictionary จะถูกเก็บเป็น pickled object ดังนั้นการโหลดต้องใช้
-        `np.load(path, allow_pickle=True).item()` ให้โหลดเฉพาะไฟล์โมเดลที่คุณสร้างเอง:
-        การ unpickle ไฟล์ที่ไม่น่าเชื่อถืออาจรันโค้ดได้
+        โปรแกรมของคุณใส่ค่าทั้งห้านี้ลงใน dictionary แล้วเรียก `np.save` dictionary จะถูกเก็บเป็น pickled object ดังนั้นการโหลดต้องใช้ `np.load(path, allow_pickle=True).item()` ให้โหลดเฉพาะไฟล์โมเดลที่คุณสร้างเอง: การ unpickle ไฟล์ที่ไม่น่าเชื่อถืออาจรันโค้ดได้ หลังโหลดแล้ว โปรแกรมจะตรวจว่ารูปร่างตรงกับขนาด layer และทุกตัวเลขเป็น finite
     - body: >-
         ตรวจสอบ: การทำนายจากโมเดลที่โหลดมาต้องเท่ากับการทำนายที่โมเดลซึ่ง train แล้ว
         ทำในหน่วยความจำบนแถวเดียวกัน
@@ -98,18 +107,20 @@ th:
       explanation: "หนึ่ง matrix ระหว่างแต่ละคู่ของ layer ที่ติดกัน: (30, 24), (24, 24), (24, 2)"
     - id: T25-Q03
       prompt: "ทำไมจึงบันทึก topology ด้วย ไม่ใช่แค่ weight arrays?"
-      answer: "โปรแกรม prediction ต้องสร้าง network ตัวเดิมขึ้นมาใหม่: จำนวน layer, ขนาดของมัน และ activation รวมถึงเอาต์พุต softmax weight arrays เพียงอย่างเดียวไม่ได้บอกว่าแต่ละ layer ใช้ activation อะไร และโปรแกรมแบบ modular อาจ train topology ที่ต่างกัน"
+      answer: >-
+        โปรแกรม prediction ต้องสร้าง network ตัวเดิมขึ้นมาใหม่ และโปรแกรมแบบ modular อาจ train topology ที่ต่างกัน ดังนั้นไฟล์ต้องบอกว่ามีกี่ layer และแต่ละ layer ใหญ่เท่าใด ขนาดยังช่วยให้โปรแกรมตรวจได้ว่า weight matrix และ bias vector ทุกตัวมีรูปร่างถูกต้อง activation ไม่ได้ถูกบันทึกในโปรแกรมของคุณเพราะโค้ดกำหนดมันตายตัวไว้แล้ว คือ sigmoid ใน hidden และ softmax ที่ output; ถ้าเลือกได้ ก็จะต้องบันทึกไว้ด้วย
       rubric:
-        - "โปรแกรม prediction ต้องสร้าง network ตัวเดิมขึ้นมาใหม่: จำนวน layer, ขนาดของมัน และ activation รวมถึงเอาต์พุต softmax"
-        - "weight arrays เพียงอย่างเดียวไม่ได้บอกว่าแต่ละ layer ใช้ activation อะไร"
+        - "โปรแกรม prediction ต้องสร้าง network ตัวเดิมขึ้นมาใหม่: จำนวน layer และขนาดของมัน"
         - "โปรแกรมแบบ modular อาจ train topology ที่ต่างกัน"
-      explanation: "topology รวมกับ weights กำหนด forward pass ได้ครบถ้วน"
+        - "activation ไม่ต้องบันทึกในที่นี้เพราะโค้ดกำหนดตายตัวไว้แล้ว (sigmoid hidden, softmax output); ถ้าปรับตั้งได้ก็จะต้องบันทึกไว้"
+      explanation: "ขนาด layer, weights, biases และ activation ที่กำหนดตายตัวไว้ กำหนด forward pass ได้ครบถ้วน"
   mock_defense:
     - id: T25-M01
       prompt: "โปรแกรม prediction ของคุณเป็น process แยกต่างหาก มันรู้รูปร่างของ network และวิธี preprocess ข้อมูลได้อย่างไร?"
-      model_answer: "ทุกอย่างที่มันต้องการอยู่ในไฟล์โมเดลที่บันทึกไว้: ขนาดและ activation ของ layer, weight matrix และ bias vector ของแต่ละ layer, และค่า mean กับ standard deviation ที่คำนวณจาก training set Prediction โหลดไฟล์ สร้าง layers ขึ้นใหม่จาก topology กำหนด weights, normalise ข้อมูลใหม่ด้วยค่าสถิติที่บันทึกไว้ แล้วรัน forward pass"
+      model_answer: >-
+        ทุกอย่างที่มันต้องการอยู่ในไฟล์โมเดลที่บันทึกไว้: ขนาดของ layer, weight matrix และ bias vector ของแต่ละ layer, และค่า mean กับ standard deviation ที่คำนวณจาก training set activation ไม่ได้อยู่ในไฟล์ เพราะโค้ดของผมกำหนดมันตายตัว: sigmoid ใน hidden layer, softmax ที่ output Prediction โหลดไฟล์ สร้าง layer ขึ้นใหม่จาก topology กำหนด weight, normalise ข้อมูลใหม่ด้วยค่าสถิติที่บันทึกไว้ แล้วรัน forward pass
       rubric:
-        - "บันทึก topology: ขนาดและ activation ของ layer"
+        - "บันทึก topology เป็นขนาดของ layer; activation ถูกกำหนดตายตัวในโค้ด"
         - "บันทึก weights และ biases ต่อ layer"
         - "บันทึกและนำค่าสถิติ preprocessing ของ training กลับมาใช้"
         - "Prediction สร้าง network ใหม่จากไฟล์ ไม่ต้อง train ซ้ำ"

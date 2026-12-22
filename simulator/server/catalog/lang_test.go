@@ -88,7 +88,7 @@ func TestThaiMatchesEnglishStructure(t *testing.T) {
 	t.Logf("%d of %d shipped topics have Thai text", n, len(cat.Route))
 }
 
-// Task 33: every shipped topic has its th block. Fails until the translators finish all 28.
+// Task 33: every shipped topic has its th block. Fails until the translators finish all 26.
 func TestAllTopicsHaveThai(t *testing.T) {
 	cat, err := Load(content.FS)
 	if err != nil {

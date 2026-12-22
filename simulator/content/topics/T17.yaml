@@ -1,6 +1,6 @@
 id: T17
 title: 'Preprocessing: label encoding, feature normalization (fit on train only)'
-prereqs: [T01, T16, T18]
+prereqs: [T01, T10, T16, T18]
 depth: 3
 subject_ref: [IV.2]
 widget: normalize
@@ -13,10 +13,11 @@ lesson:
     body: normalize
   - type: text
     body: >-
-      Label encoding. The network outputs numbers, so map M to 1 and B to 0. For a 2-neuron softmax
-      output, use a one-hot row per example, for example M = $(1, 0)$ and B = $(0, 1)$, so $y$ has shape
-      $(N, 2)$. Fix the order once and use the same order in training and prediction, otherwise the
-      reported probability of M is really the probability of B.
+      Label encoding. The network outputs numbers, so your program maps B to 0 and M to 1. The
+      2-neuron softmax needs a one-hot row per example with a 1 at that index: B = $(1, 0)$ and M
+      = $(0, 1)$, so $y$ has shape $(N, 2)$. The probability of M is then the second output, `p[:,
+      1]`. Use the same order in training and prediction, otherwise the reported probability of M
+      is really the probability of B.
   - type: text
     body: >-
       Feature normalization. Features on very different scales cause problems: large-valued features
@@ -91,13 +92,13 @@ quiz:
     kind: free-text
     prompt: How do you encode the label for a 2-neuron softmax output, and what goes wrong if training and prediction use different orders?
     answer: >-
-      One-hot rows: for example M = (1, 0) and B = (0, 1), so y has shape (N, 2) and matches the two
-      softmax outputs. For the subject's BCE, $y_n = 1$ for M and $p_n$ is the M output. If prediction
-      assumes the other order, it reads the B probability as the M probability: the predicted classes
-      flip and the reported BCE becomes very high even though the model is good. The order must be
-      fixed in code or saved with the model.
+      One-hot rows, benign first in your program: B = (1, 0) and M = (0, 1), so y has shape (N, 2)
+      and matches the two softmax outputs. For the subject's BCE, $y_n = 1$ for M and $p_n$ is the
+      M output, the second one. If prediction assumes the other order, it reads the B probability
+      as the M probability: the predicted classes flip and the reported BCE becomes very high even
+      though the model is good. The order must be fixed in code or saved with the model.
     rubric:
-      - "One-hot rows, for example M = (1, 0) and B = (0, 1), so y has shape (N, 2) and matches the two softmax outputs"
+      - "One-hot rows, in your program B = (1, 0) and M = (0, 1), so y has shape (N, 2) and matches the two softmax outputs"
       - "For the subject's BCE, $y_n = 1$ for M and $p_n$ is the M output"
       - "A different order at prediction reads the B probability as the M probability: predicted classes flip and the BCE becomes very high"
       - "The order must be fixed in code or saved with the model"
@@ -106,12 +107,12 @@ mock_defense:
   - id: T17-M01
     prompt: How and why did you preprocess the data?
     model_answer: >-
-      I drop the ID column, encode the diagnosis as M = 1 and B = 0 and turn it into one-hot rows for
-      the 2-neuron softmax. I standardize each of the 30 features with the mean and standard
-      deviation of the training set: x' = (x - mu) / sigma. The raw features have very different
-      scales; without scaling, large features dominate the weighted sums, sigmoid neurons saturate
-      and gradient descent converges slowly. I save mu and sigma with the model, and the validation
-      set and the prediction program use exactly those values.
+      I drop the ID column, encode the diagnosis as B = 0 and M = 1 and turn it into one-hot rows
+      for the 2-neuron softmax: B = (1, 0), M = (0, 1). I standardize each of the 30 features with
+      the mean and standard deviation of the training set: x' = (x - mu) / sigma. The raw features
+      have very different scales; without scaling, large features dominate the weighted sums,
+      sigmoid neurons saturate and gradient descent converges slowly. I save mu and sigma with the
+      model, and the validation set and the prediction program use exactly those values.
     rubric:
       - "Label encoding: M/B to numbers and one-hot for the 2 outputs"
       - "Normalization formula (z-score or min-max)"
@@ -138,10 +139,7 @@ th:
         Subject บอกว่าข้อมูลเป็น raw และควรผ่านการ preprocess ก่อนเทรน ต้องทำสองขั้นตอน:
         แปลง label ให้เป็นตัวเลข และปรับ 30 feature ให้อยู่บนสเกลเดียวกัน
     - body: >-
-        Label encoding เครือข่ายให้ output เป็นตัวเลข จึงแมป M เป็น 1 และ B เป็น 0 สำหรับ output แบบ
-        softmax 2 neuron ให้ใช้ one-hot หนึ่งแถวต่อหนึ่งตัวอย่าง เช่น M = $(1, 0)$ และ B = $(0, 1)$
-        ดังนั้น $y$ มี shape $(N, 2)$ กำหนดลำดับให้แน่นอนเพียงครั้งเดียวและใช้ลำดับเดียวกันทั้งตอน
-        training และ prediction ไม่เช่นนั้นความน่าจะเป็นของ M ที่รายงานจะกลายเป็นความน่าจะเป็นของ B จริง ๆ
+        Label encoding network ให้ output เป็นตัวเลข ดังนั้นโปรแกรมของคุณแมป B เป็น 0 และ M เป็น 1 softmax 2 neuron ต้องการแถว one-hot หนึ่งแถวต่อหนึ่งตัวอย่างที่มี 1 อยู่ที่ index นั้น: B = $(1, 0)$ และ M = $(0, 1)$ ดังนั้น $y$ มี shape $(N, 2)$ ดังนั้น probability ของ M จึงเป็น output ตัวที่สอง `p[:, 1]` ใช้ลำดับเดียวกันทั้งตอน training และ prediction ไม่เช่นนั้น probability ของ M ที่รายงานจะกลายเป็น probability ของ B จริงๆ
     - body: >-
         Feature normalization feature ที่มีสเกลต่างกันมากก่อให้เกิดปัญหา: feature ที่มีค่าสูงจะครอบงำ
         weighted sum, sigmoid neuron อิ่มตัว (saturate) และ learning rate ค่าเดียวใหญ่เกินไปสำหรับ
@@ -202,12 +200,9 @@ th:
     - id: T17-Q06
       prompt: คุณเข้ารหัส label อย่างไรสำหรับ output แบบ softmax 2 neuron และจะเกิดอะไรขึ้นถ้า training กับ prediction ใช้ลำดับต่างกัน
       answer: >-
-        แถวแบบ one-hot: เช่น M = (1, 0) และ B = (0, 1) ดังนั้น y มี shape (N, 2) และตรงกับ output ของ softmax
-        สองตัว สำหรับ BCE ของ subject $y_n = 1$ สำหรับ M และ $p_n$ คือ output ของ M ถ้า prediction
-        สมมติลำดับอีกแบบ มันจะอ่านความน่าจะเป็นของ B เป็นความน่าจะเป็นของ M: คลาสที่ทำนายจะสลับกัน
-        และ BCE ที่รายงานจะสูงมากทั้งที่โมเดลดี ต้องกำหนดลำดับให้แน่นอนในโค้ดหรือบันทึกไว้กับโมเดล
+        แถวแบบ one-hot โดยในโปรแกรมของคุณวางเนื้อดีไว้ก่อน: B = (1, 0) และ M = (0, 1) ดังนั้น y มี shape (N, 2) และตรงกับ output ของ softmax สองตัว สำหรับ BCE ของ subject $y_n = 1$ สำหรับ M และ $p_n$ คือ output ของ M ซึ่งเป็นตัวที่สอง ถ้า prediction สมมติลำดับอีกแบบ มันจะอ่าน probability ของ B เป็น probability ของ M: class ที่ทำนายจะสลับกัน และ BCE ที่รายงานจะสูงมากทั้งที่โมเดลดี ต้องกำหนดลำดับให้แน่นอนในโค้ดหรือบันทึกไว้กับโมเดล
       rubric:
-        - "แถวแบบ one-hot เช่น M = (1, 0) และ B = (0, 1) ดังนั้น y มี shape (N, 2) และตรงกับ output ของ softmax สองตัว"
+        - "แถวแบบ one-hot ในโปรแกรมของคุณ B = (1, 0) และ M = (0, 1) ดังนั้น y มี shape (N, 2) และตรงกับ output ของ softmax สองตัว"
         - "สำหรับ BCE ของ subject $y_n = 1$ สำหรับ M และ $p_n$ คือ output ของ M"
         - "ลำดับที่ต่างกันตอน prediction จะอ่านความน่าจะเป็นของ B เป็นความน่าจะเป็นของ M: คลาสที่ทำนายจะสลับกันและ BCE สูงมาก"
         - "ต้องกำหนดลำดับให้แน่นอนในโค้ดหรือบันทึกไว้กับโมเดล"
@@ -216,11 +211,7 @@ th:
     - id: T17-M01
       prompt: คุณ preprocess ข้อมูลอย่างไรและเพราะอะไร
       model_answer: >-
-        ผมตัดคอลัมน์ ID ทิ้ง เข้ารหัส diagnosis เป็น M = 1 และ B = 0 แล้วแปลงเป็นแถว one-hot สำหรับ softmax 2 neuron
-        ผม standardize แต่ละ feature ทั้ง 30 ตัวด้วย mean และ standard deviation ของ training set:
-        x' = (x - mu) / sigma feature แบบ raw มีสเกลต่างกันมาก ถ้าไม่ปรับสเกล feature ที่ใหญ่จะครอบงำ
-        weighted sum, sigmoid neuron อิ่มตัว และ gradient descent converge ช้า ผมบันทึก mu และ sigma ไว้พร้อมกับโมเดล
-        และ validation set กับโปรแกรม prediction ใช้ค่าเหล่านั้นเป๊ะ ๆ
+        ผมตัดคอลัมน์ ID ทิ้ง เข้ารหัส diagnosis เป็น B = 0 และ M = 1 แล้วแปลงเป็นแถว one-hot สำหรับ softmax 2 neuron: B = (1, 0), M = (0, 1) ผม standardize แต่ละ feature ทั้ง 30 ตัวด้วย mean และ standard deviation ของ training set: x' = (x - mu) / sigma feature แบบ raw มีสเกลต่างกันมาก ถ้าไม่ปรับสเกล feature ที่ใหญ่จะครอบงำ weighted sum, sigmoid neuron อิ่มตัว และ gradient descent converge ช้า ผมบันทึก mu และ sigma ไว้พร้อมกับโมเดล และ validation set กับโปรแกรม prediction ใช้ค่าเหล่านั้นเป๊ะๆ
       rubric:
         - "Label encoding: M/B เป็นตัวเลข และ one-hot สำหรับ output 2 ตัว"
         - "สูตร normalization (z-score หรือ min-max)"

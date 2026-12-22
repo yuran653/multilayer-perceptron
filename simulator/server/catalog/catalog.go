@@ -111,7 +111,7 @@ var (
 	figures   = []string{"activations", "gd-bowl", "fit-curves", "confusion-matrix"}
 	widgetIDs = []string{"forward-pass", "backward-pass", "weight-update",
 		"activation-explorer", "softmax-lab", "bce-curve", "learning-curves", "fit-lab", "threshold-lab", "gd-lab",
-		"optimizer-race", "minibatch", "init-lab", "normalize", "split-seed"}
+		"minibatch", "init-lab", "normalize", "split-seed"}
 	// Same shape as the C-06 skip detector of scripts/sdd-check.sh.
 	skipLine = regexp.MustCompile(`(?m)^[ \t]*skip([ \t(]|$)`)
 )

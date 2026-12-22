@@ -40,7 +40,7 @@ quiz:
     choices:
       - "No: it implements an underlying algorithm of the network"
       - "Yes: it is only linear algebra"
-      - "Yes, if it is used only for the bonus"
+      - "Yes, if you name it in the defense"
       - "Yes, if the language is compiled"
     answer: "No: it implements an underlying algorithm of the network"
     explanation: "Computing gradients is backpropagation, one of the underlying algorithms you must code from scratch."
@@ -66,7 +66,13 @@ quiz:
 mock_defense:
   - id: T26-M01
     prompt: "Which libraries do you use, and what does each one do for you? Show me that backpropagation is your own code."
-    model_answer: "I use a linear-algebra library for arrays and matrix products and a plotting library for the learning curves, which chapter III allows. Every network algorithm is mine: the forward pass, softmax, the loss, backpropagation and the weight update. Here is the backward function: it computes the output delta, propagates it through each layer with the transposed weights and the activation derivative, and returns the gradients I use for the update."
+    model_answer: >-
+      I use numpy for arrays and matrix products and matplotlib for the learning curves, which
+      chapter III allows; everything else is Python's standard library. Every network algorithm is
+      mine: the forward pass, softmax, the loss, backpropagation and the weight update. Here is
+      the backward function: it computes the output delta, propagates it through each layer with
+      the transposed weights and the activation derivative, and returns the gradients I use for
+      the update.
     rubric:
       - "Names each library and its role: linear algebra or plotting only"
       - "Quotes or paraphrases the chapter III rule"
@@ -104,7 +110,7 @@ th:
       choices:
         - "ไม่: มัน implement อัลกอริทึมเบื้องหลังของ network"
         - "อนุญาต: มันเป็นแค่ linear algebra"
-        - "อนุญาต ถ้าใช้เฉพาะส่วน bonus"
+        - "อนุญาต ถ้าคุณระบุชื่อมันในการ defense"
         - "อนุญาต ถ้าภาษาเป็นแบบ compile"
       answer: "ไม่: มัน implement อัลกอริทึมเบื้องหลังของ network"
       explanation: "การคำนวณ gradients คือ backpropagation ซึ่งเป็นหนึ่งในอัลกอริทึมเบื้องหลังที่คุณต้องเขียนเองตั้งแต่ต้น"
@@ -128,7 +134,8 @@ th:
   mock_defense:
     - id: T26-M01
       prompt: "คุณใช้ไลบรารีอะไรบ้าง และแต่ละตัวทำอะไรให้คุณ? แสดงให้ดูว่า backpropagation เป็นโค้ดของคุณเอง"
-      model_answer: "ผมใช้ไลบรารี linear algebra สำหรับ arrays และ matrix products และไลบรารี plotting สำหรับเส้นโค้งการเรียนรู้ ซึ่งบทที่ III อนุญาต อัลกอริทึมของ network ทุกตัวเป็นของผมเอง: forward pass, softmax, loss, backpropagation และการอัปเดต weights นี่คือฟังก์ชัน backward: มันคำนวณ delta ของ output, ส่งมันย้อนผ่านแต่ละ layer ด้วย weights ที่ transpose และอนุพันธ์ของ activation แล้วคืนค่า gradients ที่ผมใช้อัปเดต"
+      model_answer: >-
+        ผมใช้ numpy สำหรับ array และ matrix product และ matplotlib สำหรับเส้นโค้งการเรียนรู้ ซึ่งบทที่ III อนุญาต ส่วนอื่นทั้งหมดใช้ standard library ของ Python อัลกอริทึมของ network ทุกตัวเป็นของผมเอง: forward pass, softmax, loss, backpropagation และการอัปเดต weight นี่คือฟังก์ชัน backward: มันคำนวณ delta ของ output ส่งมันย้อนผ่านแต่ละ layer ด้วย weight ที่ transpose และอนุพันธ์ของ activation แล้วคืนค่า gradient ที่ผมใช้อัปเดต
       rubric:
         - "ระบุแต่ละไลบรารีและบทบาท: linear algebra หรือ plotting เท่านั้น"
         - "อ้างหรืออธิบายความกฎของบทที่ III"

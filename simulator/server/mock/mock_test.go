@@ -383,6 +383,32 @@ func TestFinishedAtFollowsOverride(t *testing.T) {
 	}
 }
 
+// R-sim-practice-07.d: attempts on removed questions are ignored by Grade and Answer.
+func TestRemovedQuestionIgnored(t *testing.T) {
+	e := newEnvFS(t, fixtureFS())
+	v, err := e.m.Start(e.user.ID, "en")
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Latest attempt belongs to a removed question.
+	if _, err := e.st.Exec(`INSERT INTO attempts (user_id, item_id, mock_session_id, answer_text, created_at)
+		VALUES (?, 'T27-M01', ?, 'old answer', ?)`, e.user.ID, v.Session, t0.Unix()); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := e.m.Grade(e.user.ID, v.Session, []bool{true, true}); !errors.Is(err, ErrState) {
+		t.Fatalf("Grade with only a removed-question attempt: %v; want ErrState", err)
+	}
+	var userPts *string
+	e.st.QueryRow(`SELECT user_points_json FROM attempts WHERE item_id = 'T27-M01'`).Scan(&userPts)
+	if userPts != nil {
+		t.Fatalf("removed attempt was graded: %v", *userPts)
+	}
+	v = e.answer(t, v, "Current question answer.")
+	if v.Step != StepGrade || v.Review.ID != "T02-M01" {
+		t.Fatalf("Answer after removed attempt: %+v / %+v", v, v.Review)
+	}
+}
+
 func mustJSON(v any) []byte {
 	b, _ := json.Marshal(v)
 	return b

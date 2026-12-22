@@ -8,9 +8,10 @@ lesson:
   - type: text
     body: >-
       The subject says an output of 2 neurons is perfect for binary classification and that you
-      must implement softmax on the output layer to get a probability distribution. The output
-      layer first computes raw scores $z$ (logits), one per class, here $z = (z_M, z_B)$. Softmax turns
-      them into probabilities: every value is positive and they sum to 1.
+      must implement softmax on the output layer to get a probabilistic distribution. The output
+      layer first computes raw scores $z$ (logits), one per class. Your program puts benign first:
+      $z = (z_B, z_M)$. Softmax turns them into probabilities: every value is positive and they
+      sum to 1.
   - type: formula
     body: |-
       \mathrm{softmax}(z)_i = \frac{e^{z_i}}{\sum_{j} e^{z_j}}
@@ -18,9 +19,9 @@ lesson:
     body: softmax-lab
   - type: text
     body: >-
-      Worked example: $z = (2, 0)$. $e^2 = 7.389$ and $e^0 = 1$, the sum is 8.389, so $p = (0.881, 0.119)$.
-      The network says "malignant with probability 0.881". To predict a class, take the larger
-      probability (argmax); with two classes that is $p_M > 0.5$.
+      Worked example: $z = (0, 2)$. $e^0 = 1$ and $e^2 = 7.389$, the sum is 8.389, so $p = (0.119,
+      0.881)$. The network says "malignant with probability 0.881". To predict a class, take the
+      larger probability (argmax); with two classes, M is predicted when $p_M > 0.5$.
   - type: text
     body: >-
       Numerical stability. In float64, $e^z$ overflows to inf once $z$ is above about 709.8, and
@@ -33,9 +34,9 @@ lesson:
       \mathrm{softmax}(z)_i = \frac{e^{z_i - \max_k z_k}}{\sum_{j} e^{z_j - \max_k z_k}}
   - type: text
     body: >-
-      Example: $z = (1002, 1000)$ overflows if computed naively. After subtracting 1002 it becomes
-      $(0, -2)$ and gives $p = (0.881, 0.119)$, the same as $z = (2, 0)$: only differences between logits
-      matter.
+      Example: $z = (1000, 1002)$ overflows if computed naively. After subtracting 1002 it becomes
+      $(-2, 0)$ and gives $p = (0.119, 0.881)$, the same as $z = (0, 2)$: only differences between
+      logits matter.
   - type: text
     body: >-
       Two-class softmax is a sigmoid in disguise. Divide numerator and denominator by $e^{z_M}$:
@@ -130,33 +131,32 @@ quiz:
     prompt: Why use 2 output neurons with softmax instead of 1 neuron with sigmoid for a binary task?
     answer: >-
       Both are mathematically equivalent: 2-class softmax equals sigmoid($z_M - z_B$). The subject
-      states that 2 output neurons are perfect for binary classification and requires softmax on the
-      output, so 2 neurons follow the subject directly. The output reads as (P(M), P(B)), pairs with
-      one-hot labels and categorical cross-entropy (the loss named in the subject's example), and the
-      same code works for any number of classes. The cost is one extra, redundant set of output
-      weights.
+      states that 2 output neurons are perfect for binary classification and requires softmax on
+      the output, so 2 neurons follow the subject directly. The output reads as (P(B), P(M)), and
+      the same code works for any number of classes. The cost is one extra, redundant set of
+      output weights.
     rubric:
       - "The two are mathematically equivalent: 2-class softmax equals sigmoid($z_M - z_B$)"
       - "The subject calls 2 output neurons perfect for binary classification and requires softmax on the output"
-      - "The output reads as (P(M), P(B)) and pairs with one-hot labels and categorical cross-entropy"
-      - "The same code works for any number of classes"
+      - "The output reads as (P(B), P(M)), and the same code works for any number of classes"
       - "The cost is one extra, redundant set of output weights"
     explanation: A corrector may ask this to check you understand that the two choices are equivalent.
 mock_defense:
   - id: T09-M01
     prompt: Why do you put softmax on the output, and what exactly does it return? Show me with numbers.
     model_answer: >-
-      The output layer computes one logit per class. Softmax exponentiates them and divides by their
-      sum, so the outputs are positive and sum to 1: a probability distribution over M and B, which
-      the subject requires. For z = (2, 0): $e^2 = 7.389$, $e^0 = 1$, the sum is 8.389, so the output is
-      (0.881, 0.119), meaning 88.1 percent malignant. The prediction is the argmax, here M. With two
-      classes this equals sigmoid($z_M - z_B$), so only the difference of the logits matters.
+      The output layer computes one logit per class. Softmax exponentiates them and divides by
+      their sum, so the outputs are positive and sum to 1: a probability distribution over B and
+      M, which the subject requires. My order is (B, M). For z = (0, 2): $e^0 = 1$, $e^2 = 7.389$,
+      the sum is 8.389, so the output is (0.119, 0.881), meaning 88.1 percent malignant. The
+      prediction is the argmax, here M. With two classes this equals sigmoid($z_M - z_B$), so only
+      the difference of the logits matters.
     rubric:
       - "States the formula $e^{z_i} / \\sum_j e^{z_j}$"
       - "Says outputs are positive and sum to 1 per example (probability distribution), as required by the subject"
       - "Computes a correct numeric example"
       - "Explains how the class is chosen from the probabilities (argmax / $p_M > 0.5$)"
-      - "Bonus: notes 2-class softmax equals sigmoid of the logit difference"
+      - "Notes that 2-class softmax equals sigmoid of the logit difference"
   - id: T09-M02
     prompt: Suppose your logits get very large, say 1000. What happens in your softmax, and how does your code protect against it?
     model_answer: >-
@@ -175,14 +175,9 @@ th:
   title: Softmax output, 2-neuron binary output, ความเสถียรเชิงตัวเลข
   lesson:
     - body: >-
-        โจทย์ระบุว่า output 2 neuron เหมาะอย่างยิ่งสำหรับ binary classification และคุณ
-        ต้อง implement softmax ที่ output layer เพื่อให้ได้การแจกแจงความน่าจะเป็น
-        output layer จะคำนวณคะแนนดิบ $z$ (logit) ก่อน หนึ่งค่าต่อหนึ่ง class ในที่นี้ $z = (z_M, z_B)$
-        จากนั้น softmax เปลี่ยนให้เป็น probability: ทุกค่าเป็นบวกและรวมกันได้ 1
+        โจทย์ระบุว่า output 2 neuron เหมาะอย่างยิ่งสำหรับ binary classification และคุณต้อง implement softmax ที่ output layer เพื่อให้ได้การแจกแจงความน่าจะเป็น output layer จะคำนวณคะแนนดิบ $z$ (logit) ก่อน หนึ่งค่าต่อหนึ่ง class โปรแกรมของคุณวางเนื้อดีไว้ก่อน: $z = (z_B, z_M)$ จากนั้น softmax เปลี่ยนให้เป็น probability: ทุกค่าเป็นบวกและรวมกันได้ 1
     - body: >-
-        ตัวอย่างการคำนวณ: $z = (2, 0)$ ได้ $e^2 = 7.389$ และ $e^0 = 1$ ผลรวมคือ 8.389 ดังนั้น $p = (0.881, 0.119)$
-        network บอกว่า "malignant with probability 0.881" การทำนาย class ให้เลือก probability
-        ที่มากกว่า (argmax) เมื่อมีสอง class นั่นคือ $p_M > 0.5$
+        ตัวอย่างการคำนวณ: $z = (0, 2)$ ได้ $e^0 = 1$ และ $e^2 = 7.389$ ผลรวมคือ 8.389 ดังนั้น $p = (0.119, 0.881)$ network บอกว่า "malignant with probability 0.881" การทำนาย class ให้เลือก probability ที่มากกว่า (argmax) เมื่อมีสอง class จะทำนาย M เมื่อ $p_M > 0.5$
     - body: >-
         ความเสถียรเชิงตัวเลข ใน float64 ค่า $e^z$ จะ overflow เป็น inf เมื่อ $z$ เกินประมาณ 709.8
         และ inf / inf ให้ nan วิธีแก้ใช้สมบัติข้อเดียว: การลบค่าคงที่ $c$ เดียวกันออกจากทุก logit
@@ -190,9 +185,7 @@ th:
         ดังนั้นให้ลบ logit ที่ใหญ่ที่สุดก่อน เลขชี้กำลังทุกตัวจะไม่เกิน 0 พจน์ที่ใหญ่ที่สุด
         เท่ากับ 1 พอดี และไม่มีอะไร overflow
     - body: >-
-        ตัวอย่าง: $z = (1002, 1000)$ จะ overflow ถ้าคำนวณตรง ๆ หลังลบ 1002 จะเป็น
-        $(0, -2)$ และได้ $p = (0.881, 0.119)$ เหมือนกับ $z = (2, 0)$: มีเพียงผลต่างระหว่าง logit
-        เท่านั้นที่มีความหมาย
+        ตัวอย่าง: $z = (1000, 1002)$ จะ overflow ถ้าคำนวณตรง ๆ หลังลบ 1002 จะเป็น $(-2, 0)$ และได้ $p = (0.119, 0.881)$ เหมือนกับ $z = (0, 2)$: มีเพียงผลต่างระหว่าง logit เท่านั้นที่มีความหมาย
     - body: >-
         Softmax สองคลาสคือ sigmoid ในร่างอื่น หารตัวเศษและตัวส่วนด้วย $e^{z_M}$:
     - body: >-
@@ -271,34 +264,24 @@ th:
     - id: T09-Q08
       prompt: ทำไมจึงใช้ output 2 neuron กับ softmax แทน 1 neuron กับ sigmoid สำหรับงาน binary?
       answer: >-
-        ทั้งสองแบบเทียบเท่ากันทางคณิตศาสตร์: softmax สองคลาสเท่ากับ sigmoid($z_M - z_B$) โจทย์
-        ระบุว่า output 2 neuron เหมาะอย่างยิ่งสำหรับ binary classification และกำหนดให้ใช้ softmax ที่
-        output ดังนั้นการใช้ 2 neuron จึงตรงตามโจทย์ output อ่านเป็น (P(M), P(B)) จับคู่กับ
-        one-hot label และ categorical cross-entropy (loss ที่ระบุในตัวอย่างของโจทย์) และ
-        โค้ดเดียวกันใช้ได้กับ class จำนวนเท่าใดก็ได้ ต้นทุนคือ weight ของ output ที่ซ้ำซ้อน
-        เพิ่มขึ้นอีกหนึ่งชุด
+        ทั้งสองแบบเทียบเท่ากันทางคณิตศาสตร์: softmax 2-classเท่ากับ sigmoid($z_M - z_B$) โจทย์ระบุว่า output 2 neuron เหมาะอย่างยิ่งสำหรับ binary classification และกำหนดให้ใช้ softmax ที่ output ดังนั้นการใช้ 2 neuron จึงตรงตามโจทย์ output อ่านเป็น (P(B), P(M)) และโค้ดเดียวกันใช้ได้กับ class จำนวนเท่าใดก็ได้ ต้นทุนคือ weight ของ output ที่ซ้ำซ้อนเพิ่มขึ้นอีกหนึ่งชุด
       rubric:
         - "ทั้งสองเทียบเท่ากันทางคณิตศาสตร์: softmax สองคลาสเท่ากับ sigmoid($z_M - z_B$)"
         - "โจทย์เรียก output 2 neuron ว่าเหมาะอย่างยิ่งสำหรับ binary classification และกำหนดให้ใช้ softmax ที่ output"
-        - "output อ่านเป็น (P(M), P(B)) และจับคู่กับ one-hot label และ categorical cross-entropy"
-        - "โค้ดเดียวกันใช้ได้กับ class จำนวนเท่าใดก็ได้"
+        - "output อ่านเป็น (P(B), P(M)) และโค้ดเดียวกันใช้ได้กับ class จำนวนเท่าใดก็ได้"
         - "ต้นทุนคือ weight ของ output ที่ซ้ำซ้อนเพิ่มขึ้นอีกหนึ่งชุด"
       explanation: corrector อาจถามข้อนี้เพื่อตรวจว่าคุณเข้าใจว่าสองทางเลือกนี้เทียบเท่ากัน
   mock_defense:
     - id: T09-M01
       prompt: ทำไมคุณจึงใส่ softmax ที่ output และมันคืนค่าอะไรกันแน่? แสดงให้ดูพร้อมตัวเลข
       model_answer: >-
-        output layer คำนวณหนึ่ง logit ต่อหนึ่ง class Softmax คำนวณ exponential ของ logit
-        แล้วหารด้วยผลรวม ดังนั้น output เป็นบวกและรวมกันได้ 1 คือการแจกแจงความน่าจะเป็นบน M และ B
-        ซึ่งโจทย์กำหนด สำหรับ z = (2, 0): $e^2 = 7.389$, $e^0 = 1$ ผลรวมคือ 8.389 ดังนั้น output คือ
-        (0.881, 0.119) หมายถึง malignant 88.1 เปอร์เซ็นต์ การทำนายคือ argmax ในที่นี้คือ M เมื่อมี
-        สอง class สิ่งนี้เท่ากับ sigmoid($z_M - z_B$) ดังนั้นมีเพียงผลต่างของ logit ที่สำคัญ
+        output layer คำนวณหนึ่ง logit ต่อหนึ่ง class Softmax คำนวณ exponential ของ logit แล้วหารด้วยผลรวม ดังนั้น output เป็นบวกและรวมกันได้ 1 คือการแจกแจงความน่าจะเป็นบน B และ M ซึ่งโจทย์กำหนด ลำดับของผมคือ (B, M) สำหรับ z = (0, 2): $e^0 = 1$, $e^2 = 7.389$ ผลรวมคือ 8.389 ดังนั้น output คือ (0.119, 0.881) หมายถึงเนื้อร้าย 88.1 เปอร์เซ็นต์ การทำนายคือ argmax ในที่นี้คือ M เมื่อมีสอง class สิ่งนี้เท่ากับ sigmoid($z_M - z_B$) ดังนั้นมีเพียงผลต่างของ logit ที่สำคัญ
       rubric:
         - "ระบุสูตร $e^{z_i} / \\sum_j e^{z_j}$"
         - "บอกว่า output เป็นบวกและรวมกันได้ 1 ต่อตัวอย่าง (การแจกแจงความน่าจะเป็น) ตามที่โจทย์กำหนด"
         - "คำนวณตัวอย่างตัวเลขที่ถูกต้อง"
         - "อธิบายว่าเลือก class จาก probability อย่างไร (argmax / $p_M > 0.5$)"
-        - "โบนัส: ระบุว่า softmax สองคลาสเท่ากับ sigmoid ของผลต่าง logit"
+        - "ระบุว่า softmax 2-classเท่ากับ sigmoid ของผลต่าง logit"
     - id: T09-M02
       prompt: สมมติ logit ของคุณใหญ่มาก เช่น 1000 เกิดอะไรขึ้นใน softmax ของคุณ และโค้ดของคุณป้องกันอย่างไร?
       model_answer: >-

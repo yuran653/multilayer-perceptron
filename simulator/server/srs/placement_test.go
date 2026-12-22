@@ -85,3 +85,19 @@ func TestPlacementAcceptsThaiChoice(t *testing.T) {
 		}
 	}
 }
+
+// R-sim-route-05.b: placement asks the eight items backpropagation needs, in order.
+func TestPlacementAsksWhatBackpropNeeds(t *testing.T) {
+	cat, err := catalog.Load(content.FS)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got []string
+	for _, p := range PlacementItems(cat) {
+		got = append(got, p.Item.ID)
+	}
+	want := []string{"T01-Q05", "T01-Q06", "T02-Q07", "T02-Q04", "T03-Q07", "T03-Q02", "T04-Q04", "T04-Q05"}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("placement items %v; want %v", got, want)
+	}
+}

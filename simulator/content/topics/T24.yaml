@@ -1,27 +1,27 @@
 id: T24
 title: "Program structure: split, train, predict; modular network definition"
-prereqs: [T08, T18]
+prereqs: [T08, T18, T19, T23, T25]
 depth: 2
 subject_ref: [IV.3, IV.4]
 widget: null
 lesson:
   - type: text
     body: >-
-      The subject asks for three programs, or a single program with an option to
-      switch between the three phases (IV.4). Each phase has a clear input and
-      output.
+      The subject asks for three programs, or a single program with an option to switch between
+      the three phases (IV.4). You have a single program with three commands: `split`, `train` and
+      `predict`. Each phase has a clear input and output.
   - type: text
     body: |-
-      1. Split: reads the raw CSV and separates it into a training part and a validation part. A seed is allowed so the split is repeatable.
-      2. Train: loads the data, preprocesses it, builds the network, learns with backpropagation and gradient descent, prints training and validation metrics at each epoch, shows the loss and accuracy learning curves at the end, and saves the model (network topology and weights).
+      1. Split: reads the raw CSV and writes a training file and a validation file. A seed is allowed so the split is repeatable.
+      2. Train: loads both files, normalises them, builds the network, learns with backpropagation and gradient descent, prints training and validation metrics at each epoch, shows the two learning curve graphs (loss and accuracy) at the end, and saves the model.
       3. Predict: loads the saved model and a dataset, predicts, and evaluates with the binary cross-entropy formula.
   - type: text
     body: >-
-      The network definition must be modular: hidden layers and training settings
-      come from a file or command-line arguments, not from edited code (IV.3). The
-      default network has at least two hidden layers, and the output layer uses
-      softmax. The subject's example prints `x_train shape : (342, 30)` and
-      `x_valid shape : (85, 30)`: rows by features, 30 features per row.
+      The network definition must be modular: hidden layers and training settings come from a file
+      or command-line arguments, not from edited code (IV.3). Yours come from arguments such as
+      `--layer 24 24`. The default network has at least two hidden layers, and the output layer
+      uses softmax. Your training prints `x_train shape : (455, 30)` and `x_valid shape : (114,
+      30)`: rows by features, 30 features per row.
   - type: text
     body: >-
       Other rules from the subject: any language is allowed; a compiled language
@@ -47,26 +47,40 @@ quiz:
     kind: numeric
     prompt: "By default, at least how many hidden layers must your network have?"
     answer: 2
-    explanation: "IV.3: 'at least two hidden layers by default'."
+    explanation: "IV.3: \"at least two hidden layers by default\". Yours is `--layer 24 24`."
   - id: T24-Q03
     kind: free-text
     prompt: "What must the training program do at the end of its execution?"
-    answer: "Display the two learning-curve graphs (loss and accuracy) and save the model, meaning the network topology and the weights, so the prediction program can load it."
+    answer: >-
+      Display two learning curve graphs, loss and accuracy in your program, and save the model,
+      meaning the network topology and the weights, so the prediction program can load it.
     rubric:
-      - "Displays the two learning-curve graphs: loss and accuracy"
+      - "Displays two learning curve graphs (loss and accuracy)"
       - "Saves the model: the network topology and the weights"
       - "Saves it so the prediction program can load it"
-    explanation: "IV.3 requires the curves at the end of training; IV.4 requires saving topology and weights."
+    explanation: >-
+      IV.3 asks for two learning curve graphs at the end of training and shows Loss and Accuracy;
+      IV.4 requires saving topology and weights.
   - id: T24-Q04
     kind: mcq
-    prompt: "In the subject's example, `x_train shape : (342, 30)`. What do 342 and 30 mean?"
-    choices: ["342 rows, 30 features", "342 features, 30 rows", "342 epochs, 30 neurons", "342 weights, 30 biases"]
-    answer: "342 rows, 30 features"
+    prompt: "Your training prints `x_train shape : (455, 30)`. What do 455 and 30 mean?"
+    choices:
+      - "455 rows, 30 features"
+      - "455 features, 30 rows"
+      - "455 epochs, 30 neurons"
+      - "455 weights, 30 biases"
+    answer: "455 rows, 30 features"
     explanation: "Each row is one example; the 30 columns are the features left after removing the label and the ID."
 mock_defense:
   - id: T24-M01
     prompt: "Walk me through your three phases: what goes in and what comes out of each?"
-    model_answer: "Split takes the raw CSV and a seed and writes a training CSV and a validation CSV. Train takes the training data and validation data plus the network and training settings, prints loss and `val_loss` each epoch, shows the loss and accuracy curves and writes the saved model with topology and weights. Predict takes the saved model and a CSV, prints the binary cross-entropy of its predictions."
+    model_answer: >-
+      It is one program with three commands. Split takes the raw CSV, a ratio and a seed and
+      writes a training CSV and a validation CSV. Train takes those two files plus the network and
+      training settings, prints loss, accuracy, `val_loss` and `val_acc` each epoch, shows the
+      loss and accuracy curves and writes the saved model: layer sizes, weights, biases and the
+      training mean and standard deviation. Predict takes the saved model and a CSV and prints the
+      binary cross-entropy and the accuracy of its predictions.
     rubric:
       - "Split: raw CSV in, training and validation files out, seed for repeatability"
       - "Train: per-epoch metrics, two curves, model file with topology and weights"
@@ -74,7 +88,10 @@ mock_defense:
       - "Can show where each phase lives in the code"
   - id: T24-M02
     prompt: "Add a hidden layer of 16 neurons right now, without editing the network code."
-    model_answer: "I pass the layer sizes as arguments or in the config file, for example `--layer 24 24 16`. The program builds one dense layer per size, creates each weight matrix from the previous layer's size, and keeps the softmax output with 2 neurons. Then I retrain and the new topology is saved with the model."
+    model_answer: >-
+      I pass the layer sizes as arguments: `--layer 24 24 16`. The program builds one dense layer
+      per size, creates each weight matrix from the previous layer's size, and keeps the softmax
+      output with 2 neurons. Then I retrain and the new topology is saved with the model.
     rubric:
       - "Changes the topology through arguments or a file only"
       - "Weight shapes follow automatically from consecutive layer sizes"
@@ -84,18 +101,13 @@ th:
   title: "โครงสร้างโปรแกรม: split, train, predict; การนิยาม network แบบ modular"
   lesson:
     - body: >-
-        โจทย์ต้องการโปรแกรมสามตัว หรือโปรแกรมเดียวที่มี option สำหรับสลับระหว่างสามขั้น (IV.4)
-        แต่ละขั้นมี input และ output ที่ชัดเจน
+        โจทย์ต้องการโปรแกรมสามตัว หรือโปรแกรมเดียวที่มี option สำหรับสลับระหว่างสามขั้น (IV.4) คุณมีโปรแกรมเดียวที่มีสามคำสั่ง: `split`, `train` และ `predict` แต่ละขั้นมี input และ output ที่ชัดเจน
     - body: |-
-        1. Split: อ่าน CSV ดิบแล้วแยกเป็นส่วน training และส่วน validation อนุญาตให้ใช้ seed เพื่อให้การแยกทำซ้ำได้
-        2. Train: โหลดข้อมูล, preprocess, สร้าง network, เรียนรู้ด้วย backpropagation และ gradient descent, พิมพ์ metrics ของ training และ validation ทุก epoch, แสดงเส้นโค้งการเรียนรู้ของ loss และ accuracy ตอนท้าย และบันทึกโมเดล (network topology และ weights)
+        1. Split: อ่าน CSV ดิบแล้วเขียนไฟล์ training และไฟล์ validation อนุญาตให้ใช้ seed เพื่อให้การแยกทำซ้ำได้
+        2. Train: โหลดทั้งสองไฟล์, normalise, สร้าง network, เรียนรู้ด้วย backpropagation และ gradient descent, พิมพ์ metrics ของ training และ validation ทุก epoch, แสดงกราฟเส้นโค้งการเรียนรู้สองกราฟ (loss และ accuracy) ตอนท้าย และบันทึกโมเดล
         3. Predict: โหลดโมเดลที่บันทึกไว้และ dataset, ทำนายผล และประเมินด้วยสูตร binary cross-entropy
     - body: >-
-        การนิยาม network ต้องเป็นแบบ modular: hidden layers และค่าตั้งของการ training
-        มาจากไฟล์หรือ command-line arguments ไม่ใช่จากโค้ดที่แก้ไข (IV.3) network
-        เริ่มต้นมี hidden layer อย่างน้อยสองชั้น และ output layer ใช้
-        softmax ตัวอย่างในโจทย์พิมพ์ `x_train shape : (342, 30)`
-        และ `x_valid shape : (85, 30)`: จำนวนแถว x จำนวน features โดยมี 30 features ต่อแถว
+        การนิยาม network ต้องเป็นแบบ modular: hidden layers และค่าตั้งของการ training มาจากไฟล์หรือ command-line arguments ไม่ใช่จากโค้ดที่แก้ไข (IV.3) ของคุณมาจากอาร์กิวเมนต์ เช่น `--layer 24 24` network เริ่มต้นมี hidden layer อย่างน้อยสองชั้น และ output layer ใช้ softmax การ training ของคุณพิมพ์ `x_train shape : (455, 30)` และ `x_valid shape : (114, 30)`: จำนวนแถว x จำนวน features โดยมี 30 features ต่อแถว
     - body: >-
         กฎอื่น ๆ จากโจทย์: ใช้ภาษาใดก็ได้; ภาษาที่ต้อง compile
         ต้องมี Makefile ที่มี rules ตามปกติและติดตั้ง dependencies ด้วย; norm
@@ -117,24 +129,31 @@ th:
     - id: T24-Q02
       prompt: "โดยค่าเริ่มต้น network ของคุณต้องมี hidden layer อย่างน้อยกี่ชั้น?"
       answer: 2
-      explanation: "IV.3: 'อย่างน้อยสอง hidden layers โดยค่าเริ่มต้น'"
+      explanation: "IV.3: \"at least two hidden layers by default\" ของคุณคือ `--layer 24 24`"
     - id: T24-Q03
       prompt: "โปรแกรม training ต้องทำอะไรเมื่อจบการทำงาน?"
-      answer: "แสดงกราฟเส้นโค้งการเรียนรู้สองกราฟ (loss และ accuracy) และบันทึกโมเดล หมายถึง network topology และ weights เพื่อให้โปรแกรม prediction โหลดได้"
+      answer: >-
+        แสดงกราฟเส้นโค้งการเรียนรู้สองกราฟ คือ loss และ accuracy ในโปรแกรมของคุณ และบันทึกโมเดล หมายถึง network topology และ weights เพื่อให้โปรแกรม prediction โหลดได้
       rubric:
-        - "แสดงกราฟเส้นโค้งการเรียนรู้สองกราฟ: loss และ accuracy"
+        - "แสดงกราฟเส้นโค้งการเรียนรู้สองกราฟ (loss และ accuracy)"
         - "บันทึกโมเดล: network topology และ weights"
         - "บันทึกไว้เพื่อให้โปรแกรม prediction โหลดได้"
-      explanation: "IV.3 ต้องการเส้นโค้งตอนจบ training; IV.4 ต้องการให้บันทึก topology และ weights"
+      explanation: >-
+        IV.3 ขอกราฟเส้นโค้งการเรียนรู้สองกราฟตอนจบ training และแสดง Loss กับ Accuracy; IV.4 ต้องการให้บันทึก topology และ weights
     - id: T24-Q04
-      prompt: "ในตัวอย่างของโจทย์ `x_train shape : (342, 30)` ตัวเลข 342 และ 30 หมายความว่าอะไร?"
-      choices: ["342 แถว, 30 features", "342 features, 30 แถว", "342 epochs, 30 neurons", "342 weights, 30 biases"]
-      answer: "342 แถว, 30 features"
+      prompt: "การ training ของคุณพิมพ์ `x_train shape : (455, 30)` ตัวเลข 455 และ 30 หมายความว่าอะไร?"
+      choices:
+        - "455 แถว, 30 features"
+        - "455 features, 30 แถว"
+        - "455 epochs, 30 neurons"
+        - "455 weights, 30 biases"
+      answer: "455 แถว, 30 features"
       explanation: "แต่ละแถวคือหนึ่งตัวอย่าง; 30 คอลัมน์คือ features ที่เหลือหลังจากตัด label และ ID ออก"
   mock_defense:
     - id: T24-M01
       prompt: "อธิบายสามขั้นของคุณ: แต่ละขั้นรับอะไรเข้าและให้อะไรออก?"
-      model_answer: "Split รับ CSV ดิบและ seed แล้วเขียน CSV ของ training และ CSV ของ validation Train รับข้อมูล training และ validation พร้อมค่าตั้งของ network และของการ training พิมพ์ loss และ `val_loss` ทุก epoch แสดงเส้นโค้ง loss และ accuracy และเขียนโมเดลที่บันทึกพร้อม topology และ weights Predict รับโมเดลที่บันทึกและ CSV แล้วพิมพ์ binary cross-entropy ของการทำนาย"
+      model_answer: >-
+        เป็นโปรแกรมเดียวที่มีสามคำสั่ง Split รับ CSV ดิบ, อัตราส่วน และ seed แล้วเขียน CSV ของ training และ CSV ของ validation Train รับสองไฟล์นั้นพร้อมค่าตั้งของ network และของการ training พิมพ์ loss, accuracy, `val_loss` และ `val_acc` ทุก epoch แสดงเส้นโค้ง loss และ accuracy และเขียนโมเดลที่บันทึก: ขนาด layer, weights, biases และค่า mean กับ standard deviation ของ training Predict รับโมเดลที่บันทึกและ CSV แล้วพิมพ์ binary cross-entropy และ accuracy ของการทำนาย
       rubric:
         - "Split: CSV ดิบเข้า, ไฟล์ training และ validation ออก, seed เพื่อให้ทำซ้ำได้"
         - "Train: metrics ต่อ epoch, สองเส้นโค้ง, ไฟล์โมเดลพร้อม topology และ weights"
@@ -142,7 +161,8 @@ th:
         - "ชี้ได้ว่าแต่ละขั้นอยู่ตรงไหนในโค้ด"
     - id: T24-M02
       prompt: "เพิ่ม hidden layer ขนาด 16 neurons เดี๋ยวนี้เลย โดยไม่แก้โค้ดของ network"
-      model_answer: "ผมส่งขนาดของ layer เป็น arguments หรือใส่ในไฟล์ config เช่น `--layer 24 24 16` โปรแกรมสร้าง dense layer หนึ่งชั้นต่อหนึ่งขนาด สร้าง weight matrix แต่ละตัวจากขนาดของ layer ก่อนหน้า และคง output ที่เป็น softmax ไว้ที่ 2 neurons จากนั้นผม train ใหม่ และ topology ใหม่จะถูกบันทึกพร้อมโมเดล"
+      model_answer: >-
+        ผมส่งขนาดของ layer เป็น arguments: `--layer 24 24 16` โปรแกรมสร้าง dense layer หนึ่งชั้นต่อหนึ่งขนาด สร้าง weight matrix แต่ละตัวจากขนาดของ layer ก่อนหน้า และคง output ที่เป็น softmax ไว้ที่ 2 neurons จากนั้นผม train ใหม่ และ topology ใหม่จะถูกบันทึกพร้อมโมเดล
       rubric:
         - "เปลี่ยน topology ผ่าน arguments หรือไฟล์เท่านั้น"
         - "รูปร่างของ weights ตามมาโดยอัตโนมัติจากขนาดของ layer ที่ต่อเนื่องกัน"

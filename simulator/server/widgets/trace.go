@@ -1,5 +1,5 @@
 // Package widgets computes the step trace of the fixed 2-3-2 widget network:
-// sigmoid hidden layer, softmax output, labels one-hot in the order (M, B), batch of 1.
+// sigmoid hidden layer, softmax output, labels one-hot in the order (B, M), batch of 1.
 package widgets
 
 import (
@@ -120,7 +120,7 @@ func vector(name string, v []float64, n int) error {
 func sigmoid(z float64) float64 { return 1 / (1 + math.Exp(-z)) }
 
 func onehot(label string) []float64 {
-	if label == "M" {
+	if label == "B" {
 		return []float64{1, 0}
 	}
 	return []float64{0, 1}
@@ -150,7 +150,7 @@ func forward(n Net, y []float64) Forward {
 	loss := 0.0
 	for k := range p {
 		p[k] /= sum
-		loss -= y[k] * math.Log(math.Max(p[k], 1e-15))
+		loss -= y[k] * math.Log(math.Max(p[k], 1e-12))
 	}
 	return Forward{Z1: z1, A1: a1, Z2: z2, P: p, Loss: loss}
 }

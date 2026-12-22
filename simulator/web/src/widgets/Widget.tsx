@@ -85,7 +85,7 @@ function Diagram({ step, phase }: { step: Step; phase: Phase }) {
       )))}
       {step.net.x.map((v, i) => node("x", i, `x${i + 1}`, v))}
       {[0, 1, 2].map((j) => node("h", j, `h${j + 1}`, phase.hidden?.[j]))}
-      {["M", "B"].map((l, k) => node("o", k, l, phase.out?.[k]))}
+      {["B", "M"].map((l, k) => node("o", k, l, phase.out?.[k]))}
     </svg>
   );
 }
@@ -258,8 +258,8 @@ function NetworkWidget({ id }: { id: NetworkWidgetId }) {
         <label>
           <span>{t.wgLabel}</span>
           <select value={step.label} onChange={(e) => setLabel(e.target.value as Label)}>
-            <option value="M">{t.wgMalignant}</option>
             <option value="B">{t.wgBenign}</option>
+            <option value="M">{t.wgMalignant}</option>
           </select>
         </label>
       </fieldset>

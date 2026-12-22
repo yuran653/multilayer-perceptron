@@ -134,3 +134,45 @@ func TestPlacementEndpoint(t *testing.T) {
 		t.Errorf("bad body: status %d", code)
 	}
 }
+
+// R-sim-practice-04.d: review and progress rows for removed items or topics are ignored.
+func TestRemovedContentRowsIgnored(t *testing.T) {
+	g := newGoogle(t)
+	a := g.signIn(t, "a@example.com")
+	var uid int64
+	if err := g.st.QueryRow(`SELECT id FROM users WHERE email = ?`, "a@example.com").Scan(&uid); err != nil {
+		t.Fatal(err)
+	}
+	call(t, g.h, "POST", "/api/quiz/T01-Q01/answer", `{"answer": "a"}`, a) // wrong: box 1, due in 1 day
+	dueAt := t0.Add(-time.Hour).Unix()
+	for _, id := range []string{"T27-Q01", "T15-Q01"} {
+		if _, err := g.st.Exec(`INSERT INTO reviews (user_id, item_id, box, due_at) VALUES (?, ?, 1, ?)`,
+			uid, id, dueAt); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := g.st.Exec(`INSERT INTO progress (user_id, topic_id, state, updated_at) VALUES (?, 'T27', 'done', ?)`,
+		uid, dueAt); err != nil {
+		t.Fatal(err)
+	}
+	g.clock = t0.AddDate(0, 0, 2)
+	code, body := call(t, g.h, "GET", "/api/review/due", "", a)
+	var got struct {
+		Items []struct {
+			ItemID string `json:"itemId"`
+		} `json:"items"`
+	}
+	if err := json.Unmarshal([]byte(body), &got); code != 200 || err != nil {
+		t.Fatalf("review: %d %s", code, body)
+	}
+	if len(got.Items) != 1 || got.Items[0].ItemID != "T01-Q01" {
+		t.Fatalf("due items = %+v; want only T01-Q01", got.Items)
+	}
+	code, _ = call(t, g.h, "GET", "/api/route", "", a)
+	if code != 200 {
+		t.Fatalf("route: %d", code)
+	}
+	if states, counts := routeStates(t, g, a); states != "open locked locked" || !reflect.DeepEqual(counts, []int{1, 0, 0}) {
+		t.Errorf("route states %q, counts %v; want %q, [1 0 0]", states, counts, "open locked locked")
+	}
+}

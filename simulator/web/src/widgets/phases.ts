@@ -24,7 +24,7 @@ const mat = (m: number[][]) => `\\begin{bmatrix}${m.map((r) => r.map(fmt).join("
 
 export function phases(id: NetworkWidgetId, s: Step, t: Trace): Phase[] {
   const { forward: f, backward: b, update: u } = t;
-  const y = s.label === "M" ? "\\begin{bmatrix}1 & 0\\end{bmatrix}" : "\\begin{bmatrix}0 & 1\\end{bmatrix}";
+  const y = s.label === "B" ? "\\begin{bmatrix}1 & 0\\end{bmatrix}" : "\\begin{bmatrix}0 & 1\\end{bmatrix}";
   const list: Phase[] = [
     { title: "Input", tex: `x = ${vec(s.net.x)}`, layer: "x" },
     { title: "Hidden pre-activation", tex: `z_1 = x W_1 + b_1 = ${vec(f.z1)}`, layer: "h", edges: "W1", dir: "fwd", hidden: f.z1 },
