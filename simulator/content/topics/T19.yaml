@@ -210,7 +210,7 @@ th:
     - id: T19-M01
       prompt: "ช่วยแสดง learning curve ทั้งสองของคุณ มันบอกอะไรเกี่ยวกับการเทรนครั้งนี้"
       model_answer: >-
-        การ train บันทึกกราฟเป็นไฟล์ PNG สองไฟล์ ผมจึงเปิดทั้งสองไฟล์ กราฟ loss มี training และ validation loss ต่อ epoch กราฟ accuracy มี training และ validation accuracy ต่อ epoch จุดแรกคือ loss 0.5409 ซึ่งวัดหลังจากอัปเดตไป 57 ครั้งของ epoch 1 loss ทั้งสองลดลงเร็วใน epoch แรกๆ แล้วจึงแบนลง: ที่ epoch 84 training loss คือ 0.0551 และ validation loss คือ 0.0458 โดย validation accuracy คือ 0.9825 validation loss ต่ำที่สุดที่ epoch 57 คือ 0.0402 แล้วค่อยๆ เพิ่มขึ้นเล็กน้อยขณะที่ training loss ยังลดลงต่อ ดังนั้น epoch ช่วงท้ายจึง overfit เล็กน้อย loss ทั้งสองต่ำ ดังนั้น network จึงไม่ underfit accuracy ขยับเป็นขั้นเพราะมันเปลี่ยนก็ต่อเมื่อการทำนายเปลี่ยน class; หนึ่งแถวจาก 114 คือ 0.9 เปอร์เซ็นต์
+        การ train บันทึกกราฟเป็นไฟล์ PNG สองไฟล์ ผมจึงเปิดทั้งสองไฟล์ กราฟ loss มี training และ validation loss ต่อ epoch กราฟ accuracy มี training และ validation accuracy ต่อ epoch จุดแรกคือ loss 0.5409 ซึ่งวัดหลังจากอัปเดตไป 57 ครั้งของ epoch 1 loss ทั้งสองลดลงเร็วใน epoch แรกๆ แล้วจึงแบนลง: ที่ epoch 84 training loss คือ 0.0551 และ validation loss คือ 0.0458 โดย validation accuracy คือ 0.9825 validation loss ต่ำที่สุดที่ epoch 57 คือ 0.0402 แล้วค่อยๆ เพิ่มขึ้นเล็กน้อยขณะที่ training loss ยังลดลงต่อ ดังนั้น epoch ช่วงท้ายจึง overfit เล็กน้อย loss ทั้งสองต่ำ ดังนั้น network จึงไม่ underfit ค่า accuracy เปลี่ยนแปลงเป็นขั้นๆ เพราะจะเปลี่ยนก็ต่อเมื่อการทำนายเปลี่ยน class; หนึ่งแถวจาก 114 คือ 0.9 เปอร์เซ็นต์
       rubric:
         - "ระบุทั้งสองกราฟ: loss และ accuracy โดยแต่ละกราฟมีเส้น training และ validation"
         - "อธิบายว่าแกน x คือ epoch และบันทึกหนึ่งค่าต่อ epoch"
